@@ -419,8 +419,12 @@ describe('keyboard hold', () => {
     harness.hold.regain();
     harness.hold.check();
     harness.setFocused(false);
+
+    const focusCallsBeforeLoss = harness.focusCalls();
+
     harness.hold.check();
 
+    expect(harness.focusCalls()).toBe(focusCallsBeforeLoss + 1);
     expect(harness.statusCalls()).toBe(0);
 
     harness.setFocused(false);
