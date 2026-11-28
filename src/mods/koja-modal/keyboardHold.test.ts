@@ -383,6 +383,25 @@ describe('keyboard hold', () => {
     expect(harness.statusCalls()).toBe(0);
   });
 
+  test('takes focus back on each check inside the regain window', () => {
+    const harness = createHarness(
+      statusLookup(async () => ({ code: 0, stdout: noOverlay, stderr: '' })),
+    );
+
+    harness.setFocused(true);
+    harness.hold.regain();
+    harness.hold.check();
+
+    harness.setFocused(false);
+    const focusCallsBeforeRetries = harness.focusCalls();
+    harness.hold.check();
+    harness.setFocused(false);
+    harness.hold.check();
+
+    expect(harness.focusCalls()).toBe(focusCallsBeforeRetries + 2);
+    expect(harness.statusCalls()).toBe(0);
+  });
+
   test('uses the status lookup when the regain window has passed', async () => {
     const harness = createHarness(
       statusLookup(async () => ({ code: 0, stdout: otherOverlay, stderr: '' })),
@@ -398,6 +417,7 @@ describe('keyboard hold', () => {
     await flush();
 
     expect(harness.statusCalls()).toBe(1);
+    expect(harness.focusCalls()).toBe(1);
   });
 
   test('does not take focus back when normal mode closed before the regain', () => {
@@ -409,6 +429,7 @@ describe('keyboard hold', () => {
     harness.hold.regain();
 
     expect(harness.focusCalls()).toBe(0);
+    expect(harness.statusCalls()).toBe(0);
   });
 
   test('consumes the self-caused authorization when the regain focus lands', async () => {
@@ -427,6 +448,7 @@ describe('keyboard hold', () => {
     expect(harness.focusCalls()).toBe(focusCallsBeforeLoss + 1);
     expect(harness.statusCalls()).toBe(0);
 
+    harness.hold.check();
     harness.setFocused(false);
     harness.hold.check();
     await flush();
