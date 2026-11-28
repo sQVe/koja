@@ -238,6 +238,53 @@ describe('listModelOf', () => {
     expect(after.rows.get('w')?.need).toBe('failing');
   });
 
+  test('a row names the lower stack PR that raises its need', () => {
+    const state = stateOf(
+      factsOf({
+        branches: ['me-1-one', 'me-2-two'],
+        branch: 'me-2-two',
+        pulls: [
+          pullFacts({
+            number: 11,
+            headRefName: 'me-1-one',
+            checks: { kind: 'read', value: 'failing' },
+          }),
+          readyPull({ number: 12, headRefName: 'me-2-two' }),
+        ],
+      }),
+    );
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    const row = model.rows.get('w');
+
+    expect(row?.need).toBe('failing');
+    expect(row?.needPull).toBe(11);
+  });
+
+  test('a row outside a stack names its own PR as the source of its need', () => {
+    const state = stateOf(factsOf({ pulls: [failingPull] }));
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    const row = model.rows.get('w');
+
+    expect(row?.need).toBe('failing');
+    expect(row?.needPull).toBe(11);
+  });
+
   test('a row carries its own PR status in words', () => {
     const state = stateOf(factsOf({ pulls: [failingPull] }));
 
