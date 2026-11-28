@@ -122,6 +122,7 @@ export const state = {
   sharedValues: {} as Record<string, unknown>,
   sharedWrites: [] as string[],
   sidebarWidth: null as number | null,
+  zoom: 1,
   paneList: [] as PaneInfo[],
   spaceList: [] as SpaceInfo[],
   timers: [] as Timer[],
@@ -298,6 +299,7 @@ const mockHostModules = async (): Promise<void> => {
 
         return null;
       },
+      settings: () => ({ zoom: state.zoom }),
       setShared: (key: string, value: unknown) => {
         state.sharedWrites.push(key);
         state.sharedValues[key] = value;
@@ -313,10 +315,12 @@ const mockHostModules = async (): Promise<void> => {
 
 const kitParts = [
   'button',
+  'fields',
   'hoverTarget',
   'icon',
   'layout',
   'listRow',
+  'overlay/place',
   'projectHeader',
   'section',
   'sectionHeader',
@@ -386,6 +390,7 @@ export const resetKojaSpaces = (): void => {
   state.sharedValues = {};
   state.sharedWrites = [];
   state.sidebarWidth = null;
+  state.zoom = 1;
   commandQueue.length = 0;
   commandWaiters.length = 0;
   state.store.clear();
