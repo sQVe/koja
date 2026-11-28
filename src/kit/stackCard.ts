@@ -6,6 +6,7 @@ import { hoverCard, hoverCardHeight } from './hoverCard.ts';
 import { icon } from './icon.ts';
 import { listRow } from './listRow.ts';
 import { hoverCardSize, spacing } from './size.ts';
+import { stackProgress } from './stackProgress.ts';
 import { statusMark } from './statusMark.ts';
 import { roleText } from './textRole.ts';
 import { colors } from './theme.ts';
@@ -114,11 +115,14 @@ const bodyRows = (model: StackCardModel): Element[] => {
 export const stackCardHeight = (model: StackCardModel): number =>
   hoverCardHeight(bodyRows(model).length);
 
-const footerText = (total: number): string => (total === 1 ? '1 PR' : `${total} PRs`);
+const mergedCount = (pulls: StackCardPull[]): number => pulls.filter((pull) => pull.merged).length;
 
 export const stackCard = (model: StackCardModel): Element =>
   hoverCard({
     header: cardLine(roleText('title', model.title), model.project),
     body: bodyRows(model),
-    footer: cardLine(roleText('detail', footerText(model.total)), null),
+    footer: cardLine(
+      stackProgress({ merged: mergedCount(model.pulls), total: model.total, label: 'merged' }),
+      null,
+    ),
   });
