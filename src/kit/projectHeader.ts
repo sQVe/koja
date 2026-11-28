@@ -14,6 +14,8 @@ import { colors } from './theme.ts';
 
 interface HeaderBase {
   name: string;
+  // The project's full name, for a name the header may cut.
+  labelTooltip?: string;
   machine?: string;
   folded: boolean;
   hidden: number;
@@ -97,6 +99,7 @@ const foldHeader = (options: FoldHeader): Element =>
     state: 'normal',
     start: statusMark(null),
     label: nameLabel(options, 'muted'),
+    ...(options.labelTooltip === undefined ? {} : { labelTooltip: options.labelTooltip }),
     ...(options.drop === undefined ? {} : { drop: options.drop }),
     ...(options.dragged === undefined ? {} : { dragged: options.dragged }),
     end: [...hiddenParts(options), foldSlot(options, chevronSlot)],
@@ -115,6 +118,7 @@ const spaceHeader = (options: SpaceHeader): Element => {
     state,
     start: headerMark(options.status),
     label: nameLabel(options, 'foreground'),
+    ...(options.labelTooltip === undefined ? {} : { labelTooltip: options.labelTooltip }),
     ...(options.drop === undefined ? {} : { drop: options.drop }),
     dragged: options.dragged,
     cursor: options.cursor,

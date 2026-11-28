@@ -8,6 +8,7 @@ import {
   drawn,
   drawnIcons,
   drawnTexts,
+  drawnTooltips,
   drawnTree,
   elementsWithStyle,
   elementWithText,
@@ -392,6 +393,14 @@ describe('projectRows', () => {
     expect(hovers).toEqual([[id, true]]);
     expect(drawnIcons(still)).not.toContain('chevron-down.svg');
     expect(drawnIcons(hovered)).toContain('chevron-down.svg');
+  });
+
+  test('a project header gives its full project name as a tooltip', () => {
+    const tree = drawnOf({
+      projects: projectsOf([listed('a', 'stack-repo-with-a-long-name')]),
+    });
+
+    expect(drawnTooltips(tree)).toEqual(['stack-repo-with-a-long-name']);
   });
 
   test('draws Loading while no project shows and a space still waits', () => {

@@ -84,7 +84,12 @@ const projectDetail = (projectName: string): Element =>
     .flex_shrink(spacing.medium)
     .min_w(spacing.xlarge)
     .max_w(controlSize.factValueMaxWidth)
-    .truncate();
+    .truncate()
+    .tooltip(projectName);
+
+// A stack row's card lists the stack's titles, so its own title tooltip would cover them.
+const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
+  state.card === null ? { labelTooltip: state.title } : {};
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
   element
@@ -183,7 +188,7 @@ export const row = (
     state: rowState,
     start: spaceMark(listed.status),
     label: state.title,
-    labelTooltip: state.title,
+    ...titleTooltipOptionOf(state),
     cut: rowCut(space.named, pull, ticketTitle),
     ...(projectName === null ? {} : { labelMinWidth: controlSize.rowLabelMinWidth }),
     ...(drop === undefined ? {} : { drop }),
@@ -218,6 +223,7 @@ export const headerRow = (
   const element = projectHeader({
     kind: 'space',
     name: project.name,
+    labelTooltip: project.name,
     ...(project.machine === null ? {} : { machine: project.machine }),
     folded: project.folded,
     hidden: project.hidden,

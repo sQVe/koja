@@ -3,7 +3,7 @@ import { afterAll, describe, expect, mock, test } from 'bun:test';
 import type { SpaceInfo } from 'herdr';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
-import { drawn, drawnTooltips } from '../../../tests/drawn.ts';
+import { drawn, drawnTooltips, elementWithText } from '../../../tests/drawn.ts';
 import {
   gpuiBaseFake,
   gpuiKitFake,
@@ -14,7 +14,15 @@ import { pullFacts } from '../../../tests/pullFacts.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
+import type { Project } from './projects.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
+
+interface StackCardModelLike {
+  title: string;
+  project: string;
+  pulls: never[];
+  total: number;
+}
 
 interface RowStateLike {
   drag: { source: string | null; over: string | null };
@@ -26,7 +34,7 @@ interface RowStateLike {
   needPull: number | null;
   failed: boolean;
   progress: { merged: number; total: number } | null;
-  card: null;
+  card: StackCardModelLike | null;
   cardClosedFor: string | null;
   setCardClosed: () => void;
   links: { ticket: null; pull: null; branch: null };
@@ -61,6 +69,7 @@ await mock.module('herdr', () => herdrFake({ theme: () => themeColors }));
 const kitParts = [
   'icon',
   'listRow',
+  'projectHeader',
   'size',
   'stackProgress',
   'statusMark',
@@ -79,7 +88,13 @@ const loaded = (await import('./spaceRows.ts')) as unknown as {
     state: RowStateLike,
     pull: Pull | null,
     ticketTitle: null,
-    projectName: null,
+    projectName: string | null,
+  ) => DrawnElement;
+  headerRow: (
+    project: Project,
+    main: ListedSpace,
+    ids: readonly string[],
+    state: unknown,
   ) => DrawnElement;
 };
 
@@ -114,7 +129,14 @@ const listedSpace = (): ListedSpace => {
 
 const ownPull = pullFacts({ number: 505, headRefName: 'feature-login' });
 
-const stateWith = (needPull: number): RowStateLike => ({
+const card: StackCardModelLike = {
+  title: 'Stack',
+  project: 'koja',
+  pulls: [],
+  total: 0,
+};
+
+const stateWith = (needPull: number, rowCard: StackCardModelLike | null = null): RowStateLike => ({
   drag: { source: null, over: null },
   refused: null,
   cursor: null,
@@ -124,7 +146,7 @@ const stateWith = (needPull: number): RowStateLike => ({
   needPull,
   failed: false,
   progress: null,
-  card: null,
+  card: rowCard,
   cardClosedFor: null,
   setCardClosed: () => undefined,
   links: { ticket: null, pull: null, branch: null },
@@ -145,5 +167,69 @@ describe('row work mark tooltip', () => {
 
   test("a need from the row's own PR names the PR alone", () => {
     expect(tooltipsOf(505)).toEqual(['#505 · CI failing']);
+  });
+});
+
+const titleTooltipOf = (rowCard: StackCardModelLike | null): string | null | undefined => {
+  const element = loaded.row(listedSpace(), ['a'], stateWith(505, rowCard), ownPull, null, null);
+
+  return elementWithText(element, 'login')?.tooltipText;
+};
+
+describe('row title tooltip', () => {
+  test('a row with a stack card draws no title tooltip', () => {
+    expect(titleTooltipOf(card)).toBeNull();
+  });
+
+  test('a row without a card keeps its full title as a tooltip', () => {
+    expect(titleTooltipOf(null)).toBe('login');
+  });
+});
+
+describe('row project tooltip', () => {
+  test('an Inbox row gives its cut project name as a tooltip', () => {
+    const element = loaded.row(
+      listedSpace(),
+      ['a'],
+      stateWith(505),
+      ownPull,
+      null,
+      'stack-repo-with-a-long-name',
+    );
+
+    const project = elementWithText(element, 'stack-repo-with-a-long-name');
+
+    expect(project?.tooltipText).toBe('stack-repo-with-a-long-name');
+  });
+
+  test('a project header gives its full project name as a tooltip', () => {
+    const main = listedSpace();
+
+    const project: Project = {
+      key: 'koja',
+      name: 'stack-repo-with-a-long-name',
+      machine: null,
+      git,
+      main,
+      spaces: [],
+      folded: false,
+      hidden: 0,
+    };
+
+    const state = {
+      drag: { source: null, over: null },
+      refused: null,
+      cursor: null,
+      age: null,
+      hovered: null,
+      onHover: () => undefined,
+      toggleFold: () => undefined,
+      reorder: { start: () => undefined, move: () => undefined, drop: () => undefined },
+      links: { ticket: null, pull: null, branch: null },
+    };
+
+    expect(drawnTooltips(loaded.headerRow(project, main, ['a'], state))).toEqual([
+      'stack-repo-with-a-long-name',
+    ]);
   });
 });
