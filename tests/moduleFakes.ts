@@ -189,6 +189,7 @@ export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   listOf: () => [],
   listRow: noop,
   mainColumnInsets: () => ({ left: 0, top: 0 }),
+  markSize: {},
   mainColumnPlacement: mainColumnPlacementFake,
   modName: 'koja',
   newMenuOpenKey: 'koja-new-menu.open',

@@ -4,7 +4,7 @@ import { detailText, sectionHeader, sidebarSize } from '../../../kit/index.ts';
 import { groupedList } from '../groupedList.ts';
 import type { InboxGroup } from '../inbox.ts';
 import type { ShownRow } from '../projects.ts';
-import { pullErrorRow, pullErrorText } from '../pullError.ts';
+import { pullErrorRow } from '../pullError.ts';
 import type { GitInfo, ListedSpace } from '../tree.ts';
 
 export interface InboxRowsHost {
@@ -43,7 +43,7 @@ const failedLine = (host: InboxRowsHost): Element[] => {
   }
 
   return [
-    pullErrorRow(pullErrorText, (cx) => {
+    pullErrorRow('group', (cx) => {
       retryFailed(host, cx);
     }),
   ];

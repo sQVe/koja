@@ -10,6 +10,8 @@ import {
   drawnIcons,
   drawnTexts,
   drawnTree,
+  elementsWithStyle,
+  numberStyle,
 } from '../../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../../tests/drawn.ts';
 import {
@@ -20,6 +22,7 @@ import {
 } from '../../../../tests/moduleFakes.ts';
 import { placeOf, repositoryOf } from '../../../data/gitIdentity.ts';
 import type { StackNeed } from '../../../data/pullNeeds.ts';
+import { sidebarSize } from '../../../kit/size.ts';
 import type { InboxGroup } from '../inbox.ts';
 import { inboxGroups } from '../inbox.ts';
 import type { ShownRow } from '../projects.ts';
@@ -158,6 +161,21 @@ describe('inboxRows', () => {
     expect(drawnIcons(rows[0] as DrawnElement)).toEqual(['circle-alert.svg']);
     expect(drawnTexts(rows[1] as DrawnElement)).toContain('Agent asks');
     expect(lines).toHaveLength(1);
+  });
+
+  test('a failed read line starts at the group header text, out of the mark column', () => {
+    const groups = groupsOf([listed('ask', 'blocked')]);
+    const tree = drawnTree(rowsOf({ groups, failed: [gitOf('koja')] }));
+
+    const line = elementsWithStyle(tree, 'pl').find((part) =>
+      drawnTexts(part).includes('Could not read PRs'),
+    );
+
+    if (line === undefined) {
+      throw new Error('The tree draws no failed read line.');
+    }
+
+    expect(numberStyle(line, 'pl')).toBe(sidebarSize.rowContentInset);
   });
 
   test('one Retry asks for every failed repository', () => {

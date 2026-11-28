@@ -147,6 +147,7 @@ export {
   controlSize,
   contentSize,
   diffSize,
+  markSize,
   overlaySize,
   paneHeaderWidth,
   popupFrameRadius,

@@ -9,6 +9,8 @@ import {
   drawnIcons,
   drawnTexts,
   drawnTree,
+  elementsWithStyle,
+  numberStyle,
 } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
@@ -18,6 +20,7 @@ import {
   realKitIndexFake,
 } from '../../../tests/moduleFakes.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
+import { markSize, sidebarSize, spacing } from '../../kit/size.ts';
 import type { Project } from './projects.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
@@ -276,6 +279,22 @@ describe('projectRows', () => {
 
     expect(texts.slice(0, 4)).toEqual(['koja', pullError, 'Retry', 'space-a']);
     expect(texts.filter((text) => text === pullError)).toHaveLength(1);
+  });
+
+  test('a failed read line starts at the header text, out of the mark column', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+
+    const tree = drawnOf({ projects, pullFailed: () => true });
+
+    const line = elementsWithStyle(tree, 'pl').find((part) => drawnTexts(part).includes(pullError));
+
+    if (line === undefined) {
+      throw new Error('The tree draws no failed read line.');
+    }
+
+    expect(numberStyle(line, 'pl')).toBe(
+      sidebarSize.rowContentInset + markSize.slot + spacing.small,
+    );
   });
 
   test('Retry calls the PR retry once with the project git', () => {

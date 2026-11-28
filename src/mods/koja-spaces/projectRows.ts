@@ -4,7 +4,7 @@ import type { DropMark } from '../../kit/index.ts';
 import { projectHeader } from '../../kit/index.ts';
 import { groupedList } from './groupedList.ts';
 import type { Project } from './projects.ts';
-import { pullErrorRow, pullErrorText } from './pullError.ts';
+import { pullErrorRow } from './pullError.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
 export interface ProjectRowsHost {
@@ -22,7 +22,7 @@ export interface ProjectRowsHost {
 }
 
 const failedPullRow = (git: GitInfo, host: ProjectRowsHost): Element =>
-  pullErrorRow(pullErrorText, (cx) => {
+  pullErrorRow('project', (cx) => {
     host.retryPull(git, cx);
   });
 
