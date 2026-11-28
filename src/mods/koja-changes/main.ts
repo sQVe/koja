@@ -346,8 +346,8 @@ export default class Changes extends View {
 
         this.watch(root, on, key, taskCx);
 
-        const scan = await repoStatus(
-          {
+        const scan = await repoStatus({
+          host: {
             now: () => Date.now(),
             visible: windowVisible,
             status: (scanRoot, scanOn) => statusCommand(exec, scanRoot, scanOn),
@@ -356,8 +356,8 @@ export default class Changes extends View {
           on,
           request,
           taskCx,
-          () => this.isCurrent(key, visit),
-        );
+          isCurrent: () => this.isCurrent(key, visit),
+        });
 
         if (scan === null || !this.isCurrent(key, visit)) {
           return;
@@ -395,15 +395,11 @@ export default class Changes extends View {
       this.due = afterScan(this.due, scan, request);
     }
 
-    if (scan.error instanceof Error) {
-      throw scan.error;
+    if (scan.kind === 'failed') {
+      throw scan.error instanceof Error ? scan.error : new Error('git status failed');
     }
 
-    if (scan.error !== null && scan.error !== undefined) {
-      throw new Error('git status failed');
-    }
-
-    if (scan.status?.code !== 0) {
+    if (scan.status.code !== 0) {
       throw new Error(statusFailure(scan.status));
     }
 
