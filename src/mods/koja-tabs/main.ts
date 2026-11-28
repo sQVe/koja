@@ -107,10 +107,9 @@ const tabIds = (space: SpaceInfo | undefined): string[] =>
   space?.tabs.map((tabInfo) => tabInfo.id) ?? [];
 
 const activeTabOf = (shown: TabInfo[]): { index: number; id: string | null } => {
-  const active = shown.find((tabInfo) => tabInfo.active);
-  const index = active === undefined ? -1 : shown.indexOf(active);
+  const index = shown.findIndex((tabInfo) => tabInfo.active);
 
-  return { index, id: active?.id ?? null };
+  return { index, id: shown[index]?.id ?? null };
 };
 
 const shownPanel = (root: LayoutNode): string | null => {
