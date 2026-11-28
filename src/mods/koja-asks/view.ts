@@ -63,7 +63,7 @@ const goToCue = (): Element => icon('chevron-right', 'small').text_color(colors(
 
 const titleRow = (ask: Ask, actions: CardActions): Element => {
   const mark = askMark();
-  const spaceLabel = roleText('title', ask.spaceName).flex_none();
+  const spaceLabel = roleText('title', ask.spaceName).flex_shrink(1);
   const agentLabel = roleText('detail', ask.agent, 'dim').flex_1();
 
   return h_flex()
@@ -204,7 +204,7 @@ const listTitleRow = (rows: readonly AskRow[], actions: CardActions): Element =>
 
   const dismiss = toggleButton({ label: 'Dismiss all', active: false, quiet: true })
     .id('koja-ask-list-dismiss')
-    .accessibility_label('Dismiss the asks')
+    .accessibility_label('Dismiss all')
     .on_mouse_down('left', stopPress)
     .on_click((_event, cx) => {
       cx.stop_propagation();
@@ -225,7 +225,7 @@ const rowTitleLine = (row: AskRow): Element => {
   const box = div().min_w(0).flex_1().truncate().line_height(`${listLineHeight}px`);
   const spaceLabel = withTextRole(box, 'title').child(row.ask.spaceName);
 
-  const meta = roleText('detail', rowMeta(row), 'dim').flex_none();
+  const meta = roleText('detail', rowMeta(row), 'dim').flex_shrink(1);
 
   return h_flex()
     .h(listLineHeight)

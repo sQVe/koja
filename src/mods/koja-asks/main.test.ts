@@ -130,6 +130,7 @@ let spacesValue: Record<string, unknown>[] = [
 
 let panesValue: Record<string, unknown>[] = [];
 let focusedPane: string | null = null;
+let focusReads = 0;
 
 Object.assign(globalThis, { kojaModName: 'koja-asks' });
 
@@ -150,7 +151,11 @@ await mock.module('herdr', () =>
 
       return null;
     },
-    focused: () => ({ tab: focusedTab, pane: focusedPane }),
+    focused: () => {
+      focusReads += 1;
+
+      return { tab: focusedTab, pane: focusedPane };
+    },
     layout: () => layout,
     openOverlay: (spec: Record<string, unknown>) => {
       opened.push(spec);
@@ -329,6 +334,7 @@ beforeEach(() => {
 
   panesValue = [];
   focusedPane = null;
+  focusReads = 0;
 });
 
 afterAll(() => {
@@ -624,6 +630,8 @@ describe('the ask host', () => {
 
     await runHost();
 
+    // A tick reads focus once per snapshot, and once more only when it walks panes for the hint.
+    const insertFocusReads = focusReads;
     const insertHeight = opened[0]?.['height'];
     const insertOpen = values['koja-asks.open'];
 
@@ -633,6 +641,8 @@ describe('the ask host', () => {
 
     await tick();
 
+    expect(insertFocusReads).toBe(2);
+    expect(focusReads - insertFocusReads).toBe(2);
     expect(opened).toHaveLength(0);
     expect(closed).toHaveLength(0);
     expect(values['koja-asks.open']).toEqual(insertOpen);

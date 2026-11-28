@@ -201,14 +201,34 @@ describe('listElement', () => {
   test('draws a Dismiss all button in the title row without an x', () => {
     const list = listElement(rows, actions);
     const dismiss = elementsWithId(list, 'koja-ask-list-dismiss')[0];
+    const label = 'Dismiss all';
 
     expect(dismiss).toBeDefined();
 
     if (dismiss !== undefined) {
-      expect(drawnTexts(dismiss)).toContain('Dismiss all');
+      expect(drawnTexts(dismiss)).toEqual([label]);
       expect(drawnIcons(dismiss)).toEqual([]);
-      expect(dismiss.styles['accessibility_label']).toEqual(['Dismiss the asks']);
+      expect(dismiss.styles['accessibility_label']).toEqual([label]);
     }
+  });
+
+  test('lets a long project and age label shrink so the row cue keeps its slot', () => {
+    const first = rows[0];
+
+    if (first === undefined) {
+      throw new Error('The fixture draws no first row.');
+    }
+
+    const list = listElement(rows, actions);
+    const row = rowWith(list, first.ask.spaceName, 'chevron-right.svg');
+    const meta = elementWithText(row, rowMeta(first));
+    const cue = descendants(row).find((part) => part.path?.endsWith('chevron-right.svg') === true);
+
+    expect(meta?.styles['min_w']).toEqual([0]);
+    expect(meta?.styles['truncate']).toBeDefined();
+    expect(meta?.styles['flex_shrink']).toEqual([1]);
+    expect(meta?.styles['flex_none']).toBeUndefined();
+    expect(cue?.styles['flex_none']).toEqual([]);
   });
 
   test('ends every row title line with the go-to cue after the meta', () => {
@@ -337,6 +357,20 @@ describe('cardElement', () => {
 
     expect(labels.indexOf('chevron-right.svg')).toBeGreaterThan(labels.indexOf(ask.agent));
     expect(labels.indexOf('chevron-right.svg')).toBeLessThan(labels.indexOf('x.svg'));
+  });
+
+  test('lets a long space name shrink so the dismiss control keeps its slot', () => {
+    const card = cardElement(ask, null, null, actions);
+    const label = elementWithText(card, ask.spaceName);
+    const dismiss = elementsWithId(card, 'koja-ask-dismiss')[0];
+    const cue = descendants(card).find((part) => part.path?.endsWith('chevron-right.svg') === true);
+
+    expect(label?.styles['min_w']).toEqual([0]);
+    expect(label?.styles['truncate']).toBeDefined();
+    expect(label?.styles['flex_shrink']).toEqual([1]);
+    expect(label?.styles['flex_none']).toBeUndefined();
+    expect(cue?.styles['flex_none']).toEqual([]);
+    expect(dismiss?.styles['flex_none']).toEqual([]);
   });
 
   test('draws the space, the agent, the question, and the command', () => {

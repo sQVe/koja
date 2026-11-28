@@ -551,13 +551,14 @@ export default class KojaAsks extends View {
       const unhandled = cardAsks(current.live, current.view, current.handled);
       const listOpen = this.syncListFlag(current, unhandled.length);
       const shown = unhandled[0];
+      const rows = shown !== undefined && listOpen ? this.rowsOf(unhandled, current.ages) : null;
 
       const normalMode = inNormalMode(shared);
-      const hint = normalMode && shown !== undefined ? this.jumpHintOf(shown) : null;
+
+      const hint =
+        normalMode && shown !== undefined && rows === null ? this.jumpHintOf(shown) : null;
 
       if (shown !== undefined) {
-        const rows = listOpen ? this.rowsOf(unhandled, current.ages) : null;
-
         contents.set(
           shown.identity,
           contentOf({
