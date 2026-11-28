@@ -12,8 +12,6 @@ export interface DropProject {
   members: readonly string[];
 }
 
-export type DropSide = 'before' | 'after';
-
 const childrenWith = (
   projects: readonly ProjectChildren[],
   source: string,
@@ -27,20 +25,10 @@ export const canDrop = (
   target: string,
 ): boolean => source === target || childrenWith(projects, source, target) !== null;
 
-const movedChildren = (
-  children: ProjectChildren,
-  source: string,
-  target: string,
-  side?: DropSide,
-): string[] => {
+const movedChildren = (children: ProjectChildren, source: string, target: string): string[] => {
   const rest = children.filter((id) => id !== source);
-  let at = children.indexOf(target);
 
-  if (side !== undefined) {
-    at = side === 'after' ? rest.indexOf(target) + 1 : rest.indexOf(target);
-  }
-
-  rest.splice(at, 0, source);
+  rest.splice(children.indexOf(target), 0, source);
 
   return rest;
 };
@@ -112,7 +100,6 @@ export const projectDropMoves = (
   projects: readonly DropProject[],
   source: string,
   target: string,
-  side?: DropSide,
 ): SpaceMove[] => {
   const from = projects.findIndex((project) => project.key === source);
   const to = projects.findIndex((project) => project.key === target);
@@ -123,14 +110,8 @@ export const projectDropMoves = (
   }
 
   const reordered = projects.filter((members) => members !== moving);
-  const targetAt = reordered.findIndex((project) => project.key === target);
-  let at = to;
 
-  if (side !== undefined) {
-    at = side === 'after' ? targetAt + 1 : targetAt;
-  }
-
-  reordered.splice(at, 0, moving);
+  reordered.splice(to, 0, moving);
 
   const members = projects.flatMap((project) => project.members);
   const wanted = reordered.flatMap((project) => order.filter((id) => project.members.includes(id)));
@@ -143,7 +124,6 @@ export const dropMoves = (
   projects: readonly ProjectChildren[],
   source: string,
   target: string,
-  side?: DropSide,
 ): SpaceMove[] => {
   const children = childrenWith(projects, source, target);
 
@@ -151,7 +131,7 @@ export const dropMoves = (
     return [];
   }
 
-  const wanted = wantedOrder(order, children, movedChildren(children, source, target, side));
+  const wanted = wantedOrder(order, children, movedChildren(children, source, target));
 
   return movesBetween(order, wanted);
 };

@@ -156,8 +156,6 @@ export default class Spaces extends View {
     const palette = colors();
     const state = readDataState(shared, Date.now());
 
-    this.drag.settle(state);
-
     this.statuses = rollupStatuses(spaces(), panes(), terminals());
     this.visibility = this.advance(state);
 
