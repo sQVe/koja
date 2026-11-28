@@ -29,13 +29,19 @@ export interface StatusOwners {
 }
 
 const countOf = (value: unknown): number => {
-  const count = numberOf(value) ?? Number(stringOf(value));
+  const count = numberOf(value);
 
-  if (!Number.isInteger(count)) {
+  if (count !== null) {
+    return Number.isInteger(count) ? Math.max(count, 0) : 0;
+  }
+
+  const text = stringOf(value);
+
+  if (text === null || !/^\d+$/.test(text)) {
     return 0;
   }
 
-  return Math.max(count, 0);
+  return Number(text);
 };
 
 export const readTerminals = (records: readonly unknown[]): CoreTerminal[] =>

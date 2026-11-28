@@ -101,20 +101,26 @@ describe('readTerminals', () => {
   });
 
   test('reads the finished turn and the turn the person looked at', () => {
-    expect(readTerminals([terminalOf('t7', 't1', 'done', { turn: 3, seen: 2 })])).toEqual([
-      { address: 't7', parent: 't1', status: 'done', turn: 3, seenTurn: 2 },
+    expect(readTerminals([terminalOf('t7', 't1', 'done', { turn: 12, seen: 11 })])).toEqual([
+      { address: 't7', parent: 't1', status: 'done', turn: 12, seenTurn: 11 },
     ]);
   });
 
   test('reads a malformed turn or seen label as zero', () => {
     const records = [
       { address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } },
-      { address: 't8', turn: 1.5, labels: { 'herdr.seen': -1 } },
+      { address: 't8', turn: 1.5, labels: { 'herdr.seen': '0x10' } },
     ];
 
     expect(readTerminals(records)).toEqual([
       { address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 },
       { address: 't8', parent: null, status: null, turn: 0, seenTurn: 0 },
+    ]);
+  });
+
+  test('reads a negative turn as zero', () => {
+    expect(readTerminals([{ address: 't9', turn: -1 }])).toEqual([
+      { address: 't9', parent: null, status: null, turn: 0, seenTurn: 0 },
     ]);
   });
 });
