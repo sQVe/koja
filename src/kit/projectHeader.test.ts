@@ -149,6 +149,7 @@ describe('projectHeader', () => {
 
     expect(drawnTooltips(fold)).toEqual(['koja']);
     expect(drawnTooltips(space)).toEqual(['koja']);
+    expect(drawnTooltips(remote)).toEqual(['koja']);
     expect(tip?.texts).toEqual(['koja']);
     expect(drawnTexts(tip ?? drawn())).not.toContain('build-box');
   });
