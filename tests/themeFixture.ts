@@ -1,14 +1,21 @@
 import { readFile } from 'node:fs/promises';
 
-import { recordOf, stringOf } from '../src/kit/fields.ts';
+import { isRecord, recordOf, stringOf } from '../src/kit/fields.ts';
 
 export interface ThemeFile {
   ansi: string[];
   background?: string;
   colors: Record<string, string>;
+  selection?: string;
 }
 
-const readJson = async (path: string): Promise<unknown> =>
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+
+const isStringRecord = (value: unknown): value is Record<string, string> =>
+  isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string');
+
+export const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(path, 'utf8')) as unknown;
 
 const themePath = async (): Promise<string> => {
@@ -23,10 +30,22 @@ const themePath = async (): Promise<string> => {
 };
 
 export const readTheme = async (): Promise<ThemeFile> => {
-  const theme = await readJson(await themePath());
+  const path = await themePath();
+  const theme = await readJson(path);
 
-  // SAFETY: the theme file is config data whose shape paletteFromTheme reads.
-  return theme as ThemeFile;
+  if (!isRecord(theme) || !isStringList(theme['ansi']) || !isStringRecord(theme['colors'])) {
+    throw new TypeError(`${path} has no ansi list or colors record`);
+  }
+
+  const background = stringOf(theme['background']);
+  const selection = stringOf(theme['selection']);
+
+  return {
+    ansi: theme['ansi'],
+    colors: theme['colors'],
+    ...(background === null ? {} : { background }),
+    ...(selection === null ? {} : { selection }),
+  };
 };
 
 export const paletteFromTheme = (theme: ThemeFile): Record<string, string> => {
@@ -34,6 +53,10 @@ export const paletteFromTheme = (theme: ThemeFile): Record<string, string> => {
 
   if (theme.background !== undefined) {
     palette['background'] = theme.background;
+  }
+
+  if (theme.selection !== undefined) {
+    palette['selection'] = theme.selection;
   }
 
   theme.ansi.forEach((color, index) => {

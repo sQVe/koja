@@ -1,13 +1,9 @@
 import { expect, test } from 'bun:test';
-import { readFile } from 'node:fs/promises';
 
 import { recordOf, stringOf } from '../src/kit/fields.ts';
-import { paletteFromTheme, readTheme } from './themeFixture.ts';
+import { paletteFromTheme, readJson, readTheme } from './themeFixture.ts';
 
 type ColorFields = Record<string, unknown>;
-
-const readJson = async (path: string): Promise<unknown> =>
-  JSON.parse(await readFile(path, 'utf8')) as unknown;
 
 const colorOf = (value: unknown): string | null => stringOf(recordOf(value)['color']);
 
@@ -35,8 +31,10 @@ const layoutColors = async (leaf: (fields: ColorFields) => string[]): Promise<st
 
 test('the layout names only colors its theme defines', async () => {
   const tokens = new Set(Object.keys(paletteFromTheme(await readTheme())));
-  const missing = (await layoutColors(namedColors)).filter((color) => !tokens.has(color));
+  const named = await layoutColors(namedColors);
+  const missing = named.filter((color) => !tokens.has(color));
 
+  expect(named.length).toBeGreaterThan(0);
   expect(missing).toEqual([]);
 });
 
