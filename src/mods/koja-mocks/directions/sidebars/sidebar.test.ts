@@ -46,7 +46,18 @@ const { koja, kojaNormal } = (await import(tokensPath)) as {
 };
 
 const { fakeProjects } = (await import(contentPath)) as {
-  fakeProjects: { name: string; spaces: { selected: boolean; age: string }[] }[];
+  fakeProjects: {
+    name: string;
+    spaces: {
+      selected: boolean;
+      age: string;
+      stack?: { merged: number; total: number; current: number };
+    }[];
+  }[];
+};
+
+const { stackCardProgress } = (await import('../../stackCardFixture.ts')) as {
+  stackCardProgress: { merged: number; total: number };
 };
 
 afterAll(() => {
@@ -104,4 +115,16 @@ test('inbox rows have no ages', () => {
       expect(texts).not.toContain(space.age);
     }
   }
+});
+
+test('the hovered row and its stack card show the same progress', () => {
+  const hovered = fakeProjects
+    .flatMap((project) => project.spaces)
+    .find((space) => space.age === '18m');
+
+  expect(hovered?.stack).toEqual({
+    merged: stackCardProgress.merged,
+    total: stackCardProgress.total,
+    current: stackCardProgress.total,
+  });
 });

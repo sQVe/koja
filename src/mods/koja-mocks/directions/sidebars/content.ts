@@ -54,7 +54,7 @@ export const fakeProjects: FakeProject[] = [
         pull: 36,
         agent: 'done',
         need: 'merge',
-        stack: { merged: 3, total: 8, current: 8 },
+        stack: { merged: 1, total: 6, current: 6 },
         selected: false,
         age: '18m',
       },
