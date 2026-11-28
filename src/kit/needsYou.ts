@@ -15,5 +15,5 @@ export const needsYou = (status: Status | null): boolean =>
 // The ask card and the attention mock scenes name the same key and words for the jump.
 export const needsYouHint: NeedsYouHint = {
   keys: nextNeedsYouKey.keys,
-  text: 'Go to the next pane that needs you',
+  text: 'Go to the next pane that needs you, in sidebar order',
 };
