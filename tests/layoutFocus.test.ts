@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 
 import { listOf, recordOf, stringOf } from '../src/kit/fields.ts';
+import { paletteFromTheme, readTheme } from './themeFixture.ts';
 
 const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(path, 'utf8')) as unknown;
@@ -35,30 +36,18 @@ const focusColors = (value: unknown): string[] => {
   ];
 };
 
-const themeColorTokens = async (): Promise<Set<string>> => {
-  const settings = recordOf(await readJson('config/settings.json'));
-  const theme = stringOf(settings['theme']);
-
-  if (theme === null) {
-    throw new TypeError('config/settings.json names no theme');
-  }
-
-  const fields = recordOf(await readJson(`config/themes/${theme}.json`));
-  const topLevel = Object.entries(fields).filter(([, value]) => stringOf(value) !== null);
-
-  return new Set([...Object.keys(recordOf(fields['colors'])), ...topLevel.map(([key]) => key)]);
-};
+const layoutColors = async (): Promise<string[]> =>
+  namedColors(await readJson('config/layouts/koja.json'));
 
 test('the layout names only colors its theme defines', async () => {
-  const tokens = await themeColorTokens();
-  const layout = await readJson('config/layouts/koja.json');
-  const missing = namedColors(layout).filter((color) => !tokens.has(color));
+  const tokens = new Set(Object.keys(paletteFromTheme(await readTheme())));
+  const missing = (await layoutColors()).filter((color) => !tokens.has(color));
 
   expect(missing).toEqual([]);
 });
 
 test('the pane focus outline draws in the accent', async () => {
-  const layout = await readJson('config/layouts/koja.json');
+  const focus = focusColors(await readJson('config/layouts/koja.json'));
 
-  expect(new Set(focusColors(layout))).toEqual(new Set(['accent']));
+  expect(new Set(focus)).toEqual(new Set(['accent']));
 });
