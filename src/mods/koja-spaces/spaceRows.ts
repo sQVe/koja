@@ -261,7 +261,6 @@ export const headerRow = (
   const element = projectHeader({
     kind: 'space',
     name: project.name,
-    labelTooltip: project.name,
     ...(project.machine === null ? {} : { machine: project.machine }),
     folded: project.folded,
     hidden: project.hidden,

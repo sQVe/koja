@@ -14,8 +14,6 @@ import { colors } from './theme.ts';
 
 interface HeaderBase {
   name: string;
-  // The project's full name, for a name the header may cut.
-  labelTooltip?: string;
   machine?: string;
   folded: boolean;
   hidden: number;
@@ -48,13 +46,16 @@ const machineParts = (options: HeaderBase): Element[] =>
     ? []
     : [icon('server', 'small').text_color(colors().dim), roleText('detail', options.machine)];
 
-const nameLabel = (options: HeaderBase, tone: 'foreground' | 'muted'): Element =>
-  h_flex()
+const nameLabel = (options: HeaderBase, tone: 'foreground' | 'muted'): Element => {
+  const name = roleText('sectionHeading', options.name, tone).tooltip(options.name);
+
+  return h_flex()
     .min_w(0)
     .gap(spacing.small)
     .items_center()
-    .child(roleText('sectionHeading', options.name, tone))
+    .child(name)
     .children(machineParts(options));
+};
 
 const needsAttention = (status: Status | null): boolean =>
   status === 'working' || status === 'blocked' || status === 'done';
@@ -99,7 +100,6 @@ const foldHeader = (options: FoldHeader): Element =>
     state: 'normal',
     start: statusMark(null),
     label: nameLabel(options, 'muted'),
-    ...(options.labelTooltip === undefined ? {} : { labelTooltip: options.labelTooltip }),
     ...(options.drop === undefined ? {} : { drop: options.drop }),
     ...(options.dragged === undefined ? {} : { dragged: options.dragged }),
     end: [...hiddenParts(options), foldSlot(options, chevronSlot)],
@@ -118,7 +118,6 @@ const spaceHeader = (options: SpaceHeader): Element => {
     state,
     start: headerMark(options.status),
     label: nameLabel(options, 'foreground'),
-    ...(options.labelTooltip === undefined ? {} : { labelTooltip: options.labelTooltip }),
     ...(options.drop === undefined ? {} : { drop: options.drop }),
     dragged: options.dragged,
     cursor: options.cursor,

@@ -11,6 +11,7 @@ import {
   drawnTooltips,
   elementWithIcon,
   elementWithText,
+  elementWithTooltip,
   elementsWithBorder,
   press,
   spinning,
@@ -19,7 +20,6 @@ import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts
 
 interface HeaderBase {
   name: string;
-  labelTooltip?: string;
   machine?: string;
   folded: boolean;
   hidden: number;
@@ -141,16 +141,16 @@ describe('projectHeader', () => {
     expect(drawnTexts(open)).not.toContain('2 more');
   });
 
-  test('the name carries a tooltip only when the full name is supplied', () => {
-    const givenFold = projectHeader({ ...options, labelTooltip: 'koja' });
-    const givenSpace = projectHeader(spaceOptions({ labelTooltip: 'koja' }));
-    const omittedFold = projectHeader(options);
-    const omittedSpace = projectHeader(spaceOptions({}));
+  test('the name carries its full text as a tooltip, and the machine does not', () => {
+    const fold = projectHeader(options);
+    const space = projectHeader(spaceOptions({}));
+    const remote = projectHeader({ ...options, machine: 'build-box' });
+    const tip = elementWithTooltip(remote);
 
-    expect(drawnTooltips(givenFold)).toEqual(['koja']);
-    expect(drawnTooltips(givenSpace)).toEqual(['koja']);
-    expect(drawnTooltips(omittedFold)).toEqual([]);
-    expect(drawnTooltips(omittedSpace)).toEqual([]);
+    expect(drawnTooltips(fold)).toEqual(['koja']);
+    expect(drawnTooltips(space)).toEqual(['koja']);
+    expect(tip?.texts).toEqual(['koja']);
+    expect(drawnTexts(tip ?? drawn())).not.toContain('build-box');
   });
 
   test('fold headers show directional drop lines and dim only while dragged', () => {

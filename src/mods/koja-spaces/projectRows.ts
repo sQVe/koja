@@ -33,7 +33,6 @@ const foldHeader = (project: Project, host: ProjectRowsHost): Element => {
     kind: 'fold',
     ...host.foldDrag(project),
     name: project.name,
-    labelTooltip: project.name,
     ...(project.machine === null ? {} : { machine: project.machine }),
     folded: project.folded,
     hidden: project.hidden,
