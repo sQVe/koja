@@ -36,14 +36,9 @@ const countOf = (value: unknown): number => {
   }
 
   const text = stringOf(value);
+  const parsed = text === null ? Number.NaN : Number(text);
 
-  if (text === null) {
-    return 0;
-  }
-
-  const parsed = Number.parseInt(text, 10);
-
-  return Number.isNaN(parsed) ? 0 : parsed;
+  return Number.isInteger(parsed) ? parsed : 0;
 };
 
 export const readTerminals = (records: readonly unknown[]): CoreTerminal[] =>

@@ -105,6 +105,12 @@ describe('readTerminals', () => {
       { address: 't7', parent: 't1', status: 'done', turn: 3, seenTurn: 2 },
     ]);
   });
+
+  test('reads a malformed turn or seen label as zero', () => {
+    expect(
+      readTerminals([{ address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } }]),
+    ).toEqual([{ address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 }]);
+  });
 });
 
 describe('rollupStatuses', () => {
@@ -290,16 +296,16 @@ describe('rollupOwners', () => {
     expect(owners.spaces['s1']?.pane).toBe('p2');
   });
 
-  test('gives a tab whose finished descendant sits under a later pane the finished pane', () => {
+  test('gives a tab whose finished descendant sits under the second pane that pane', () => {
     const { spaces } = fixtures();
     const panes = [paneOf('p1', 'k1', 'idle'), paneOf('p2', 'k1', 'idle')];
 
     const owners = rollupOwners(spaces, panes, [
-      terminalOf('t-child', 't-p1', 'done', { turn: 1, seen: 0 }),
+      terminalOf('t-child', 't-p2', 'done', { turn: 1, seen: 0 }),
     ]);
 
-    expect(owners.tabs['k1']?.pane).toBe('p1');
-    expect(owners.spaces['s1']?.pane).toBe('p1');
+    expect(owners.tabs['k1']?.pane).toBe('p2');
+    expect(owners.spaces['s1']?.pane).toBe('p2');
   });
 
   test('gives no owner when a pane itself holds the status', () => {
