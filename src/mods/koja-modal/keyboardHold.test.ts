@@ -207,10 +207,11 @@ describe('keyboard hold', () => {
 
     harness.hold.check();
     harness.hold.regain();
+    const focusCallsAfterRegain = harness.focusCalls();
     deferred.resolve(false);
     await flush();
 
-    expect(harness.focusCalls()).toBe(0);
+    expect(harness.focusCalls()).toBe(focusCallsAfterRegain);
   });
 
   test('drops a status result made stale by regained focus', async () => {
@@ -360,6 +361,24 @@ describe('keyboard hold', () => {
     expect(harness.focusCalls()).toBe(0);
   });
 
+  test('takes focus back when the pane takes the keyboard after the regain check', () => {
+    const harness = createHarness(
+      statusLookup(async () => ({ code: 0, stdout: noOverlay, stderr: '' })),
+    );
+
+    harness.setFocused(true);
+    harness.hold.regain();
+    harness.hold.check();
+
+    const focusCallsBeforeLoss = harness.focusCalls();
+
+    harness.setFocused(false);
+    harness.hold.check();
+
+    expect(harness.focusCalls()).toBe(focusCallsBeforeLoss + 1);
+    expect(harness.statusCalls()).toBe(0);
+  });
+
   test('consumes the self-caused authorization when the regain focus lands', async () => {
     const harness = createHarness(
       statusLookup(async () => ({ code: 0, stdout: otherOverlay, stderr: '' })),
@@ -367,8 +386,9 @@ describe('keyboard hold', () => {
 
     harness.hold.regain();
     harness.hold.check();
+    harness.setFocused(false);
+    harness.hold.check();
 
-    expect(harness.focusCalls()).toBe(1);
     expect(harness.statusCalls()).toBe(0);
 
     harness.setFocused(false);
@@ -376,7 +396,6 @@ describe('keyboard hold', () => {
     await flush();
 
     expect(harness.statusCalls()).toBe(1);
-    expect(harness.focusCalls()).toBe(1);
   });
 
   test('does not take the keyboard when an overlay opens while the status is pending', async () => {

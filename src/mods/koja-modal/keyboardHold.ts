@@ -149,7 +149,6 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
     trackOverlayCloses();
 
     if (deps.isFocused()) {
-      selfCaused = false;
       resetBackoff();
       generation += 1;
 
@@ -182,6 +181,7 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
       generation += 1;
       selfCaused = true;
       resetBackoff();
+      deps.focus();
     },
     yield: () => {
       selfCaused = false;
