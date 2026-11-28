@@ -128,8 +128,6 @@ await mock.module('../../kit/index.ts', () => ({
   popupSurface: () => drawn(),
 }));
 
-await mock.module('./directions/attention/brief.ts', () => ({ briefScene: () => drawn() }));
-
 const loadView = async (): Promise<LoadedView> => {
   const modulePath = './main.ts';
 
