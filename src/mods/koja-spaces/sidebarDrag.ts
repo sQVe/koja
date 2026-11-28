@@ -9,7 +9,7 @@ import { dropAction, noDrag, setDragOver, startDrag } from '../../kit/drag.ts';
 import { answeredPlaces } from './gitFacts.ts';
 import type { Project } from './projects.ts';
 import { groupProjects, noFolds } from './projects.ts';
-import type { ProjectChildren } from './spaceDrop.ts';
+import type { DropSide, ProjectChildren } from './spaceDrop.ts';
 import { canDrop, dropMoves, projectDropMoves } from './spaceDrop.ts';
 import type { ReorderCallbacks, RowInteraction } from './spaceRows.ts';
 import type { ListedSpace } from './tree.ts';
@@ -18,9 +18,11 @@ type SidebarDrag = { kind: 'space'; state: DragState } | { kind: 'project'; stat
 
 interface PendingDrop {
   kind: 'space' | 'project';
+  // A space id, or a space id that anchors the project after its key changes.
   source: string;
   target: string;
   machine: string | null;
+  side: DropSide;
 }
 
 export interface SidebarDragDeps {
@@ -40,12 +42,28 @@ export interface SidebarDragHandle {
 
 const liveIds = (): string[] => spaces().map((space) => space.id);
 
+const anchorOf = (project: Project): string | null =>
+  project.main?.space.id ?? project.spaces[0]?.space.id ?? null;
+
+const projectOfAnchor = (projects: readonly Project[], anchor: string): Project | undefined =>
+  projects.find(
+    (project) =>
+      project.main?.space.id === anchor || project.spaces.some((row) => row.space.id === anchor),
+  );
+
+const sideOf = (order: readonly string[], source: string, target: string): DropSide => {
+  const from = order.indexOf(source);
+  const to = order.indexOf(target);
+
+  return from !== -1 && to !== -1 && from < to ? 'after' : 'before';
+};
+
 export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   let drag: SidebarDrag = { kind: 'space', state: noDrag };
 
   let refused: string | null = null;
 
-  let pendingDrop: PendingDrop | null = null;
+  const pendingDrops: PendingDrop[] = [];
 
   const dragFor = (kind: SidebarDrag['kind']): DragState =>
     drag.kind === kind ? drag.state : noDrag;
@@ -54,7 +72,8 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     const answered = answeredPlaces(state);
 
     return deps.liveSpaces(state).some((row) => {
-      const waiting = row.git === null && !answered.has(row.place.key);
+      // A home space has no folder to scan, so its answer never arrives.
+      const waiting = row.place.folder !== '' && row.git === null && !answered.has(row.place.key);
 
       return (row.place.machine ?? null) === machine && waiting;
     });
@@ -73,6 +92,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     source: string,
     target: Project,
     ids: readonly string[],
+    side?: DropSide,
   ) => {
     const projects = groupProjects(deps.liveSpaces(state), noFolds)
       .filter((project) => project.machine === (target.machine ?? null))
@@ -86,7 +106,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
         return { key: project.key, members };
       });
 
-    return projectDropMoves(ids, projects, source, target.key);
+    return projectDropMoves(ids, projects, source, target.key, side);
   };
 
   const canDropOn = (state: DataState, sourceId: string, space: SpaceInfo): boolean => {
@@ -102,22 +122,34 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     return canDrop(projectChildren(state), sourceId, space.id);
   };
 
-  const applySpaceDrop = (state: DataState, source: string, target: string): void => {
-    const moves = dropMoves(liveIds(), projectChildren(state), source, target);
+  const applySpaceDrop = (
+    state: DataState,
+    source: string,
+    target: string,
+    side: DropSide,
+  ): void => {
+    const moves = dropMoves(liveIds(), projectChildren(state), source, target, side);
 
     for (const move of moves) {
       run('space.move', { id: move.id, index: move.index });
     }
   };
 
-  const applyProjectDrop = (state: DataState, source: string, target: string): void => {
-    const project = deps.projects(state).find((candidate) => candidate.key === target);
+  const applyProjectDrop = (
+    state: DataState,
+    sourceAnchor: string,
+    targetAnchor: string,
+    side: DropSide,
+  ): void => {
+    const projects = deps.projects(state);
+    const source = projectOfAnchor(projects, sourceAnchor);
+    const target = projectOfAnchor(projects, targetAnchor);
 
-    if (project === undefined) {
+    if (source === undefined || target === undefined) {
       return;
     }
 
-    const moves = projectMoves(state, source, project, liveIds());
+    const moves = projectMoves(state, source.key, target, liveIds(), side);
 
     for (const move of moves) {
       run('space.move', { id: move.id, index: move.index });
@@ -145,18 +177,20 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   };
 
   const drop = (space: SpaceInfo, _ids: readonly string[], cx: Context): void => {
-    const action = dropAction(dragFor('space'), space.id, liveIds());
+    const ids = liveIds();
+    const action = dropAction(dragFor('space'), space.id, ids);
 
     endDrag();
 
     if (action?.kind === 'move') {
       const state = readDataState(shared, Date.now());
       const machine = space.machine ?? null;
+      const side = sideOf(ids, action.id, space.id);
 
       if (membershipPending(state, machine)) {
-        pendingDrop = { kind: 'space', source: action.id, target: space.id, machine };
+        pendingDrops.push({ kind: 'space', source: action.id, target: space.id, machine, side });
       } else {
-        applySpaceDrop(state, action.id, space.id);
+        applySpaceDrop(state, action.id, space.id, side);
       }
     } else if (action?.kind === 'select') {
       deps.select(action.id);
@@ -184,17 +218,31 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
 
   const dropProject = (project: Project, _ids: readonly string[], cx: Context): void => {
     const state = readDataState(shared, Date.now());
-    const action = dropAction(dragFor('project'), project.key, projectKeys(state));
+    const keys = projectKeys(state);
+    const action = dropAction(dragFor('project'), project.key, keys);
 
     endDrag();
 
     if (action?.kind === 'move') {
+      const projects = deps.projects(state);
+      const sourceProject = projects.find((candidate) => candidate.key === action.id);
+      const sourceAnchor = sourceProject === undefined ? null : anchorOf(sourceProject);
+      const targetAnchor = anchorOf(project);
       const machine = project.machine ?? null;
+      const side = sideOf(keys, action.id, project.key);
 
-      if (membershipPending(state, machine)) {
-        pendingDrop = { kind: 'project', source: action.id, target: project.key, machine };
-      } else {
-        applyProjectDrop(state, action.id, project.key);
+      if (sourceAnchor !== null && targetAnchor !== null) {
+        if (membershipPending(state, machine)) {
+          pendingDrops.push({
+            kind: 'project',
+            source: sourceAnchor,
+            target: targetAnchor,
+            machine,
+            side,
+          });
+        } else {
+          applyProjectDrop(state, sourceAnchor, targetAnchor, side);
+        }
       }
     } else if (action?.kind === 'select' && project.main !== null) {
       deps.select(project.main.space.id);
@@ -235,19 +283,27 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   });
 
   const settle = (state: DataState): void => {
-    const pending = pendingDrop;
-
-    if (pending === null || membershipPending(state, pending.machine)) {
+    if (pendingDrops.length === 0) {
       return;
     }
 
-    pendingDrop = null;
+    const remaining: PendingDrop[] = [];
 
-    if (pending.kind === 'space') {
-      applySpaceDrop(state, pending.source, pending.target);
-    } else {
-      applyProjectDrop(state, pending.source, pending.target);
+    for (const pending of pendingDrops) {
+      if (membershipPending(state, pending.machine)) {
+        remaining.push(pending);
+
+        continue;
+      }
+
+      if (pending.kind === 'space') {
+        applySpaceDrop(state, pending.source, pending.target, pending.side);
+      } else {
+        applyProjectDrop(state, pending.source, pending.target, pending.side);
+      }
     }
+
+    pendingDrops.splice(0, pendingDrops.length, ...remaining);
   };
 
   return {

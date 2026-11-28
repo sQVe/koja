@@ -23,7 +23,7 @@ import {
   themeColors,
 } from '../../../tests/kojaSpacesView.ts';
 import type { Checkout, FakeView, MouseHandler } from '../../../tests/kojaSpacesView.ts';
-import { repositoryOf } from '../../data/gitIdentity.ts';
+import { placeOf, repositoryOf } from '../../data/gitIdentity.ts';
 
 await setupKojaSpaces();
 
@@ -589,5 +589,161 @@ describe('koja-spaces drag and drop', () => {
     }
 
     expect(orderAfterMoves()).toEqual(['alpha', 'alpha-2', 'alpha-3', 'alpha-1']);
+  });
+
+  test('an unscannable home space does not hold a project drop', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1']);
+
+    const view = await loadView();
+
+    state.spaceList.push(space('home', false, ''));
+
+    dragAndDrop(view, 'alpha', 'beta');
+
+    expect(orderAfterMoves()).toEqual(['beta', 'beta-1', 'alpha', 'alpha-1', 'home']);
+  });
+
+  test('a queued drop keeps the side its drop line showed', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1']);
+
+    const view = await loadView();
+
+    state.spaceList.splice(0, 0, space('b-wait', false, '/code/b-wait'));
+
+    dragAndDrop(view, 'alpha', 'beta');
+
+    expect(moves()).toEqual([]);
+
+    showFacts(
+      storedFacts([
+        { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+        { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/b-wait', commonDirectory: '/code/beta/.git', linked: true },
+        { folder: '/code/beta', commonDirectory: '/code/beta/.git', linked: false },
+        { folder: '/code/beta-1', commonDirectory: '/code/beta/.git', linked: true },
+      ]),
+    );
+
+    view.render();
+
+    expect(orderAfterMoves()).toEqual(['b-wait', 'beta', 'beta-1', 'alpha', 'alpha-1']);
+  });
+
+  test('a queued drop follows a folder project that learns its repo key', async () => {
+    useSpaces(['alpha', 'alpha-1']);
+
+    const view = await loadView();
+
+    const facts = storedFacts([
+      { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+      { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+    ]);
+
+    facts.git.places[placeOf(null, '/code/beta').key] = { kind: 'none' };
+
+    state.spaceList.splice(2, 0, space('beta', false, '/code/beta'));
+    state.spaceList.push(space('w', false, '/code/w'));
+    showFacts(facts);
+
+    const source = rowOf(view, 'alpha');
+    const target = rowOf(view, 'beta');
+
+    for (const handler of handlersOf(source, 'on_mouse_down:left')) {
+      handler({}, context);
+    }
+
+    moveOver(target);
+
+    for (const handler of handlersOf(target, 'on_mouse_up:left')) {
+      handler({}, context);
+    }
+
+    expect(moves()).toEqual([]);
+
+    showFacts(
+      storedFacts([
+        { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+        { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/beta', commonDirectory: '/code/beta/.git', linked: false },
+        { folder: '/code/w', commonDirectory: '/code/w/.git', linked: false },
+      ]),
+    );
+
+    view.render();
+
+    expect(orderAfterMoves()).toEqual(['beta', 'alpha', 'alpha-1', 'w']);
+  });
+
+  test('two accepted drops both settle in order', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1', 'gamma', 'gamma-1', 'delta', 'delta-1']);
+
+    const view = await loadView();
+
+    state.spaceList.push(space('w', false, '/code/w'));
+
+    dragAndDrop(view, 'alpha', 'beta');
+    dragAndDrop(view, 'gamma', 'delta');
+
+    expect(moves()).toEqual([]);
+
+    showFacts(
+      storedFacts([
+        { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+        { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/beta', commonDirectory: '/code/beta/.git', linked: false },
+        { folder: '/code/beta-1', commonDirectory: '/code/beta/.git', linked: true },
+        { folder: '/code/gamma', commonDirectory: '/code/gamma/.git', linked: false },
+        { folder: '/code/gamma-1', commonDirectory: '/code/gamma/.git', linked: true },
+        { folder: '/code/delta', commonDirectory: '/code/delta/.git', linked: false },
+        { folder: '/code/delta-1', commonDirectory: '/code/delta/.git', linked: true },
+        { folder: '/code/w', commonDirectory: '/code/w/.git', linked: false },
+      ]),
+    );
+
+    view.render();
+
+    expect(orderAfterMoves()).toEqual([
+      'beta',
+      'beta-1',
+      'alpha',
+      'alpha-1',
+      'delta',
+      'delta-1',
+      'gamma',
+      'gamma-1',
+      'w',
+    ]);
+  });
+
+  test('a project drop uses the live order when a known space arrives after the render', async () => {
+    useSpaces(['alpha', 'alpha-1', 'gamma', 'gamma-1']);
+
+    const view = await loadView();
+    const source = rowOf(view, 'alpha');
+    const target = rowOf(view, 'gamma');
+
+    state.spaceList.splice(2, 0, space('delta', false, '/code/delta'));
+
+    showFacts(
+      storedFacts([
+        { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+        { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/delta', commonDirectory: '/code/delta/.git', linked: false },
+        { folder: '/code/gamma', commonDirectory: '/code/gamma/.git', linked: false },
+        { folder: '/code/gamma-1', commonDirectory: '/code/gamma/.git', linked: true },
+      ]),
+    );
+
+    for (const handler of handlersOf(source, 'on_mouse_down:left')) {
+      handler({}, context);
+    }
+
+    moveOver(target);
+
+    for (const handler of handlersOf(target, 'on_mouse_up:left')) {
+      handler({}, context);
+    }
+
+    expect(orderAfterMoves()).toEqual(['delta', 'gamma', 'gamma-1', 'alpha', 'alpha-1']);
   });
 });
