@@ -26,7 +26,6 @@ export interface StackCardModel {
   title: string;
   project: string;
   pulls: StackCardPull[];
-  total: number;
 }
 
 const lineLayout = (): Element => h_flex().flex_1().min_w(0).gap(spacing.small).items_center();
@@ -125,7 +124,11 @@ export const stackCard = (model: StackCardModel): Element =>
     header: cardLine(cardTitle(model), model.project),
     body: bodyRows(model),
     footer: cardLine(
-      stackProgress({ merged: mergedCount(model.pulls), total: model.total, label: 'merged' }),
+      stackProgress({
+        merged: mergedCount(model.pulls),
+        total: model.pulls.length,
+        label: 'merged',
+      }),
       null,
     ),
   });

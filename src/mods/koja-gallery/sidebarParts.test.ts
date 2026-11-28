@@ -85,9 +85,9 @@ describe('gallery stack progress specimens', () => {
     const footer = sampleNamed(parts, 'Selected-space footer with a stack, then with none');
     const card = sampleNamed(parts, 'Stack card with its arrow at the middle');
 
-    expect(drawnTexts(rows)).toContain('1/8');
-    expect(drawnTexts(footer)).toContain('1/8 merged');
-    expect(drawnTexts(card)).toContain('1/8 merged');
+    expect(drawnTexts(rows)).toContain('1/3');
+    expect(drawnTexts(footer)).toContain('1/3 merged');
+    expect(drawnTexts(card)).toContain('1/3 merged');
   });
 });
 

@@ -30,7 +30,6 @@ const cardOf = (stack: SpaceStack, project: string, title: string): StackCardMod
   title,
   project,
   pulls: stack.pulls.map(cardPullOf),
-  total: stack.total,
 });
 
 export const stackCardOf = (model: RowModel, title: string): StackCardModel | null => {

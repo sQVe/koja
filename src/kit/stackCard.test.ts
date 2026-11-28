@@ -41,10 +41,6 @@ const { stackCard, stackCardHeight } = (await import(modulePath)) as {
   stackCardHeight: (model: StackCardModel) => number;
 };
 
-const { hoverCardHeight } = (await import('./hoverCard.ts')) as {
-  hoverCardHeight: (bodyRows: number) => number;
-};
-
 afterAll(() => {
   mock.restore();
 });
@@ -64,7 +60,6 @@ const cardOf = (overrides: Partial<StackCardModel>): DrawnElement =>
     title: 'Tau workflow sidebar',
     project: 'koja',
     pulls: [],
-    total: 0,
     ...overrides,
   });
 
@@ -84,7 +79,7 @@ const widthsOf = (card: DrawnElement, width: number): unknown[] =>
     .filter((found) => found === width);
 
 describe('stackCard', () => {
-  test('the merged line shows only when a pull merged', () => {
+  test('a merged pull keeps its place in stack order with no extra row', () => {
     const model: StackCardModel = {
       title: 'Tau workflow sidebar',
       project: 'koja',
@@ -93,7 +88,6 @@ describe('stackCard', () => {
         pull({ number: 504, title: 'Two line rows', merged: true }),
         pull({ number: 505, title: 'Keys' }),
       ],
-      total: 3,
     };
 
     const texts = drawnTexts(stackCard(model));
@@ -101,7 +95,8 @@ describe('stackCard', () => {
     expect(texts.indexOf('#503')).toBeLessThan(texts.indexOf('#504'));
     expect(texts.indexOf('#504')).toBeLessThan(texts.indexOf('Two line rows'));
     expect(texts.indexOf('Two line rows')).toBeLessThan(texts.indexOf('#505'));
-    expect(stackCardHeight(model)).toBe(hoverCardHeight(3));
+    expect(texts.filter((text) => text.startsWith('#'))).toEqual(['#503', '#504', '#505']);
+    expect(texts).toContain('1/3 merged');
   });
 
   test('the merged line puts no text in the status column', () => {
@@ -109,7 +104,6 @@ describe('stackCard', () => {
       title: 'Tau workflow sidebar',
       project: 'koja',
       pulls: [pull({ number: 504, title: 'Two line rows', merged: true })],
-      total: 1,
     };
 
     const card = stackCard(model);
@@ -121,13 +115,12 @@ describe('stackCard', () => {
     expect(textColorOf(card, 'Two line rows')).toBe(palette.muted);
   });
 
-  test('a merged pull starts with the check mark unless it is checked out', () => {
-    const merged = cardOf({ pulls: [pull({ number: 504, merged: true })], total: 1 });
-    const open = cardOf({ pulls: [pull({ number: 504 })], total: 1 });
+  test('the merged line shows only when a pull merged', () => {
+    const merged = cardOf({ pulls: [pull({ number: 504, merged: true })] });
+    const open = cardOf({ pulls: [pull({ number: 504 })] });
 
     const checkedOut = cardOf({
       pulls: [pull({ number: 504, merged: true, checkedOut: true })],
-      total: 1,
     });
 
     expect(drawnIcons(rowOf(merged, '#504'))).toContain('check.svg');
@@ -138,12 +131,10 @@ describe('stackCard', () => {
   test('the ticket column draws only when a pull has a ticket', () => {
     const withTicket = cardOf({
       pulls: [pull({ number: 504, ticket: 'ME-1036' }), pull({ number: 505 })],
-      total: 2,
     });
 
     const withoutTicket = cardOf({
       pulls: [pull({ number: 504 }), pull({ number: 505 })],
-      total: 2,
     });
 
     const ticketColumn = hoverCardSize.ticketColumn;
@@ -157,7 +148,6 @@ describe('stackCard', () => {
       title: 'Tau workflow sidebar',
       project: 'koja',
       pulls: [pull({ number: 507 }), pull({ number: 509 })],
-      total: 2,
     });
 
     const texts = drawnTexts(card);
@@ -168,8 +158,8 @@ describe('stackCard', () => {
   });
 
   test('the checked-out pull gets the branch mark', () => {
-    const checkedOut = cardOf({ pulls: [pull({ number: 514, checkedOut: true })], total: 1 });
-    const open = cardOf({ pulls: [pull({ number: 514 })], total: 1 });
+    const checkedOut = cardOf({ pulls: [pull({ number: 514, checkedOut: true })] });
+    const open = cardOf({ pulls: [pull({ number: 514 })] });
 
     expect(drawnIcons(rowOf(checkedOut, '#514'))).toContain('git-branch.svg');
     expect(drawnIcons(rowOf(open, '#514'))).not.toContain('git-branch.svg');
@@ -183,7 +173,6 @@ describe('stackCard', () => {
         pull({ number: 512, end: 'closed' }),
         pull({ number: 514, end: null }),
       ],
-      total: 4,
     });
 
     expect(drawnTooltips(rowOf(card, '#507'))).toContain('Ready to merge');
@@ -200,7 +189,6 @@ describe('stackCard', () => {
         pull({ number: 511, title: 'Narrow rail', end: 'draft' }),
         pull({ number: 512, title: 'Keys', end: 'closed' }),
       ],
-      total: 3,
     });
 
     expect(textColorOf(card, 'Stack panel')).toBe(palette.foreground);
@@ -210,18 +198,22 @@ describe('stackCard', () => {
 
   test('the footer counts every pull in the stack', () => {
     const card = cardOf({
-      pulls: [pull({ number: 507 }), pull({ number: 509 })],
-      total: 8,
+      pulls: [pull({ number: 507 }), pull({ number: 509, merged: true })],
     });
 
-    expect(drawnTexts(card)).toContain('0/8 merged');
-    expect(drawnTexts(card)).not.toContain('0/2 merged');
+    const texts = drawnTexts(card);
+
+    expect(texts.filter((text) => text.startsWith('#'))).toEqual(['#507', '#509']);
+    expect(texts).toContain('1/2 merged');
+    expect(texts).not.toContain('0/2 merged');
   });
 
   test('the footer says one PR for a stack of one pull', () => {
-    const card = cardOf({ pulls: [pull({ number: 507 })], total: 1 });
+    const card = cardOf({ pulls: [pull({ number: 507 })] });
+    const texts = drawnTexts(card);
 
-    expect(drawnTexts(card)).toContain('0/1 merged');
+    expect(texts.filter((text) => text.startsWith('#'))).toEqual(['#507']);
+    expect(texts).toContain('0/1 merged');
   });
 
   test('the arrow sits at the middle of the height that centers the card', () => {
@@ -229,7 +221,6 @@ describe('stackCard', () => {
       title: 'Tau workflow sidebar',
       project: 'koja',
       pulls: [pull({ number: 507 }), pull({ number: 509 })],
-      total: 2,
     };
 
     const layers = elementsWithStyle(stackCard(model), 'top');

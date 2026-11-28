@@ -55,7 +55,7 @@ const sampleTotal = 8;
 
 const sampleProgress = {
   merged: sampleLayers.filter((pull) => pull.merged).length,
-  total: sampleTotal,
+  total: sampleLayers.length,
 };
 
 const samplePullStatus = 'Checks passing';
@@ -206,7 +206,6 @@ export const sidebarParts = (): Element[] => {
         title: 'Tau workflow sidebar',
         project: 'koja',
         pulls: sampleLayers,
-        total: sampleTotal,
       }),
     ),
   ];
