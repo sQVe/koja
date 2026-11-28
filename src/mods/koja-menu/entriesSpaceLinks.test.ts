@@ -78,16 +78,21 @@ describe('space menu links', () => {
       'Open ticket',
       'Open PR on GitHub',
       'Copy branch name',
-      'Close',
+      'Close space',
     ]);
   });
 
   test('a space without a ticket or PR lists none of their entries', () => {
-    expect(labelsOf({ branch })).toEqual(['Rename', 'Copy branch name', 'Close']);
+    expect(labelsOf({ branch })).toEqual(['Rename', 'Copy branch name', 'Close space']);
   });
 
   test('a space with no facts keeps the entries it has today', () => {
-    expect(labelsOf({})).toEqual(['Rename', 'Close']);
+    expect(labelsOf({})).toEqual(['Rename', 'Close space']);
+  });
+
+  test("the space menu's close item names the space", () => {
+    expect(actionOf({}, 'Close space').label).toBe('Close space');
+    expect(actionOf({}, 'Close space').icon).toBe('x');
   });
 
   test('the first present link entry starts a new group', () => {
@@ -95,7 +100,7 @@ describe('space menu links', () => {
     expect(groupOf({ ticket, pull, branch }, 'Open PR on GitHub')).toBe(false);
     expect(groupOf({ pull, branch }, 'Open PR on GitHub')).toBe(true);
     expect(groupOf({ branch }, 'Copy branch name')).toBe(true);
-    expect(groupOf({}, 'Close')).toBe(true);
+    expect(groupOf({}, 'Close space')).toBe(true);
   });
 
   test('Open PR on GitHub opens the pull URL', () => {
@@ -160,6 +165,6 @@ describe('space menu links', () => {
     ['a pull number that is not a positive whole number', { pull: { number: 0, url: pull.url } }],
     ['a blank branch', { branch: '   ' }],
   ])('%s drops its entry', (_name, links) => {
-    expect(labelsOf(links as Record<string, unknown>)).toEqual(['Rename', 'Close']);
+    expect(labelsOf(links as Record<string, unknown>)).toEqual(['Rename', 'Close space']);
   });
 });
