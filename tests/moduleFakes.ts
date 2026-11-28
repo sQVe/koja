@@ -135,6 +135,12 @@ export const gpuiKitFake = (overrides: ModuleFake = {}): ModuleFake => ({
   ...overrides,
 });
 
+export const drawnElementsFake = (): ModuleFake => ({
+  div: () => drawn(null, 'element'),
+  image: (path: string) => drawn(path, 'image'),
+  svg: (path: string) => drawn(path, 'svg'),
+});
+
 export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   actionBlock: noop,
   actionButton: noop,

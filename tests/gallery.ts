@@ -4,6 +4,7 @@ import type { DrawnElement } from './drawn.ts';
 import { drawn, drawnTexts } from './drawn.ts';
 import {
   chainable,
+  drawnElementsFake,
   gpuiBaseFake,
   gpuiKitFake,
   herdrFake,
@@ -67,13 +68,7 @@ export const mockGalleryModules = async (herdr: ModuleFake = {}): Promise<Module
     }),
   );
 
-  await mock.module('gpui-kit', () =>
-    gpuiKitFake({
-      div: () => drawn(),
-      image: (path: string) => drawn(path, 'image'),
-      svg: (path: string) => drawn(path, 'svg'),
-    }),
-  );
+  await mock.module('gpui-kit', () => gpuiKitFake(drawnElementsFake()));
 
   await mock.module('herdr', () => herdrFake(herdr));
 
