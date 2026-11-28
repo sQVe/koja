@@ -80,6 +80,11 @@ const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): Drop
 const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
   needPull !== null && needPull !== ownPull;
 
+// A failed read draws a longer cue, so its title gives up the floor that keeps a project row's title
+// wide.
+const keepsTitleFloor = (projectName: string | null, failed: boolean): boolean =>
+  projectName !== null && !failed;
+
 const projectDetail = (projectName: string): Element =>
   detailText(projectName)
     .flex_shrink(spacing.medium)
@@ -206,7 +211,9 @@ export const row = (
     label: state.title,
     ...titleTooltipOptionOf(state),
     cut: rowCut(space.named, pull, ticketTitle),
-    ...(projectName === null ? {} : { labelMinWidth: controlSize.rowLabelMinWidth }),
+    ...(keepsTitleFloor(projectName, state.failed)
+      ? { labelMinWidth: controlSize.rowLabelMinWidth }
+      : {}),
     ...(drop === undefined ? {} : { drop }),
     dragged: state.drag.source === space.id && state.drag.over !== space.id,
     cursor: state.cursor === space.id,

@@ -3,7 +3,13 @@ import { afterAll, describe, expect, mock, test } from 'bun:test';
 import type { SpaceInfo, Status } from 'herdr';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
-import { drawn, drawnTexts, elementWithIcon, textColorOf } from '../../../tests/drawn.ts';
+import {
+  drawn,
+  drawnTexts,
+  elementsWithStyle,
+  elementWithIcon,
+  textColorOf,
+} from '../../../tests/drawn.ts';
 import {
   gpuiBaseFake,
   gpuiKitFake,
@@ -12,6 +18,7 @@ import {
 } from '../../../tests/moduleFakes.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
+import { controlSize } from '../../kit/size.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
 interface RowStateLike {
@@ -130,6 +137,12 @@ const stateWith = (failed: boolean): RowStateLike => ({
 const rowOf = (failed: boolean): DrawnElement =>
   loaded.row(listedSpace('idle'), ['a'], stateWith(failed), null, null, null);
 
+const rowWithProjectOf = (failed: boolean): DrawnElement =>
+  loaded.row(listedSpace('idle'), ['a'], stateWith(failed), null, null, 'koja');
+
+const titleFloorOf = (failed: boolean): unknown =>
+  elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
+
 describe('row PR facts', () => {
   test('a row with a need names the raising PR after its work mark', () => {
     const end = rowOf(false).kids.at(-1) as DrawnElement;
@@ -144,5 +157,10 @@ describe('row PR facts', () => {
 
     expect(drawnTexts(end)).toEqual(['Last known: #503']);
     expect(textColorOf(end, 'Last known: #503')).toBe(themeColors.muted);
+  });
+
+  test('a failed row drops its title floor, and a row whose read worked keeps it', () => {
+    expect(titleFloorOf(true)).toBe(0);
+    expect(titleFloorOf(false)).toBe(controlSize.rowLabelMinWidth);
   });
 });
