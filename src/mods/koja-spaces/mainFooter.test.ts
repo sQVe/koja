@@ -301,7 +301,7 @@ describe('koja-spaces selected footer', () => {
     expect(texts).not.toContain('· Checks passing');
 
     const [row] = elementsWithId(view.render(), 'space-w');
-    const rowEnd = row?.kids.at(-1);
+    const rowEnd = row?.kids.findLast((kid) => drawnTooltips(kid).length > 0);
     const tooltips = rowEnd === undefined ? [] : drawnTooltips(rowEnd);
 
     expect(tooltips).toEqual(['#11 · CI failing']);

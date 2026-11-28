@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
-import { drawnTooltips, elementWithIcon, elementsWithId } from '../../../tests/drawn.ts';
+import { drawnTooltips, drawnTree, elementWithIcon, elementsWithId } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
   anotherOwner,
@@ -37,13 +37,13 @@ const rowEndOf = (view: FakeView, id: string): DrawnElement => {
     throw new Error(`No drawn row with id ${id}`);
   }
 
-  const rowEnd = row.kids.at(-1);
+  const rowEnd = row.kids.slice(-2);
 
-  if (rowEnd === undefined) {
+  if (rowEnd.length === 0) {
     throw new Error(`The drawn row ${id} has no trailing slot`);
   }
 
-  return rowEnd;
+  return drawnTree(rowEnd);
 };
 
 const checkouts = [

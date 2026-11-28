@@ -91,6 +91,14 @@ const projectDetail = (projectName: string): Element =>
 const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
   state.card === null ? { labelTooltip: state.title } : {};
 
+const needPullEndOf = (state: RowState): Element[] => {
+  if (state.need === null || state.needPull === null) {
+    return [];
+  }
+
+  return [detailText(`#${state.needPull}`)];
+};
+
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
   element
     .on_mouse_down('left', () => {
@@ -179,6 +187,7 @@ export const row = (
         });
 
   end.push(workSlot);
+  end.push(...needPullEndOf(state));
 
   const rowState = space.active ? 'selected' : 'normal';
 

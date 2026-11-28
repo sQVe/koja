@@ -155,7 +155,7 @@ const stateWith = (needPull: number, rowCard: StackCardModelLike | null = null):
 
 const tooltipsOf = (needPull: number): string[] => {
   const element = loaded.row(listedSpace(), ['a'], stateWith(needPull), ownPull, null, null);
-  const workSlot = element.kids.at(-1);
+  const workSlot = element.kids.findLast((kid) => drawnTooltips(kid).length > 0);
 
   return workSlot === undefined ? [] : drawnTooltips(workSlot);
 };
