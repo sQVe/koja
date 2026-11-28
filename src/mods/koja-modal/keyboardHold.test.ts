@@ -73,7 +73,7 @@ const statusLookup = (result: () => Promise<CommandResult>) =>
 
 const otherOverlay = JSON.stringify({ overlays: [{ name: 'koja-palette' }] });
 
-const toastOverlay = JSON.stringify({ overlays: [{ name: 'toast' }] });
+const kojaToastOverlay = JSON.stringify({ overlays: [{ name: 'koja-toast' }] });
 
 const askOverlay = JSON.stringify({ overlays: [{ name: 'koja-asks' }] });
 
@@ -176,7 +176,7 @@ describe('keyboard hold', () => {
   });
 
   test.each([
-    ['a toast', toastOverlay],
+    ['the Koja toast', kojaToastOverlay],
     ['the ask card', askOverlay],
     ['the key hint card', hintsOverlay],
   ])('takes focus back when the status lists only %s', async (_name, overlay) => {
