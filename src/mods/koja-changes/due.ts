@@ -17,7 +17,6 @@ export interface DueWorld {
 
 export interface ReadRequest {
   after: number;
-  visiting: boolean;
   urgent: boolean;
   allowHidden: boolean;
 }
@@ -30,8 +29,8 @@ export interface ScanTiming {
 
 export const pollMilliseconds = 10000;
 
-// An edit and a request are stamped one millisecond after the moment they are made, so a scan that
-// starts in that same millisecond counts as not having seen them.
+// An edit stamp and a visit threshold sit one millisecond after the moment they are made, so a scan
+// that starts in that same millisecond counts as not having seen them.
 const nextMillisecond = (now: number): number => now + 1;
 
 export const emptyDue = (key: string): DueState => ({
@@ -94,7 +93,6 @@ export const readRequest = (
 
   const request: ReadRequest = {
     after,
-    visiting,
     urgent: readsHidden || armed.catchUp,
     allowHidden: readsHidden,
   };

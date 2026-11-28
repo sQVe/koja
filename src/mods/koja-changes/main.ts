@@ -47,8 +47,8 @@ const previewFailureNote = (error: unknown): string => {
   return `Cannot preview this diff: ${collapsed}`;
 };
 
-const statusFailure = (result: ExecResult | null): string => {
-  const detail = oneLine(result?.stderr ?? '');
+const statusFailure = (result: ExecResult): string => {
+  const detail = oneLine(result.stderr);
 
   return detail === '' ? 'git status failed' : detail;
 };

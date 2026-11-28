@@ -26,7 +26,6 @@ const due = (changes: Partial<DueState> = {}): DueState => ({ ...emptyDue('a'), 
 
 const asked = (changes: Partial<ReadRequest> = {}): ReadRequest => ({
   after: 901,
-  visiting: false,
   urgent: false,
   allowHidden: false,
   ...changes,
@@ -89,7 +88,7 @@ describe('readRequest', () => {
   test('a visit reads at once, even from a hidden window', () => {
     const { request } = readRequest(due(), 1000, true, false);
 
-    expect(request).toEqual({ after: 1001, visiting: true, urgent: true, allowHidden: true });
+    expect(request).toEqual({ after: 1001, urgent: true, allowHidden: true });
   });
 
   test('a repeat read asks for a scan newer than the last one', () => {
