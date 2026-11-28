@@ -19,6 +19,7 @@ interface Harness {
   settle: () => Promise<void>;
   block: boolean;
   pending: (() => void) | null;
+  releaseAll: boolean;
   current: { value: boolean };
 }
 
@@ -47,6 +48,7 @@ const harness = (): Harness => {
     failSleep: false,
     block: false,
     pending: null,
+    releaseAll: false,
     settle: async () => undefined,
     context: null as unknown as AsyncContext,
     host: null as unknown as ScanHost,
@@ -111,7 +113,7 @@ const harness = (): Harness => {
       try {
         await Promise.resolve();
 
-        if (!state.block) {
+        if (!state.block || state.releaseAll) {
           return ok(' M a.ts\0');
         }
 
@@ -127,6 +129,8 @@ const harness = (): Harness => {
   };
 
   state.pending = () => {
+    state.releaseAll = true;
+
     const waiting = blocked.splice(0);
 
     for (const resolve of waiting) {
@@ -292,9 +296,11 @@ describe('repoStatus', () => {
 
     const [joined, visited] = await Promise.all([first, visit]);
 
-    expect(h.reads).toBe(1);
-    expect(visited?.started).toBe(joined?.started);
-    expect(h.owners).toEqual([{ owner: null }]);
+    expect(h.peak).toBe(1);
+    expect(h.reads).toBe(2);
+    expect(joined?.started).toBe(1000);
+    expect(visited?.started).toBe(1000);
+    expect(h.owners).toEqual([{ owner: null }, { owner: null }]);
   });
 
   test('starts no scan while the window is hidden, unless a visit asks for one', async () => {

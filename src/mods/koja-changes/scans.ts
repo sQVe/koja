@@ -2,7 +2,7 @@ import type { AsyncContext, Task } from 'gpui-kit';
 import type { ExecResult } from 'herdr';
 
 import type { ReadRequest, ScanTiming } from './due.ts';
-import { pollMilliseconds } from './due.ts';
+import { answersRequest, pollMilliseconds } from './due.ts';
 
 export type RepoScan = (
   | { kind: 'completed'; status: ExecResult }
@@ -222,15 +222,14 @@ const waitForScan = async (scan: ScanEntry, isCurrent: () => boolean): Promise<b
   return isCurrent();
 };
 
-export const repoStatus = async (read: ScanRead): Promise<RepoScan | null> => {
-  const scope: ScanScope = {
-    host: read.host,
-    key: scanKey(read.root, read.on),
-    root: read.root,
-    on: read.on,
-    taskCx: read.taskCx,
-  };
-
+// A read joins the scan in flight. When that scan cannot answer the request, the read runs one more
+// scan after it settles, so an urgent read never settles for a result older than its own cutoff.
+// The follow-up starts after the first scan ends, so one repository still runs one status at a time.
+const readScan = async (
+  scope: ScanScope,
+  read: ScanRead,
+  followedUp: boolean,
+): Promise<RepoScan | null> => {
   prune(read.host.now());
 
   if (!read.isCurrent()) {
@@ -249,19 +248,48 @@ export const repoStatus = async (read: ScanRead): Promise<RepoScan | null> => {
     return null;
   }
 
-  if (scan.timing.pollAt !== null) {
-    return finishedScan(scan);
+  // A scan that ends without a measurement leaves nothing to wait for, so this drops the entry
+  // rather than joining it again. A task that failed reports its error instead.
+  if (scan.timing.pollAt === null) {
+    if (scans.get(scope.key) === scan) {
+      scans.delete(scope.key);
+    }
+
+    if (scan.timing.failed) {
+      throw failureOf(scan.timing.error);
+    }
+
+    return readScan(scope, read, followedUp);
   }
 
-  // A task that ends before it measures a scan leaves nothing to wait for, so this drops the entry
-  // rather than joining it again. A task that failed reports its error instead.
+  const finished = finishedScan(scan);
+
+  if (finished === null) {
+    return readScan(scope, read, followedUp);
+  }
+
+  if (followedUp || !read.request.urgent || answersRequest(finished, read.request)) {
+    return finished;
+  }
+
+  // The joined scan started before this read asked, so its result, and any failure in it, cannot
+  // answer the read. Dropping the entry makes the follow-up start its own scan.
   if (scans.get(scope.key) === scan) {
     scans.delete(scope.key);
   }
 
-  if (scan.timing.failed) {
-    throw failureOf(scan.timing.error);
-  }
-
-  return repoStatus(read);
+  return readScan(scope, read, true);
 };
+
+export const repoStatus = (read: ScanRead): Promise<RepoScan | null> =>
+  readScan(
+    {
+      host: read.host,
+      key: scanKey(read.root, read.on),
+      root: read.root,
+      on: read.on,
+      taskCx: read.taskCx,
+    },
+    read,
+    false,
+  );

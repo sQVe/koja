@@ -404,18 +404,18 @@ export default class Changes extends View {
       this.due = afterScan(this.due, scan, request);
     }
 
+    // A scan that started before this request asked cannot answer it, so neither its result nor its
+    // failure is published. The catch-up read fetches the repository again.
+    if (request.urgent && !answersRequest(scan, request)) {
+      return;
+    }
+
     if (scan.kind === 'failed') {
       throw scan.error instanceof Error ? scan.error : new Error('git status failed');
     }
 
     if (scan.status.code !== 0) {
       throw new Error(statusFailure(scan.status));
-    }
-
-    // A scan that started before this request asked cannot answer it. Its result stays unpublished,
-    // so the panel keeps its loading state and the catch-up read fetches the repository again.
-    if (request.urgent && !answersRequest(scan, request)) {
-      return;
     }
 
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);
