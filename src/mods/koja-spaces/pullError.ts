@@ -1,6 +1,6 @@
 import type { Context, Element } from 'gpui-kit';
 
-import { markSize, sidebarSize, spacing, stateLine, toggleButton } from '../../kit/index.ts';
+import { dialogButton, markSize, sidebarSize, spacing, stateLine } from '../../kit/index.ts';
 
 // A failed read belongs to the project or the Inbox group above it, so its line starts at that
 // header's text and leaves the mark column to the rows.
@@ -24,7 +24,7 @@ export const pullErrorRow = (
   onRetry: (cx: Context) => void,
   projects?: string[],
 ): Element => {
-  const retry = toggleButton({ label: 'Retry', active: false }).on_click((_event, cx) => {
+  const retry = dialogButton({ kind: 'outline', label: 'Retry' }).on_click((_event, cx) => {
     cx.stop_propagation();
     onRetry(cx);
   });
