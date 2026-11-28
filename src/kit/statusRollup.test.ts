@@ -213,6 +213,12 @@ describe('rollupStatuses', () => {
     expect(result.tabs['k1']).toBe('done');
   });
 
+  test('a finished turn counts as done after the program dropped its word', () => {
+    const result = roll([terminalOf('t-child', 't-p1', null, { turn: 1, seen: 0 })]);
+
+    expect(result.tabs['k1']).toBe('done');
+  });
+
   test('a working turn in a child outranks a finished one', () => {
     const result = roll([
       terminalOf('t-finished', 't-p1', 'done', { turn: 1, seen: 0 }),
@@ -282,6 +288,18 @@ describe('rollupOwners', () => {
     ]);
 
     expect(owners.spaces['s1']?.pane).toBe('p2');
+  });
+
+  test('gives a tab whose finished descendant sits under a later pane the finished pane', () => {
+    const { spaces } = fixtures();
+    const panes = [paneOf('p1', 'k1', 'idle'), paneOf('p2', 'k1', 'idle')];
+
+    const owners = rollupOwners(spaces, panes, [
+      terminalOf('t-child', 't-p1', 'done', { turn: 1, seen: 0 }),
+    ]);
+
+    expect(owners.tabs['k1']?.pane).toBe('p1');
+    expect(owners.spaces['s1']?.pane).toBe('p1');
   });
 
   test('gives no owner when a pane itself holds the status', () => {

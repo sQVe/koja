@@ -35,7 +35,13 @@ const countOf = (value: unknown): number => {
     return count;
   }
 
-  const parsed = Number.parseInt(stringOf(value) ?? '', 10);
+  const text = stringOf(value);
+
+  if (text === null) {
+    return 0;
+  }
+
+  const parsed = Number.parseInt(text, 10);
 
   return Number.isNaN(parsed) ? 0 : parsed;
 };
@@ -69,7 +75,7 @@ const backgroundStatus = (terminal: CoreTerminal): Status | null => {
     return 'blocked';
   }
 
-  const finished = terminal.status !== null && terminal.turn > terminal.seenTurn;
+  const finished = terminal.turn > terminal.seenTurn;
 
   return finished ? 'done' : null;
 };
