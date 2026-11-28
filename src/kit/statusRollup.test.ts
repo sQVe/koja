@@ -110,11 +110,13 @@ describe('readTerminals', () => {
     const records = [
       { address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } },
       { address: 't8', turn: 1.5, labels: { 'herdr.seen': '0x10' } },
+      { address: 't9', turn: 2, labels: { 'herdr.seen': '9'.repeat(400) } },
     ];
 
     expect(readTerminals(records)).toEqual([
       { address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 },
       { address: 't8', parent: null, status: null, turn: 0, seenTurn: 0 },
+      { address: 't9', parent: null, status: null, turn: 2, seenTurn: 0 },
     ]);
   });
 

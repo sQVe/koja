@@ -28,20 +28,18 @@ export interface StatusOwners {
   tabs: Record<string, PaneInfo | null>;
 }
 
-const countOf = (value: unknown): number => {
-  const count = numberOf(value);
-
-  if (count !== null) {
-    return Number.isInteger(count) ? Math.max(count, 0) : 0;
-  }
-
-  const text = stringOf(value);
-
+const digitsOf = (text: string | null): number => {
   if (text === null || !/^\d+$/.test(text)) {
-    return 0;
+    return Number.NaN;
   }
 
   return Number(text);
+};
+
+const countOf = (value: unknown): number => {
+  const count = numberOf(value) ?? digitsOf(stringOf(value));
+
+  return Number.isSafeInteger(count) ? Math.max(count, 0) : 0;
 };
 
 export const readTerminals = (records: readonly unknown[]): CoreTerminal[] =>
