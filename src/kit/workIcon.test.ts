@@ -46,7 +46,7 @@ afterAll(() => {
 const needs: { need: WorkNeed; icon: string; color: string; tooltip: string }[] = [
   { need: 'conflict', icon: 'triangle-alert.svg', color: palette.blocked, tooltip: 'Conflict' },
   { need: 'failing', icon: 'circle-x.svg', color: palette.blocked, tooltip: 'CI failing' },
-  { need: 'review', icon: 'message-square.svg', color: palette.ansi3, tooltip: 'Review needed' },
+  { need: 'review', icon: 'message-square.svg', color: palette.ansi3, tooltip: 'Review feedback' },
   { need: 'restack', icon: 'layers.svg', color: palette.ansi3, tooltip: 'Restack needed' },
   { need: 'merge', icon: 'git-merge.svg', color: palette.done, tooltip: 'Ready to merge' },
 ];

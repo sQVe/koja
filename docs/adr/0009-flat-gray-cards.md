@@ -202,11 +202,11 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
   space's mark only when it is working, blocked, or done, and otherwise keeps the slot empty. A
   header with no main space keeps the slot empty and draws its name in `muted`.
 - A work icon at a row's end names the one thing a stack needs, as a 12 px icon in a fixed slot.
-  Conflict and CI failing draw in `blocked`, review and restack needed in `ansi3`, and ready to
-  merge in `done`. Red asks to fix, amber asks to act, and green says the work is done. Each icon
-  also differs in shape, so color is never the only cue. The slot carries the need's name as a
-  tooltip and an accessible name, and a row with no need keeps the empty slot so the column stays
-  aligned.
+  Conflict and CI failing draw in `blocked`, review feedback and restack needed in `ansi3`, and
+  ready to merge in `done`. Red asks to fix, amber asks to act, and green says the work is done.
+  Each icon also differs in shape, so color is never the only cue. The slot carries the need's name
+  as a tooltip and an accessible name, and a row with no need keeps the empty slot so the column
+  stays aligned.
 - Stack progress is a 12 px by 3 px bar with rounded ends, then the count in the detail role. The
   track is `dim` at alpha `33` and the fill is solid `dim`. The see-through track shows on the frame
   and on a selected row's fill alike, and the bar stays as quiet as the detail text beside it. A

@@ -22,7 +22,7 @@ export interface WorkIconOptions {
 const workLooks: Record<WorkNeed, WorkLook> = {
   conflict: { icon: 'triangle-alert', color: 'blocked', label: 'Conflict' },
   failing: { icon: 'circle-x', color: 'blocked', label: 'CI failing' },
-  review: { icon: 'message-square', color: 'ansi3', label: 'Review needed' },
+  review: { icon: 'message-square', color: 'ansi3', label: 'Review feedback' },
   restack: { icon: 'layers', color: 'ansi3', label: 'Restack needed' },
   merge: { icon: 'git-merge', color: 'done', label: 'Ready to merge' },
 };
