@@ -14,9 +14,10 @@ A sub-agent that runs in the background has no pane, so Herdr's status never see
 unseen finished turn above running work, so a space can show done while another pane in it still
 works.
 
-Herdr gives mods a list of every terminal, with its parent and the word its program reports. For a
-terminal without a pane, the list has no "seen" state. Koja can therefore tell working and blocked
-apart for such a terminal, but not a finished turn the user has not looked at from one they have.
+Herdr gives mods a list of every terminal, with its parent, the word its program reports, the number
+of turns it finished, and the turn the person last looked at (the core's `herdr.seen` label). Koja
+can therefore tell a finished turn the user has not looked at from one they have, for a terminal
+with or without a pane.
 
 ## Decision
 
@@ -28,8 +29,9 @@ surface uses it instead of Herdr's status.
   finished work that is not finished.
 - An agent in a pane uses Herdr's status for that pane, done included.
 - A terminal without a pane counts toward the tab of the nearest pane above it in the parent chain,
-  at any depth. It counts only as blocked (`blocked` or `error`) or working. It never counts as done
-  or idle, because Koja cannot read whether the user has seen it.
+  at any depth. It counts as blocked (`blocked` or `error`), working, or done. It counts as done
+  while its finished turn is newer than the turn the person last looked at, which is the rule Herdr
+  applies to a pane.
 
 One function keeps the three surfaces in agreement, as [ADR 0004](./0004-separate-mods-one-kit.md)
 requires for shared logic.
@@ -48,12 +50,12 @@ local storage so they last across a restart.
 
 - Blocked work takes priority over everything else in a space or tab.
 - A space or tab shows done only after all work in it stops.
+- A sub-agent's finished turn draws a done mark until the person looks at that agent.
 - The sidebar, tab bar, and picker cannot disagree about a status.
 
 ### Negative
 
 - An unseen finished turn is hidden while any pane or sub-agent in the same space or tab works.
-- A sub-agent's finished turn alone never shows a space or tab as done.
 - Koja's status can differ from the status Herdr shows for the same space or tab.
 - A wait time starts when Koja first sees the state. A change while Koja is not running counts from
   its next start.
@@ -89,5 +91,6 @@ Rejected because an idle space needs nothing from the user, so its age adds nois
 ### Guess done for terminals without a pane
 
 Treat a terminal without a pane as done when its turn is newer than the last turn Herdr recorded as
-seen. Rejected because Herdr's seen state also lives in memory that mods cannot read, so the guess
-would show wrong marks.
+seen. Rejected at first because Herdr's seen state then lived only in memory that mods could not
+read, so the guess would show wrong marks. The core now shares that turn as `herdr.seen`, so the
+rule reads a fact instead of guessing, and it is the rule above.

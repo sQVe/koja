@@ -59,10 +59,17 @@ const paneOf = (pane: string, tab: string, status: Status | null = null): PaneIn
   movable: true,
 });
 
-const terminalOf = (address: string, parent: string | null, status: string | null): unknown => ({
+const terminalOf = (
+  address: string,
+  parent: string | null,
+  status: string | null,
+  turns?: { turn: number; seen: number },
+): unknown => ({
   address,
   parent,
   status,
+  turn: turns?.turn ?? 0,
+  labels: { 'herdr.seen': String(turns?.seen ?? 0) },
 });
 
 const fixtures = (): { spaces: SpaceInfo[]; panes: PaneInfo[] } => ({
@@ -88,8 +95,34 @@ describe('statusRank', () => {
 describe('readTerminals', () => {
   test('reads address, parent, and status from each record', () => {
     expect(readTerminals([terminalOf('t7', 't1', 'working'), { address: 5 }])).toEqual([
-      { address: 't7', parent: 't1', status: 'working' },
-      { address: '', parent: null, status: null },
+      { address: 't7', parent: 't1', status: 'working', turn: 0, seenTurn: 0 },
+      { address: '', parent: null, status: null, turn: 0, seenTurn: 0 },
+    ]);
+  });
+
+  test('reads the finished turn and the turn the person looked at', () => {
+    expect(readTerminals([terminalOf('t7', 't1', 'done', { turn: 12, seen: 11 })])).toEqual([
+      { address: 't7', parent: 't1', status: 'done', turn: 12, seenTurn: 11 },
+    ]);
+  });
+
+  test('reads a malformed turn or seen label as zero', () => {
+    const records = [
+      { address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } },
+      { address: 't8', turn: 1.5, labels: { 'herdr.seen': '0x10' } },
+      { address: 't9', turn: 2, labels: { 'herdr.seen': '9'.repeat(400) } },
+    ];
+
+    expect(readTerminals(records)).toEqual([
+      { address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 },
+      { address: 't8', parent: null, status: null, turn: 0, seenTurn: 0 },
+      { address: 't9', parent: null, status: null, turn: 2, seenTurn: 0 },
+    ]);
+  });
+
+  test('reads a negative turn as zero', () => {
+    expect(readTerminals([{ address: 't9', turn: -1 }])).toEqual([
+      { address: 't9', parent: null, status: null, turn: 0, seenTurn: 0 },
     ]);
   });
 });
@@ -180,6 +213,41 @@ describe('rollupStatuses', () => {
     expect(done.spaces['s1']).toBe('idle');
   });
 
+  test('a finished turn nobody has looked at sets its tab and space to done', () => {
+    const result = roll([terminalOf('t-child', 't-p1', 'done', { turn: 2, seen: 1 })]);
+
+    expect(result.tabs['k1']).toBe('done');
+    expect(result.spaces['s1']).toBe('done');
+  });
+
+  test('a finished turn the person has looked at adds nothing', () => {
+    const result = roll([terminalOf('t-child', 't-p1', 'done', { turn: 2, seen: 2 })]);
+
+    expect(result.tabs['k1']).toBe('idle');
+    expect(result.spaces['s1']).toBe('idle');
+  });
+
+  test('a finished turn counts as done even when the program said idle', () => {
+    const result = roll([terminalOf('t-child', 't-p1', 'idle', { turn: 1, seen: 0 })]);
+
+    expect(result.tabs['k1']).toBe('done');
+  });
+
+  test('a finished turn counts as done after the program dropped its word', () => {
+    const result = roll([terminalOf('t-child', 't-p1', null, { turn: 1, seen: 0 })]);
+
+    expect(result.tabs['k1']).toBe('done');
+  });
+
+  test('a working turn in a child outranks a finished one', () => {
+    const result = roll([
+      terminalOf('t-finished', 't-p1', 'done', { turn: 1, seen: 0 }),
+      terminalOf('t-working', 't-p1', 'working', { turn: 2, seen: 2 }),
+    ]);
+
+    expect(result.tabs['k1']).toBe('working');
+  });
+
   test('a terminal under no pane is ignored', () => {
     const result = roll([terminalOf('t-orphan', 't-missing', 'working')]);
 
@@ -239,6 +307,18 @@ describe('rollupOwners', () => {
       terminalOf('t-blocked', 't-p2', 'error'),
     ]);
 
+    expect(owners.spaces['s1']?.pane).toBe('p2');
+  });
+
+  test('gives a tab whose finished descendant sits under the second pane that pane', () => {
+    const { spaces } = fixtures();
+    const panes = [paneOf('p1', 'k1', 'idle'), paneOf('p2', 'k1', 'idle')];
+
+    const owners = rollupOwners(spaces, panes, [
+      terminalOf('t-child', 't-p2', 'done', { turn: 1, seen: 0 }),
+    ]);
+
+    expect(owners.tabs['k1']?.pane).toBe('p2');
     expect(owners.spaces['s1']?.pane).toBe('p2');
   });
 
