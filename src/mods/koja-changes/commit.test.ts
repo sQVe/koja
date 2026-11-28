@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { canCommit, canQueueCommit } from './commit.ts';
+import { canCommit, canQueueCommit, queuedCommitAfterRead } from './commit.ts';
 
 const ready = {
   message: 'Fix the login redirect',
@@ -55,5 +55,20 @@ describe('canQueueCommit', () => {
 
   test('refuses after the folder changed', () => {
     expect(canQueueCommit({ ...ready, contextCurrent: false })).toBe(false);
+  });
+});
+
+describe('queuedCommitAfterRead', () => {
+  test('dispatches a commit queued by a read that published or ran no scan', () => {
+    expect(queuedCommitAfterRead('published')).toBe('dispatch');
+    expect(queuedCommitAfterRead('skipped')).toBe('dispatch');
+  });
+
+  test('keeps a commit queued by a read the catch-up read will answer', () => {
+    expect(queuedCommitAfterRead('deferred')).toBe('keep');
+  });
+
+  test('drops a commit queued by a read that ended without a result', () => {
+    expect(queuedCommitAfterRead('ended')).toBe('drop');
   });
 });

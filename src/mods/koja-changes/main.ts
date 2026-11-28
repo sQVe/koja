@@ -8,11 +8,20 @@ import type { ExecResult } from 'herdr';
 import { watchFolderChanges } from '../../data/folderWatch.ts';
 import type { FolderWatchHandle } from '../../data/folderWatch.ts';
 import { colors, repeat, terminalFontSize, withTextRole } from '../../kit/index.ts';
-import { canCommit, canQueueCommit, hasText } from './commit.ts';
-import type { CommitRequest } from './commit.ts';
+import { canCommit, canQueueCommit, hasText, queuedCommitAfterRead } from './commit.ts';
+import type { CommitRequest, ScanOutcome } from './commit.ts';
 import { DiffPreview } from './diffPreview.ts';
 import type { DueState, DueWorld, ReadRequest } from './due.ts';
-import { emptyDue, markDirty, readDue, readRequest, skipDue, tickDue, afterScan } from './due.ts';
+import {
+  afterScan,
+  answersRequest,
+  emptyDue,
+  markDirty,
+  readDue,
+  readRequest,
+  skipDue,
+  tickDue,
+} from './due.ts';
 import { changeSnapshot, commitAll, readRepository, statusCommand } from './git.ts';
 import type { ChangesSnapshot } from './git.ts';
 import { location, locationKey } from './location.ts';
@@ -47,8 +56,8 @@ const previewFailureNote = (error: unknown): string => {
   return `Cannot preview this diff: ${collapsed}`;
 };
 
-const statusFailure = (result: ExecResult | null): string => {
-  const detail = oneLine(result?.stderr ?? '');
+const statusFailure = (result: ExecResult): string => {
+  const detail = oneLine(result.stderr);
 
   return detail === '' ? 'git status failed' : detail;
 };
@@ -325,10 +334,14 @@ export default class Changes extends View {
     request: ReadRequest,
   ): Error | null {
     return this.spawnTask(cx, async (taskCx) => {
+      let outcome: ScanOutcome = 'ended';
+
       try {
         const repository = await readRepository(exec, cwd, on);
 
         if (!this.isCurrent(key, visit)) {
+          outcome = 'skipped';
+
           return;
         }
 
@@ -346,8 +359,8 @@ export default class Changes extends View {
 
         this.watch(root, on, key, taskCx);
 
-        const scan = await repoStatus(
-          {
+        const scan = await repoStatus({
+          host: {
             now: () => Date.now(),
             visible: windowVisible,
             status: (scanRoot, scanOn) => statusCommand(exec, scanRoot, scanOn),
@@ -356,31 +369,48 @@ export default class Changes extends View {
           on,
           request,
           taskCx,
-          () => this.isCurrent(key, visit),
-        );
+          isCurrent: () => this.isCurrent(key, visit),
+        });
 
-        if (scan === null || !this.isCurrent(key, visit)) {
+        if (scan === null) {
+          outcome = 'skipped';
+
           return;
         }
 
-        await this.applyScan(scan, root, on, key, visit, request);
+        if (!this.isCurrent(key, visit)) {
+          return;
+        }
+
+        outcome = await this.applyScan(scan, root, on, key, visit, request);
       } catch (error) {
         if (this.isCurrent(key, visit)) {
           this.state = applyRead(this.state, { failure: String(error) }, nowSeconds());
         }
       } finally {
-        if (this.due?.key === key && this.visit === visit) {
-          this.loading = false;
-        }
-
-        if (this.pendingCommit) {
-          this.pendingCommit = false;
-          this.commit(taskCx);
-        }
-
-        taskCx.notify();
+        this.endRead(taskCx, key, visit, outcome);
       }
     });
+  }
+
+  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ScanOutcome): void {
+    const current = this.due?.key === key && this.visit === visit;
+    const queued = queuedCommitAfterRead(outcome);
+
+    if (current) {
+      this.loading = false;
+    }
+
+    if (current && queued === 'drop') {
+      this.pendingCommit = false;
+    }
+
+    if (current && queued === 'dispatch' && this.pendingCommit) {
+      this.pendingCommit = false;
+      this.commit(taskCx);
+    }
+
+    taskCx.notify();
   }
 
   private async applyScan(
@@ -390,30 +420,34 @@ export default class Changes extends View {
     key: string,
     visit: number,
     request: ReadRequest,
-  ): Promise<void> {
+  ): Promise<ScanOutcome> {
     if (this.due !== null) {
       this.due = afterScan(this.due, scan, request);
     }
 
-    if (scan.error instanceof Error) {
-      throw scan.error;
+    // A scan that started before this request asked cannot answer it, so neither its result nor its
+    // failure is published. The catch-up read fetches the repository again.
+    if (!answersRequest(scan, request)) {
+      return 'deferred';
     }
 
-    if (scan.error !== null && scan.error !== undefined) {
-      throw new Error('git status failed');
+    if (scan.kind === 'failed') {
+      throw scan.error instanceof Error ? scan.error : new Error('git status failed');
     }
 
-    if (scan.status?.code !== 0) {
+    if (scan.status.code !== 0) {
       throw new Error(statusFailure(scan.status));
     }
 
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);
 
     if (!this.isCurrent(key, visit)) {
-      return;
+      return 'ended';
     }
 
     await this.applySnapshot(snapshot, key, visit);
+
+    return 'published';
   }
 
   private async applySnapshot(
@@ -565,6 +599,8 @@ export default class Changes extends View {
     const key = this.due?.key ?? null;
     const visit = this.visit;
 
+    // A commit that starts now supersedes a queue kept for the catch-up read.
+    this.pendingCommit = false;
     this.busy = true;
     this.note = null;
 

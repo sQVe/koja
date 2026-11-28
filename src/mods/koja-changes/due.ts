@@ -17,7 +17,6 @@ export interface DueWorld {
 
 export interface ReadRequest {
   after: number;
-  visiting: boolean;
   urgent: boolean;
   allowHidden: boolean;
 }
@@ -28,7 +27,11 @@ export interface ScanTiming {
   watchAt: number;
 }
 
-const pollMilliseconds = 10000;
+export const pollMilliseconds = 10000;
+
+// An edit stamp and a visit threshold sit one millisecond after the moment they are made, so a scan
+// that starts in that same millisecond counts as not having seen them.
+const nextMillisecond = (now: number): number => now + 1;
 
 export const emptyDue = (key: string): DueState => ({
   key,
@@ -62,7 +65,10 @@ export const readDue = (due: DueState, world: DueWorld): boolean => {
   return world.now >= due.pollAt;
 };
 
-export const markDirty = (due: DueState, now: number): DueState => ({ ...due, dirtyAt: now + 1 });
+export const markDirty = (due: DueState, now: number): DueState => ({
+  ...due,
+  dirtyAt: nextMillisecond(now),
+});
 
 export const readRequest = (
   due: DueState,
@@ -72,13 +78,17 @@ export const readRequest = (
 ): { due: DueState; request: ReadRequest } => {
   const catchingUp = due.catchUp && due.dirtyAt === 0;
   const armed = force || catchingUp ? markDirty(due, now) : due;
-  const previous = armed.lastStatus ?? -1;
+  const readsHidden = force || visiting;
+  const unseenEdit = armed.dirtyAt > 0;
+
+  const statusAfter = (armed.lastStatus ?? -1) + 1;
+  const editAfter = unseenEdit ? armed.dirtyAt : statusAfter;
+  const after = visiting ? nextMillisecond(now) : editAfter;
 
   const request: ReadRequest = {
-    after: visiting ? now + 1 : armed.dirtyAt || previous + 1,
-    visiting,
-    urgent: force || visiting || armed.catchUp,
-    allowHidden: force || visiting,
+    after,
+    urgent: readsHidden || armed.catchUp,
+    allowHidden: readsHidden,
   };
 
   return {
@@ -92,15 +102,20 @@ export const readRequest = (
   };
 };
 
+// Only an urgent request cares about its cutoff. A routine read takes the newest scan there is.
+export const answersRequest = (scan: ScanTiming, request: ReadRequest): boolean =>
+  !request.urgent || scan.started >= request.after;
+
 export const afterScan = (due: DueState, scan: ScanTiming, request: ReadRequest): DueState => {
-  const unanswered = request.urgent && request.after > scan.started;
+  const unanswered = !answersRequest(scan, request);
+  const dirtyAt = due.dirtyAt > scan.started ? due.dirtyAt : 0;
 
   return {
     ...due,
     lastStatus: scan.started,
     pollAt: scan.pollAt,
     watchAt: scan.watchAt,
-    dirtyAt: due.dirtyAt <= scan.started ? 0 : due.dirtyAt,
+    dirtyAt,
     catchUp: due.catchUp || unanswered,
   };
 };
