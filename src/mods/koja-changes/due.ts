@@ -28,7 +28,11 @@ export interface ScanTiming {
   watchAt: number;
 }
 
-const pollMilliseconds = 10000;
+export const pollMilliseconds = 10000;
+
+// An edit and a request are stamped one millisecond after the moment they are made, so a scan that
+// starts in that same millisecond counts as not having seen them.
+const nextMillisecond = (now: number): number => now + 1;
 
 export const emptyDue = (key: string): DueState => ({
   key,
@@ -62,7 +66,10 @@ export const readDue = (due: DueState, world: DueWorld): boolean => {
   return world.now >= due.pollAt;
 };
 
-export const markDirty = (due: DueState, now: number): DueState => ({ ...due, dirtyAt: now + 1 });
+export const markDirty = (due: DueState, now: number): DueState => ({
+  ...due,
+  dirtyAt: nextMillisecond(now),
+});
 
 export const readRequest = (
   due: DueState,
@@ -72,13 +79,24 @@ export const readRequest = (
 ): { due: DueState; request: ReadRequest } => {
   const catchingUp = due.catchUp && due.dirtyAt === 0;
   const armed = force || catchingUp ? markDirty(due, now) : due;
-  const previous = armed.lastStatus ?? -1;
+  const readsHidden = force || visiting;
+  const unseenEdit = armed.dirtyAt > 0;
+
+  let after = (armed.lastStatus ?? -1) + 1;
+
+  if (unseenEdit) {
+    after = armed.dirtyAt;
+  }
+
+  if (visiting) {
+    after = nextMillisecond(now);
+  }
 
   const request: ReadRequest = {
-    after: visiting ? now + 1 : armed.dirtyAt || previous + 1,
+    after,
     visiting,
-    urgent: force || visiting || armed.catchUp,
-    allowHidden: force || visiting,
+    urgent: readsHidden || armed.catchUp,
+    allowHidden: readsHidden,
   };
 
   return {
@@ -94,13 +112,14 @@ export const readRequest = (
 
 export const afterScan = (due: DueState, scan: ScanTiming, request: ReadRequest): DueState => {
   const unanswered = request.urgent && request.after > scan.started;
+  const dirtyAt = due.dirtyAt > scan.started ? due.dirtyAt : 0;
 
   return {
     ...due,
     lastStatus: scan.started,
     pollAt: scan.pollAt,
     watchAt: scan.watchAt,
-    dirtyAt: due.dirtyAt <= scan.started ? 0 : due.dirtyAt,
+    dirtyAt,
     catchUp: due.catchUp || unanswered,
   };
 };
