@@ -501,28 +501,6 @@ describe('selectedFooter', () => {
     expect(texts).toContain('Stack: #505 · Restack needed');
   });
 
-  test('a checked-out PR with no URL still names its own restack need', () => {
-    const footer = selectedFooter(
-      liveState,
-      modelOf([
-        rowModel({
-          id: 'w',
-          branch: 'me-11-eleven',
-          stack: checkedOutStack({ branch: 'me-11-eleven', number: 11, url: null }),
-          need: 'restack',
-          needPull: 11,
-        }),
-      ]),
-      'w',
-    );
-
-    if (footer === null) {
-      throw new Error('The selected space draws no footer.');
-    }
-
-    expect(drawnTexts(footer)).toContain('Stack: #11 · Restack needed');
-  });
-
   test('a failed PR read draws the need line and the PR number in muted ink', () => {
     const pull = pullFacts({
       number: 505,

@@ -9,6 +9,7 @@ import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { Pull } from '../../data/pulls.ts';
 import type { Facts, TicketFacts } from '../../data/snapshot.ts';
 import { emptyFacts, snapshotVersion } from '../../data/snapshot.ts';
+import type { StackBranch } from '../../data/stacks.ts';
 import type { KeptNeed } from './gitFacts.ts';
 import { gitInfoAt } from './gitFacts.ts';
 import { listModelOf } from './listModel.ts';
@@ -19,6 +20,7 @@ interface FactsOptions {
   pulls?: Pull[];
   branches?: readonly string[];
   branch?: string;
+  restack?: StackBranch['restack'];
   tickets?: Record<string, TicketFacts>;
   failed?: boolean;
 }
@@ -68,7 +70,10 @@ const factsOf = (options: FactsOptions = {}): Facts => ({
       failed: false,
     },
   },
-  stacks: options.branches === undefined ? {} : stacksOf(repository, options.branches),
+  stacks:
+    options.branches === undefined
+      ? {}
+      : stacksOf(repository, options.branches, options.restack ?? 'none'),
 });
 
 const twoCheckoutFacts = (): Facts => ({
@@ -266,6 +271,54 @@ describe('listModelOf', () => {
 
     expect(row?.need).toBe('failing');
     expect(row?.needPull).toBe(11);
+  });
+
+  test('a restack need on the checked-out stack PR names that PR', () => {
+    const state = stateOf(
+      factsOf({
+        branches: ['me-1-one', 'me-2-two'],
+        branch: 'me-2-two',
+        restack: 'needed',
+        pulls: [readyPull({ number: 12, headRefName: 'me-2-two' })],
+      }),
+    );
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    const row = model.rows.get('w');
+
+    expect(row?.need).toBe('restack');
+    expect(row?.needPull).toBe(12);
+    expect(row?.ownStatus).toBe('Ready to merge');
+  });
+
+  test('a restack need on a stack branch with no PR facts names no need', () => {
+    const state = stateOf(
+      factsOf({
+        branches: ['me-1-one'],
+        branch: 'me-1-one',
+        restack: 'needed',
+      }),
+    );
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    const row = model.rows.get('w');
+
+    expect(row?.need).toBeNull();
+    expect(row?.needPull).toBeNull();
   });
 
   test('a row outside a stack names its own PR as the source of its need', () => {
