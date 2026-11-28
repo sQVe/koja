@@ -29,6 +29,7 @@ const sidebarPath = './sidebar.ts';
 const statesPath = './states.ts';
 const tokensPath = '../koja.ts';
 const contentPath = './content.ts';
+const findPath = './find.ts';
 
 const { mapSidebar, mapSidebarOf, inboxSidebar } = (await import(sidebarPath)) as {
   mapSidebar: (tokens: unknown) => DrawnElement;
@@ -58,6 +59,10 @@ const { fakeProjects } = (await import(contentPath)) as {
 
 const { stackCardProgress } = (await import('../../stackCardFixture.ts')) as {
   stackCardProgress: { merged: number; total: number };
+};
+
+const { searchScene } = (await import(findPath)) as {
+  searchScene: (tokens: unknown) => DrawnElement;
 };
 
 afterAll(() => {
@@ -127,4 +132,12 @@ test('the hovered row and its stack card show the same progress', () => {
     total: stackCardProgress.total,
     current: stackCardProgress.total,
   });
+});
+
+test('the search picker and its row show the same stack progress', () => {
+  const texts = drawnTexts(searchScene(koja));
+
+  expect(texts).toContain('1/6');
+  expect(texts).toContain('PR 6 of 6');
+  expect(texts).not.toContain('PR 2 of 8');
 });

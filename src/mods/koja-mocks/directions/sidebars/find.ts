@@ -75,14 +75,18 @@ const resultRow = (tokens: DirectionTokens): Element[] => {
     return [];
   }
 
-  const reason = joinedFacts(
-    [
-      fixedLabel(`#${searchQuery}`, tokens.text.title, tokens.ink.text),
-      dimFact('PR 2 of 8', tokens),
-      dimFact('merged', tokens),
-    ],
-    tokens,
-  );
+  const stack = matchedSpace.stack;
+  const reasonParts = [fixedLabel(`#${searchQuery}`, tokens.text.title, tokens.ink.text)];
+
+  if (stack !== undefined) {
+    reasonParts.push(dimFact(`PR ${stack.current} of ${stack.total}`, tokens));
+
+    if (stack.merged > 0) {
+      reasonParts.push(dimFact('merged', tokens));
+    }
+  }
+
+  const reason = joinedFacts(reasonParts, tokens);
 
   const spacer = h_flex().flex_1();
 
