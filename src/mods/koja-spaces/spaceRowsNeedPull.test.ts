@@ -163,11 +163,18 @@ describe('row PR facts', () => {
     expect(textColorOf(end, 'Stack #503')).toBe(themeColors.dim);
   });
 
-  test('a row whose facts come from a failed read marks the raising PR as last known', () => {
-    const end = rowOf(true).kids.at(-1) as DrawnElement;
+  test("a failed row whose need comes from another PR says the stack's number in muted ink", () => {
+    const end = rowOf(true, 503).kids.at(-1) as DrawnElement;
 
-    expect(drawnTexts(end)).toEqual(['Last known']);
-    expect(textColorOf(end, 'Last known')).toBe(themeColors.muted);
+    expect(drawnTexts(end)).toEqual(['Stack #503']);
+    expect(textColorOf(end, 'Stack #503')).toBe(themeColors.muted);
+  });
+
+  test('a failed row whose need is its own names its own PR in muted ink', () => {
+    const end = rowOf(true, 505).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['#505']);
+    expect(textColorOf(end, '#505')).toBe(themeColors.muted);
   });
 
   test('a failed row drops its title floor, and a row whose read worked keeps it', () => {

@@ -130,16 +130,13 @@ const needPullEndOf = (state: RowState, ownPull: number | null): Element[] => {
   }
 
   const number = `#${state.needPull}`;
+  const label = stackNeedOf(state.needPull, ownPull) ? `Stack ${number}` : number;
 
   if (state.failed) {
-    return [detailText('Last known', colors().muted)];
+    return [detailText(label, colors().muted)];
   }
 
-  if (stackNeedOf(state.needPull, ownPull)) {
-    return [detailText(`Stack ${number}`)];
-  }
-
-  return [detailText(number)];
+  return [detailText(label)];
 };
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
