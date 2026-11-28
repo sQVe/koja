@@ -102,7 +102,7 @@
                   },
                   "focus": {
                     "width": 1,
-                    "color": "foreground"
+                    "color": "accent"
                   },
                   "lone": true
                 }
