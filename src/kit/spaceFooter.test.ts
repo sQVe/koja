@@ -186,7 +186,13 @@ describe('spaceFooter', () => {
   });
 
   test('a footer need with no known PR names the need alone', () => {
-    expect(drawnTexts(needFooterOf(null))).toContain('CI failing');
+    expect(drawnTexts(needFooterOf(null))).toEqual([
+      'Tau workflow sidebar',
+      'CI failing',
+      'ME-1175',
+      '·',
+      '#504',
+    ]);
   });
 
   test('a footer draws the own PR above the stack line and the links', () => {
