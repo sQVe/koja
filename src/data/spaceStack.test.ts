@@ -481,6 +481,20 @@ describe('worktreeStackFactsOf', () => {
     expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(11);
   });
 
+  test('the own pull keeps the recorded number when no pull carries it', () => {
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toEqual({
+      number: 11,
+      url: null,
+      pull: null,
+    });
+  });
+
   test('a stack branch with no pull has no own pull', () => {
     const facts = factsOf({ stack: ['me-1-one'], branch: 'me-1-one' });
 
