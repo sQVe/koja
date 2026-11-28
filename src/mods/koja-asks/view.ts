@@ -140,6 +140,10 @@ const hintLine = (hint: NeedsYouHint): Element => {
     .min_w(0)
     .gap(spacing.small)
     .items_center()
+    .on_mouse_down('left', stopPress)
+    .on_click((_event, cx) => {
+      cx.stop_propagation();
+    })
     .child(keycaps(hint.keys))
     .child(text);
 };
@@ -202,8 +206,12 @@ const listTitleRow = (rows: readonly AskRow[], actions: CardActions): Element =>
   const text = listTitle(rows.length);
   const title = withTextRole(box, 'title').child(text);
 
-  const dismiss = toggleButton({ label: 'Dismiss all', active: false, quiet: true })
+  const dismissLabel = div().min_w(0).truncate().child('Dismiss all');
+
+  const dismiss = toggleButton({ label: dismissLabel, active: false, quiet: true })
     .id('koja-ask-list-dismiss')
+    .min_w(0)
+    .flex_shrink(1)
     .accessibility_label('Dismiss all')
     .on_mouse_down('left', stopPress)
     .on_click((_event, cx) => {

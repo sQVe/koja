@@ -39,9 +39,8 @@ import {
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
-import { needsYouTarget } from '../../kit/needsYou/needsYouJump.ts';
+import { needsYouTargetInSidebarOrder } from '../../kit/needsYou/needsYouJump.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
-import { readSpaceOrder, visibleSpaceIds } from '../../kit/spaceOrder.ts';
 import type { AskAges } from './askAges.ts';
 import { askAgeOf, trackAskAges } from './askAges.ts';
 import { askProjects } from './askProjects.ts';
@@ -501,11 +500,9 @@ export default class KojaAsks extends View {
 
   private jumpHintOf(ask: Ask): NeedsYouHint | null {
     const spaceList = spaces();
-    const liveIds = spaceList.map((space) => space.id);
 
-    const target = needsYouTarget({
-      step: 1,
-      visibleSpaces: visibleSpaceIds({ order: readSpaceOrder(shared), liveIds }),
+    const target = needsYouTargetInSidebarOrder(1, {
+      get: shared,
       spaces: spaceList,
       panes: panes(),
       focusedPane: focused()?.pane ?? null,

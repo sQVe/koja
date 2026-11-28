@@ -24,7 +24,7 @@ export interface IconButtonOptions extends HoverOptions {
 }
 
 export interface ToggleButtonOptions extends HoverOptions {
-  label: string;
+  label: string | Element;
   active: boolean;
   start?: Element;
   end?: string;

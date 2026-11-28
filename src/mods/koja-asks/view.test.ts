@@ -311,6 +311,23 @@ describe('listElement', () => {
     expect(fills).toEqual([[palette.hover], [palette.hover]]);
   });
 
+  test('lets the dismiss label shrink so the control stays inside a narrow card', () => {
+    const list = listElement(rows, actions);
+    const dismiss = elementsWithId(list, 'koja-ask-list-dismiss')[0];
+
+    expect(dismiss).toBeDefined();
+
+    if (dismiss !== undefined) {
+      const label = dismiss.kids.find((kid) => drawnTexts(kid).includes('Dismiss all'));
+
+      expect(dismiss.styles['min_w']).toEqual([0]);
+      expect(dismiss.styles['flex_shrink']).toEqual([1]);
+      expect(dismiss.styles['accessibility_label']).toEqual(['Dismiss all']);
+      expect(label?.styles['min_w']).toEqual([0]);
+      expect(label?.styles['truncate']).toBeDefined();
+    }
+  });
+
   test('the list dismiss control dismisses every ask without a jump', () => {
     const list = listElement(rows, actions);
 
@@ -427,6 +444,27 @@ describe('cardElement', () => {
 
     expect(text?.styles['truncate']).toBeDefined();
     expect(row?.styles['min_w']).toEqual([0]);
+  });
+
+  test('a click on the hint line stops at the hint instead of going to the ask', () => {
+    const hint = { keys: [')'], text: 'Go to Hill-climb' };
+    const card = cardElement(ask, null, hint, actions);
+    const row = elementsWithId(card, 'koja-ask-hint')[0];
+
+    expect(row).toBeDefined();
+
+    let stopped = 0;
+
+    if (row !== undefined) {
+      click(row, {
+        stop_propagation: () => {
+          stopped += 1;
+        },
+      });
+    }
+
+    expect(stopped).toBe(1);
+    expect(calls).toEqual([]);
   });
 
   test('draws one more line naming the next ask space', () => {

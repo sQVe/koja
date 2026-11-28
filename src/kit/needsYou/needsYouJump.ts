@@ -1,6 +1,7 @@
 import type { Status } from 'herdr';
 
 import { needsYou } from '../needsYou.ts';
+import { readSpaceOrder, visibleSpaceIds } from '../spaceOrder.ts';
 
 export interface JumpSpace {
   id: string;
@@ -22,6 +23,13 @@ export interface JumpTarget {
 export interface JumpFacts {
   step: 1 | -1;
   visibleSpaces: readonly string[];
+  spaces: readonly JumpSpace[];
+  panes: readonly JumpPane[];
+  focusedPane: string | null;
+}
+
+export interface LiveJumpFacts {
+  get: (key: string) => unknown;
   spaces: readonly JumpSpace[];
   panes: readonly JumpPane[];
   focusedPane: string | null;
@@ -59,3 +67,18 @@ export const needsYouTarget = (facts: JumpFacts): JumpTarget | null => {
 
   return { space: found.space, tab: found.tab, pane: found.pane };
 };
+
+export const needsYouTargetInSidebarOrder = (
+  step: 1 | -1,
+  facts: LiveJumpFacts,
+): JumpTarget | null =>
+  needsYouTarget({
+    step,
+    visibleSpaces: visibleSpaceIds({
+      order: readSpaceOrder(facts.get),
+      liveIds: facts.spaces.map((space) => space.id),
+    }),
+    spaces: facts.spaces,
+    panes: facts.panes,
+    focusedPane: facts.focusedPane,
+  });
