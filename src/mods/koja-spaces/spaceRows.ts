@@ -85,6 +85,11 @@ const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =
 const keepsTitleFloor = (projectName: string | null, failed: boolean): boolean =>
   projectName !== null && !failed;
 
+// A failed read draws a longer cue, so a row with a project name drops the name and age that would
+// take the cue's width.
+const dropsProjectAndAge = (projectName: string | null, failed: boolean): boolean =>
+  projectName !== null && failed;
+
 const projectDetail = (projectName: string): Element =>
   detailText(projectName)
     .flex_shrink(spacing.medium)
@@ -92,6 +97,28 @@ const projectDetail = (projectName: string): Element =>
     .max_w(controlSize.factValueMaxWidth)
     .truncate()
     .tooltip(projectName);
+
+const projectAndAgeOf = (
+  projectName: string | null,
+  age: string | null,
+  failed: boolean,
+): Element[] => {
+  if (dropsProjectAndAge(projectName, failed)) {
+    return [];
+  }
+
+  const details: Element[] = [];
+
+  if (projectName !== null) {
+    details.push(projectDetail(projectName));
+  }
+
+  if (age !== null) {
+    details.push(detailText(age));
+  }
+
+  return details;
+};
 
 // A stack row's card lists the stack's titles, so its own title tooltip would cover them.
 const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
@@ -175,15 +202,7 @@ export const row = (
 ): Element => {
   const { space } = listed;
   const drop = dropMark(state, space.id, ids);
-  const end: Element[] = [];
-
-  if (projectName !== null) {
-    end.push(projectDetail(projectName));
-  }
-
-  if (state.age !== null) {
-    end.push(detailText(state.age));
-  }
+  const end = projectAndAgeOf(projectName, state.age, state.failed);
 
   if (state.progress !== null) {
     end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));

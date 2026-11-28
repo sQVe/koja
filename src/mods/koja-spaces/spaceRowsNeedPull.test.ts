@@ -117,11 +117,11 @@ const listedSpace = (status: Status | null): ListedSpace => {
   return { space, git, status, place: placeOf(null, '/code/koja') };
 };
 
-const stateWith = (failed: boolean): RowStateLike => ({
+const stateWith = (failed: boolean, age: string | null = null): RowStateLike => ({
   drag: { source: null, over: null },
   refused: null,
   cursor: null,
-  age: null,
+  age,
   title: 'login',
   need: 'failing',
   needPull: 503,
@@ -137,8 +137,8 @@ const stateWith = (failed: boolean): RowStateLike => ({
 const rowOf = (failed: boolean): DrawnElement =>
   loaded.row(listedSpace('idle'), ['a'], stateWith(failed), null, null, null);
 
-const rowWithProjectOf = (failed: boolean): DrawnElement =>
-  loaded.row(listedSpace('idle'), ['a'], stateWith(failed), null, null, 'koja');
+const rowWithProjectOf = (failed: boolean, age: string | null = null): DrawnElement =>
+  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, age), null, null, 'koja');
 
 const titleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
@@ -162,5 +162,23 @@ describe('row PR facts', () => {
   test('a failed row drops its title floor, and a row whose read worked keeps it', () => {
     expect(titleFloorOf(true)).toBe(0);
     expect(titleFloorOf(false)).toBe(controlSize.rowLabelMinWidth);
+  });
+
+  test('a failed Inbox row drops its project name and age, and a working read keeps both', () => {
+    const failed = drawnTexts(rowWithProjectOf(true, '5m'));
+
+    expect(failed).not.toContain('koja');
+    expect(failed).not.toContain('5m');
+
+    const working = drawnTexts(rowWithProjectOf(false, '5m'));
+
+    expect(working).toContain('koja');
+    expect(working).toContain('5m');
+  });
+
+  test('a failed Projects row keeps its age', () => {
+    const row = loaded.row(listedSpace('idle'), ['a'], stateWith(true, '5m'), null, null, null);
+
+    expect(drawnTexts(row)).toContain('5m');
   });
 });
