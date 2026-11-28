@@ -29,6 +29,7 @@ interface ScanProgress {
   started: number | null;
   status: ExecResult | null;
   error: unknown;
+  failed: boolean;
   watchAt: number | null;
   pollAt: number | null;
 }
@@ -131,6 +132,7 @@ const startScan = (scope: ScanScope, request: ReadRequest): ScanEntry => {
     started: null,
     status: null,
     error: null,
+    failed: false,
     watchAt: null,
     pollAt: null,
   };
@@ -155,6 +157,7 @@ const startScan = (scope: ScanScope, request: ReadRequest): ScanEntry => {
         }
       } catch (error) {
         timing.error = error;
+        timing.failed = true;
       } finally {
         settle();
       }
@@ -239,16 +242,16 @@ export const repoStatus = async (read: ScanRead): Promise<RepoScan | null> => {
   }
 
   // A task that ends before it measures a scan leaves nothing to wait for, so this drops the entry
-  // rather than joining it again.
+  // rather than joining it again. A task that failed reports its error instead.
   if (scans.get(scope.key) === scan) {
     scans.delete(scope.key);
   }
 
-  if (scan.timing.error instanceof Error) {
-    throw scan.timing.error;
-  }
+  if (scan.timing.failed) {
+    if (scan.timing.error instanceof Error) {
+      throw scan.timing.error;
+    }
 
-  if (scan.timing.error !== null) {
     throw new Error('the scan task failed');
   }
 
