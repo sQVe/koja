@@ -15,6 +15,20 @@ const isStringList = (value: unknown): value is string[] =>
 const isStringRecord = (value: unknown): value is Record<string, string> =>
   isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string');
 
+const stringField = (fields: Record<string, unknown>, key: string, path: string): string | null => {
+  const value = fields[key];
+
+  if (value === undefined) {
+    return null;
+  }
+
+  if (typeof value !== 'string') {
+    throw new TypeError(`${path} has a non-string ${key}`);
+  }
+
+  return value;
+};
+
 export const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(path, 'utf8')) as unknown;
 
@@ -33,12 +47,20 @@ export const readTheme = async (): Promise<ThemeFile> => {
   const path = await themePath();
   const theme = await readJson(path);
 
-  if (!isRecord(theme) || !isStringList(theme['ansi']) || !isStringRecord(theme['colors'])) {
-    throw new TypeError(`${path} has no ansi list or colors record`);
+  if (!isRecord(theme)) {
+    throw new TypeError(`${path} is not a JSON object`);
   }
 
-  const background = stringOf(theme['background']);
-  const selection = stringOf(theme['selection']);
+  if (!isStringList(theme['ansi'])) {
+    throw new TypeError(`${path} has no ansi list`);
+  }
+
+  if (!isStringRecord(theme['colors'])) {
+    throw new TypeError(`${path} has no colors record`);
+  }
+
+  const background = stringField(theme, 'background', path);
+  const selection = stringField(theme, 'selection', path);
 
   return {
     ansi: theme['ansi'],
