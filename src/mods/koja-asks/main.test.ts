@@ -128,6 +128,9 @@ let spacesValue: Record<string, unknown>[] = [
   { id: 's2', folder: '/code/tau', tabs: [] },
 ];
 
+let panesValue: Record<string, unknown>[] = [];
+let focusedPane: string | null = null;
+
 Object.assign(globalThis, { kojaModName: 'koja-asks' });
 
 await mock.module('gpui-base', () =>
@@ -147,13 +150,14 @@ await mock.module('herdr', () =>
 
       return null;
     },
-    focused: () => ({ tab: focusedTab }),
+    focused: () => ({ tab: focusedTab, pane: focusedPane }),
     layout: () => layout,
     openOverlay: (spec: Record<string, unknown>) => {
       opened.push(spec);
 
       return 'overlay-1';
     },
+    panes: () => panesValue,
     playSound: (sound: string) => {
       sounds.push(sound);
 
@@ -322,6 +326,9 @@ beforeEach(() => {
     { id: 's1', folder: '/code/koja', tabs: [] },
     { id: 's2', folder: '/code/tau', tabs: [] },
   ];
+
+  panesValue = [];
+  focusedPane = null;
 });
 
 afterAll(() => {
@@ -347,7 +354,7 @@ describe('the ask host', () => {
           question: 'Allow this command?',
           command: 'bun run sandbox up',
         },
-        normalMode: false,
+        hint: null,
       },
     });
 
@@ -355,18 +362,32 @@ describe('the ask host', () => {
   });
 
   test('reopens the card taller with the jump hint when normal mode starts', async () => {
+    spacesValue = [
+      { id: 's1', name: 'Build window shell', folder: '/code/koja', tabs: [{ id: 'k1' }] },
+      { id: 's2', name: 'Hill-climb', folder: '/code/tau', tabs: [{ id: 'k3' }] },
+    ];
+
+    panesValue = [
+      { pane: 'p1', tab: 'k1', status: 'idle' },
+      { pane: 'p2', tab: 'k3', status: 'blocked' },
+    ];
+
+    focusedPane = 'p1';
+
     await runHost();
 
     const insertHeight = Number(opened[0]?.['height']);
 
     expect(insertHeight).toBeGreaterThan(0);
+    expect(opened[0]?.props).toMatchObject({ hint: null });
 
     values['koja-modal'] = true;
     await tick();
 
     expect(opened).toHaveLength(2);
     expect(closed).toEqual(['overlay-1']);
-    expect(opened[1]?.props).toMatchObject({ normalMode: true });
+
+    expect(opened[1]?.props).toMatchObject({ hint: { keys: [')'], text: 'Go to Hill-climb' } });
 
     const normalHeight = Number(opened[1]?.['height']);
 
@@ -660,7 +681,9 @@ describe('the ask host', () => {
 
 describe('the ask card', () => {
   const initCard = (normalMode = false): { render: () => DrawnElement } => {
-    propsValue = { ask, more: null, rows: null, normalMode, overlay: 'overlay-1' };
+    const hint = normalMode ? { keys: [')'], text: 'Go to this ask' } : null;
+
+    propsValue = { ask, more: null, rows: null, hint, overlay: 'overlay-1' };
 
     const view = new loaded.default();
 

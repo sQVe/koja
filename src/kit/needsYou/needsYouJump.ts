@@ -1,6 +1,6 @@
 import type { Status } from 'herdr';
 
-import { needsYou } from '../../kit/needsYou.ts';
+import { needsYou } from '../needsYou.ts';
 
 export interface JumpSpace {
   id: string;

@@ -1,10 +1,10 @@
 import { recordOf, stringOf } from '../../kit/fields.ts';
+import type { JumpPane, JumpSpace } from '../../kit/needsYou/needsYouJump.ts';
+import { needsYouTarget } from '../../kit/needsYou/needsYouJump.ts';
 import type { NormalAction, NormalIntent } from '../../kit/normalKeys.ts';
 import { runSpaceCommand } from '../../kit/space/spaceSelection.ts';
 import type { SpaceSelectionDeps } from '../../kit/space/spaceSelection.ts';
 import { readSpaceOrder, rootStepCommand, visibleSpaceIds } from '../../kit/spaceOrder.ts';
-import type { JumpPane, JumpSpace } from './needsYouJump.ts';
-import { needsYouTarget } from './needsYouJump.ts';
 
 export type PaneLike = JumpPane;
 

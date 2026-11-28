@@ -2,11 +2,14 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Ask } from '../../data/asks.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
+import type { JumpFacts } from '../../kit/needsYou/needsYouJump.ts';
+import { needsYouTarget } from '../../kit/needsYou/needsYouJump.ts';
 import { askCardSize, spacing } from '../../kit/size.ts';
 import type { AskRow, CardText, CardWindow } from './card.ts';
 import {
   cardGeometry,
   cardHeight,
+  cardHintOf,
   cardSignature,
   listHeight,
   moreText,
@@ -70,6 +73,49 @@ describe('moreText', () => {
   test('counts one ask and several asks', () => {
     expect(moreText({ count: 1, space: 'Hill-climb' })).toBe('1 more ask in Hill-climb');
     expect(moreText({ count: 2, space: 'Hill-climb' })).toBe('2 more asks in Hill-climb');
+  });
+});
+
+describe('cardHintOf', () => {
+  test('names this ask when the jump key lands on the ask pane', () => {
+    const hint = cardHintOf({
+      target: { space: 's1', tab: 'k1', pane: 'p1' },
+      askPane: 'p1',
+      spaceName: 'Build window shell',
+    });
+
+    expect(hint).toEqual({ keys: [')'], text: 'Go to this ask' });
+  });
+
+  test('names the other ask space when the jump key leaves the shown newest ask', () => {
+    const facts: JumpFacts = {
+      step: 1,
+      visibleSpaces: ['s1', 's2'],
+      spaces: [
+        { id: 's1', tabs: [{ id: 'k1' }] },
+        { id: 's2', tabs: [{ id: 'k3' }] },
+      ],
+      panes: [
+        { pane: 'p1', tab: 'k1', status: 'idle' },
+        { pane: 'p2', tab: 'k1', status: 'blocked' },
+        { pane: 'p3', tab: 'k3', status: 'blocked' },
+      ],
+      focusedPane: 'p1',
+    };
+
+    const newest = { ...ask, paneId: 'p3', spaceId: 's2', spaceName: 'Hill-climb' };
+
+    const hint = cardHintOf({
+      target: needsYouTarget(facts),
+      askPane: newest.paneId,
+      spaceName: 'Build window shell',
+    });
+
+    expect(hint).toEqual({ keys: [')'], text: 'Go to Build window shell' });
+  });
+
+  test('draws no hint without a pane to jump to', () => {
+    expect(cardHintOf({ target: null, askPane: 'p1', spaceName: null })).toBeNull();
   });
 });
 
@@ -207,6 +253,16 @@ describe('cardSignature', () => {
     const replacedGeometry = cardGeometry(sources(1280, 820), listHeightAt(replaced));
 
     expect(cardSignature(ask, { text, rows: replaced }, replacedGeometry)).not.toBe(signature);
+  });
+
+  test('changes when the jump target moves to another space', () => {
+    const geometry = cardGeometry(sources(1280, 820), heightAt(text));
+    const here = { ...text, hint: { keys: [')'], text: 'Go to this ask' } };
+    const there = { ...text, hint: { keys: [')'], text: 'Go to Hill-climb' } };
+
+    expect(cardSignature(ask, { text: here, rows: null }, geometry)).not.toBe(
+      cardSignature(ask, { text: there, rows: null }, geometry),
+    );
   });
 
   test('changes when the jump hint appears', () => {

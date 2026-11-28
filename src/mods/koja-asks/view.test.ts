@@ -23,7 +23,7 @@ import type { NeedsYouHint } from '../../kit/needsYou.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
 import { askCardSize } from '../../kit/size.ts';
 import type { AskRow } from './card.ts';
-import { rowMeta } from './card.ts';
+import { cardHintOf, rowMeta } from './card.ts';
 import type { CardActions } from './view.ts';
 
 type HoverLook = (box: DrawnElement) => DrawnElement;
@@ -371,6 +371,19 @@ describe('cardElement', () => {
       ...needsYouHint.keys,
       needsYouHint.text,
     ]);
+  });
+
+  test('draws the jump key and a hint that says it goes to this ask', () => {
+    const hint = cardHintOf({
+      target: { space: ask.spaceId, tab: ask.tabId, pane: ask.paneId },
+      askPane: ask.paneId,
+      spaceName: ask.spaceName,
+    });
+
+    const card = cardElement(ask, null, hint, actions);
+
+    expect(drawnTexts(card)).toContain('Go to this ask');
+    expect(drawnTexts(card)).toContain(')');
   });
 
   test('marks the hint row and its text as shrinkable', () => {
