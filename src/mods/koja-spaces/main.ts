@@ -107,8 +107,8 @@ export default class Spaces extends View {
   private visibility: VisibilityState = initialVisibility(liveSpaceIds());
 
   private readonly drag = createSidebarDrag({
-    listedSpaces: (state) => this.listedSpaces(state),
-    projects: (state) => this.projects(state),
+    liveSpaces: (state) => this.liveListedSpaces(state),
+    projects: (state) => groupProjects(this.liveListedSpaces(state), this.foldedProjects),
     select: (id) => {
       runSpaceCommand(this.selectionDeps(), { name: 'space.select', args: { id } });
     },
@@ -357,26 +357,24 @@ export default class Spaces extends View {
     }
   }
 
-  private listedSpaces(state: DataState): ListedSpace[] {
+  private liveListedSpaces(state: DataState): ListedSpace[] {
     const spaceList = spaces();
     const paneList = panes();
 
-    return spaceList
-      .map((space) => {
-        const place = placeOfSpace(space, paneList);
+    return spaceList.map((space) => {
+      const place = placeOfSpace(space, paneList);
 
-        return {
-          space,
-          git: gitInfoAt(state, place) ?? null,
-          status: this.statuses.spaces[space.id] ?? null,
-          place,
-        };
-      })
-      .filter((row) => this.visibility.shown.has(row.space.id));
+      return {
+        space,
+        git: gitInfoAt(state, place) ?? null,
+        status: this.statuses.spaces[space.id] ?? null,
+        place,
+      };
+    });
   }
 
-  private projects(state: DataState): Project[] {
-    return groupProjects(this.listedSpaces(state), this.foldedProjects);
+  private listedSpaces(state: DataState): ListedSpace[] {
+    return this.liveListedSpaces(state).filter((row) => this.visibility.shown.has(row.space.id));
   }
 
   private currentModel(state: DataState, listed: ListedSpace[]): ListModel {

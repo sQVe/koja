@@ -16,7 +16,7 @@ import type { ListedSpace } from './tree.ts';
 type SidebarDrag = { kind: 'space'; state: DragState } | { kind: 'project'; state: DragState };
 
 export interface SidebarDragDeps {
-  listedSpaces: (state: DataState) => ListedSpace[];
+  liveSpaces: (state: DataState) => ListedSpace[];
   projects: (state: DataState) => Project[];
   select: (id: string) => void;
 }
@@ -38,7 +38,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     drag.kind === kind ? drag.state : noDrag;
 
   const projectChildren = (state: DataState): ProjectChildren[] =>
-    groupProjects(deps.listedSpaces(state), noFolds).map((project) =>
+    groupProjects(deps.liveSpaces(state), noFolds).map((project) =>
       project.spaces.map((row) => row.space.id),
     );
 
@@ -51,7 +51,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     target: Project,
     ids: readonly string[],
   ) => {
-    const projects = groupProjects(deps.listedSpaces(state), noFolds)
+    const projects = groupProjects(deps.liveSpaces(state), noFolds)
       .filter((project) => project.machine === (target.machine ?? null))
       .map((project) => {
         const members = project.spaces.map((row) => row.space.id);
@@ -154,6 +154,8 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
 
   const projectReorder = (project: Project, ids: readonly string[]): ReorderCallbacks => ({
     start: () => {
+      refused = null;
+
       const keys = projectKeys(readDataState(shared, Date.now()));
 
       drag = { kind: 'project', state: startDrag(keys, keys.indexOf(project.key)) };
@@ -169,6 +171,8 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   const spaceInteraction = (): RowInteraction => ({
     kind: 'reorder',
     start: (space, rowIds) => {
+      refused = null;
+
       drag = { kind: 'space', state: startDrag(rowIds, rowIds.indexOf(space.id)) };
     },
     move: (space, cx) => {

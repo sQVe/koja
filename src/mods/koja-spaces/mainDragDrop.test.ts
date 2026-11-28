@@ -480,4 +480,66 @@ describe('koja-spaces drag and drop', () => {
     expect(showsDropLine(target)).toBe(true);
     expect(target.styles['cursor_not_allowed']).toBeUndefined();
   });
+
+  test('a new space drag forgets the target the last drag refused', async () => {
+    useSpaces(['alpha-1', 'beta-1', 'beta-2']);
+
+    const view = await loadView();
+
+    dragOver(view, 'alpha-1', 'beta-1');
+
+    expect(showsDropLine(rowOf(view, 'beta-1'))).toBe(false);
+
+    for (const handler of handlersOf(rowOf(view, 'beta-2'), 'on_mouse_down:left')) {
+      handler({}, context);
+    }
+
+    moveOver(rowOf(view, 'beta-1'));
+
+    const target = rowOf(view, 'beta-1');
+
+    expect(showsDropLine(target)).toBe(true);
+    expect(target.styles['cursor_not_allowed']).toBeUndefined();
+  });
+
+  test('a new project drag forgets the target the last drag refused', async () => {
+    useSpaces(['alpha', 'beta-1', 'gamma-1'], ['beta', 'gamma']);
+
+    const view = await loadView();
+
+    dragOver(view, 'alpha', 'beta');
+
+    expect(showsDropLine(rowOf(view, 'beta'))).toBe(false);
+
+    for (const handler of handlersOf(rowOf(view, 'gamma'), 'on_mouse_down:left')) {
+      handler({}, context);
+    }
+
+    moveOver(rowOf(view, 'beta'));
+
+    const target = rowOf(view, 'beta');
+
+    expect(showsDropLine(target)).toBe(true);
+    expect(target.styles['cursor_not_allowed']).toBeUndefined();
+  });
+
+  test('a project move carries a space the sidebar still hides', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1', 'gamma', 'gamma-1']);
+
+    const view = await loadView();
+
+    state.spaceList.splice(5, 0, space('alpha-2', false, '/code/alpha-2'));
+
+    dragAndDrop(view, 'alpha', 'gamma');
+
+    expect(orderAfterMoves()).toEqual([
+      'beta',
+      'beta-1',
+      'gamma',
+      'gamma-1',
+      'alpha',
+      'alpha-1',
+      'alpha-2',
+    ]);
+  });
 });
