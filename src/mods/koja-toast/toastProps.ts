@@ -11,7 +11,7 @@ export interface ToastProps {
   level: ToastLevel;
   icon: string | null;
   action: { name: string; args: Record<string, unknown> } | null;
-  fitHeight: boolean;
+  height: 'fit' | 'fill';
   content: ToastContent;
 }
 
@@ -31,6 +31,12 @@ const presentStringOf = (value: unknown): string | null => {
   return text === '' ? null : text;
 };
 
+const bodyOf = (value: unknown): string | null => {
+  const text = stringOf(value)?.trim() ?? '';
+
+  return text === '' ? null : text;
+};
+
 const readAction = (value: unknown): ToastProps['action'] => {
   const record = recordOf(value);
   const name = presentStringOf(record['name']);
@@ -43,7 +49,7 @@ const readAction = (value: unknown): ToastProps['action'] => {
 };
 
 const readContent = (title: string, body: string | null): ToastContent => {
-  const login = body === null ? null : loginPattern.exec(body.trim());
+  const login = body === null ? null : loginPattern.exec(body);
 
   if (login === null) {
     return { kind: 'plain', title, body };
@@ -63,7 +69,7 @@ export const readToastProps = (value: unknown): ToastProps => {
     level: readLevel(record['level']),
     icon: presentStringOf(record['icon']),
     action: readAction(record['action']),
-    fitHeight: record['fitHeight'] === true,
-    content: readContent(title, presentStringOf(record['body'])),
+    height: record['fitHeight'] === true ? 'fit' : 'fill',
+    content: readContent(title, bodyOf(record['body'])),
   };
 };
