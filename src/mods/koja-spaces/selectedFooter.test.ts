@@ -469,7 +469,7 @@ describe('selectedFooter', () => {
 
     expect(textColorOf(footer, 'Last known: #505')).toBe(themeColors.muted);
     expect(textColorOf(footer, '· Checks unknown')).toBe(themeColors.muted);
-    expect(textColorOf(footer, 'Stack: #503 · CI failing')).toBe(themeColors.muted);
+    expect(textColorOf(footer, 'Stack: Last known: #503 · CI failing')).toBe(themeColors.muted);
   });
 
   test('a failed PR read starts the footer line with the last known facts', () => {

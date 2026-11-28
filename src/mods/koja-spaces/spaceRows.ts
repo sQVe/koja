@@ -8,6 +8,7 @@ import type { DragState } from '../../kit/drag.ts';
 import { dragLine } from '../../kit/drag.ts';
 import type { DropMark, StackCardModel } from '../../kit/index.ts';
 import {
+  colors,
   controlSize,
   detailText,
   emptyWorkSlot,
@@ -96,7 +97,13 @@ const needPullEndOf = (state: RowState): Element[] => {
     return [];
   }
 
-  return [detailText(`#${state.needPull}`)];
+  const number = `#${state.needPull}`;
+
+  if (state.failed) {
+    return [detailText(`Last known: ${number}`, colors().muted)];
+  }
+
+  return [detailText(number)];
 };
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {

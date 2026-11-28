@@ -77,7 +77,11 @@ const stackOf = (options: SpaceFooterOptions): Element[] => {
     return [];
   }
 
-  const text = workNeedText(options.stack.work, options.stack.pull, { stack: true });
+  const text = workNeedText(options.stack.work, options.stack.pull, {
+    stack: true,
+    lastKnown: options.stack.muted === true,
+  });
+
   const color = options.stack.muted === true ? 'muted' : undefined;
 
   return [footerLine(roleText('detail', text, color))];

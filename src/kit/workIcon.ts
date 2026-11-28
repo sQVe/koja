@@ -43,7 +43,7 @@ export const workNeedColor = (need: WorkNeed): ThemeToken => workLooks[need].col
 export const workNeedText = (
   need: WorkNeed,
   pull: number | null,
-  options: { stack?: boolean } = {},
+  options: { stack?: boolean; lastKnown?: boolean } = {},
 ): string => {
   const label = workNeedLabel(need);
 
@@ -52,8 +52,9 @@ export const workNeedText = (
   }
 
   const prefix = options.stack === true ? 'Stack: ' : '';
+  const known = options.lastKnown === true ? 'Last known: ' : '';
 
-  return `${prefix}#${pull} · ${label}`;
+  return `${prefix}${known}#${pull} · ${label}`;
 };
 
 export const workIcon = (need: WorkNeed, options: WorkIconOptions = {}): Element => {

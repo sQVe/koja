@@ -138,4 +138,11 @@ describe('row PR facts', () => {
     expect(textColorOf(end, '#503')).toBe(themeColors.dim);
     expect(elementWithIcon(end, 'circle-x.svg')).toBeNull();
   });
+
+  test('a row whose facts come from a failed read marks the raising PR as last known', () => {
+    const end = rowOf(true).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['Last known: #503']);
+    expect(textColorOf(end, 'Last known: #503')).toBe(themeColors.muted);
+  });
 });
