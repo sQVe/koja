@@ -9,7 +9,7 @@ import { watchFolderChanges } from '../../data/folderWatch.ts';
 import type { FolderWatchHandle } from '../../data/folderWatch.ts';
 import { colors, repeat, terminalFontSize, withTextRole } from '../../kit/index.ts';
 import { canCommit, canQueueCommit, hasText, queuedCommitAfterRead } from './commit.ts';
-import type { CommitRequest, ReadOutcome } from './commit.ts';
+import type { CommitRequest, ScanOutcome } from './commit.ts';
 import { DiffPreview } from './diffPreview.ts';
 import type { DueState, DueWorld, ReadRequest } from './due.ts';
 import {
@@ -334,7 +334,7 @@ export default class Changes extends View {
     request: ReadRequest,
   ): Error | null {
     return this.spawnTask(cx, async (taskCx) => {
-      let outcome: ReadOutcome = 'ended';
+      let outcome: ScanOutcome = 'ended';
 
       try {
         const repository = await readRepository(exec, cwd, on);
@@ -393,7 +393,7 @@ export default class Changes extends View {
     });
   }
 
-  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ReadOutcome): void {
+  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ScanOutcome): void {
     const current = this.due?.key === key && this.visit === visit;
     const queued = queuedCommitAfterRead(outcome);
 
@@ -420,7 +420,7 @@ export default class Changes extends View {
     key: string,
     visit: number,
     request: ReadRequest,
-  ): Promise<ReadOutcome> {
+  ): Promise<ScanOutcome> {
     if (this.due !== null) {
       this.due = afterScan(this.due, scan, request);
     }
@@ -599,6 +599,8 @@ export default class Changes extends View {
     const key = this.due?.key ?? null;
     const visit = this.visit;
 
+    // A commit that starts now supersedes a queue kept for the catch-up read.
+    this.pendingCommit = false;
     this.busy = true;
     this.note = null;
 

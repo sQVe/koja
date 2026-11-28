@@ -174,6 +174,12 @@ describe('answersRequest', () => {
     expect(answersRequest(timing, asked({ after: 901, urgent: true }))).toBe(false);
     expect(answersRequest(timing, asked({ after: 900, urgent: true }))).toBe(true);
   });
+
+  test('a routine request takes any scan, however old', () => {
+    const timing = { started: 900, pollAt: 1900, watchAt: 900 };
+
+    expect(answersRequest(timing, asked({ after: 1000, urgent: false }))).toBe(true);
+  });
 });
 
 describe('skipDue', () => {

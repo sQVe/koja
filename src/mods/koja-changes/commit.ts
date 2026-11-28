@@ -8,7 +8,7 @@ export interface CommitRequest {
 
 // What a read left behind: a published result, no scan at all, a result the catch-up read answers,
 // or an end without a result.
-export type ReadOutcome = 'published' | 'skipped' | 'deferred' | 'ended';
+export type ScanOutcome = 'published' | 'skipped' | 'deferred' | 'ended';
 
 export type QueuedCommit = 'dispatch' | 'keep' | 'drop';
 
@@ -28,14 +28,14 @@ export const canQueueCommit = (request: CommitRequest): boolean =>
 
 // A deferred read has a catch-up read that dispatches the queue. A read that ended without a result
 // has none, so its queue must not reach a later poll or retry.
-export const queuedCommitAfterRead = (outcome: ReadOutcome): QueuedCommit => {
+export const queuedCommitAfterRead = (outcome: ScanOutcome): QueuedCommit => {
+  if (outcome === 'published' || outcome === 'skipped') {
+    return 'dispatch';
+  }
+
   if (outcome === 'deferred') {
     return 'keep';
   }
 
-  if (outcome === 'ended') {
-    return 'drop';
-  }
-
-  return 'dispatch';
+  return 'drop';
 };
