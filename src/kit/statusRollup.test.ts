@@ -107,9 +107,15 @@ describe('readTerminals', () => {
   });
 
   test('reads a malformed turn or seen label as zero', () => {
-    expect(
-      readTerminals([{ address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } }]),
-    ).toEqual([{ address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 }]);
+    const records = [
+      { address: 't7', turn: '2abc', labels: { 'herdr.seen': 'many' } },
+      { address: 't8', turn: 1.5, labels: { 'herdr.seen': -1 } },
+    ];
+
+    expect(readTerminals(records)).toEqual([
+      { address: 't7', parent: null, status: null, turn: 0, seenTurn: 0 },
+      { address: 't8', parent: null, status: null, turn: 0, seenTurn: 0 },
+    ]);
   });
 });
 
