@@ -27,6 +27,10 @@ const baseBackoffMilliseconds = 50;
 
 const maxBackoffMilliseconds = 1000;
 
+// Herdr applies the pane move after the key, so a check that still sees the handle focused must
+// keep the intent for the next one.
+const selfCausedWindowMilliseconds = 250;
+
 const overlayName = (overlay: unknown): string => {
   const record = recordOf(overlay);
 
@@ -77,6 +81,7 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
   let closed = false;
   let pending = false;
   let selfCaused = false;
+  let selfCausedUntil = 0;
   let seenCloseCount = deps.overlayCloseCount();
   let generation = 0;
   let backoff = 0;
@@ -156,10 +161,13 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
     }
 
     if (selfCaused) {
-      deps.focus();
       selfCaused = false;
 
-      return;
+      if (now() < selfCausedUntil) {
+        deps.focus();
+
+        return;
+      }
     }
 
     if (pending || now() < nextLookupAt) {
@@ -178,8 +186,13 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
   return {
     check,
     regain: () => {
+      if (closed) {
+        return;
+      }
+
       generation += 1;
       selfCaused = true;
+      selfCausedUntil = now() + selfCausedWindowMilliseconds;
       resetBackoff();
       deps.focus();
     },
