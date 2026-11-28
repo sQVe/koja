@@ -138,6 +138,7 @@ test('the search picker and its row show the same stack progress', () => {
   const texts = drawnTexts(searchScene(koja));
 
   expect(texts).toContain('1/6');
-  expect(texts).toContain('PR 6 of 6');
-  expect(texts).not.toContain('PR 2 of 8');
+  expect(texts).toContain('#502');
+  expect(texts).toContain('PR 1 of 6');
+  expect(texts).toContain('merged');
 });

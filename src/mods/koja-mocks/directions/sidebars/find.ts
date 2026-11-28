@@ -12,7 +12,7 @@ import { agentMark, dimFact, divider, joinedFacts } from './facts.ts';
 import { mapSidebar, mapSidebarHovering } from './sidebar.ts';
 
 const hoveredTitle = 'Tau workflow sidebar';
-const searchQuery = '504';
+const searchQuery = '502';
 
 const hoveredRowCenter = 134;
 const pickerWidth = 480;
@@ -70,20 +70,21 @@ const matchedSpace = fakeProjects
   .flatMap((project) => project.spaces)
   .find((space) => space.title === hoveredTitle);
 
+const matchedPull = stackCardFixture.pulls.find((pull) => pull.number === Number(searchQuery));
+
 const resultRow = (tokens: DirectionTokens): Element[] => {
   if (matchedSpace === undefined) {
     return [];
   }
 
-  const stack = matchedSpace.stack;
   const reasonParts = [fixedLabel(`#${searchQuery}`, tokens.text.title, tokens.ink.text)];
 
-  if (stack !== undefined) {
-    reasonParts.push(dimFact(`PR ${stack.current} of ${stack.total}`, tokens));
+  if (matchedPull !== undefined) {
+    const index = stackCardFixture.pulls.indexOf(matchedPull) + 1;
+    const state = matchedPull.merged ? 'merged' : (matchedPull.end ?? 'open');
 
-    if (stack.merged > 0) {
-      reasonParts.push(dimFact('merged', tokens));
-    }
+    reasonParts.push(dimFact(`PR ${index} of ${stackCardFixture.pulls.length}`, tokens));
+    reasonParts.push(dimFact(state, tokens));
   }
 
   const reason = joinedFacts(reasonParts, tokens);
