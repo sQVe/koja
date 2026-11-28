@@ -10,7 +10,7 @@ import type { StackBranch } from './stacks.ts';
 
 interface Fixture {
   stack: string[];
-  branch: string;
+  branch: string | null;
   pulls?: Pull[];
   pullNumbers?: Record<string, number | null>;
   restacks?: Record<string, StackBranch['restack']>;
@@ -391,6 +391,54 @@ describe('worktreeStackFactsOf', () => {
       need: 'review',
       ownPull: { number: 11, url: pull.url, pull },
     });
+  });
+
+  test('prefers the open pull request on the branch', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('main', 1, 'MERGED'), pullOf('main', 2, 'OPEN')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(2);
+  });
+
+  test('falls back to the newest when none is open', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('main', 1, 'MERGED'), pullOf('main', 2, 'CLOSED')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(1);
+  });
+
+  test('ignores a pull request on another branch', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('other', 1, 'OPEN'), pullOf('main', 2, 'OPEN')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(2);
+  });
+
+  test('answers null when only another branch has a pull request', () => {
+    const facts = factsOf({ stack: [], branch: 'main', pulls: [pullOf('other', 1, 'OPEN')] });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
+  });
+
+  test('answers null without a branch', () => {
+    const facts = factsOf({ stack: [], branch: null, pulls: [pullOf('main', 1, 'OPEN')] });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
+  });
+
+  test('answers null for a repository with no PR facts', () => {
+    const facts = { ...factsOf({ stack: [], branch: 'main' }), pulls: {} };
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
   });
 
   test('the own pull prefers the recorded number over a live fork', () => {

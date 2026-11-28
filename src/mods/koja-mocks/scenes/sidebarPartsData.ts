@@ -4,11 +4,15 @@ import type { WorkNeed } from '../../../kit/index.ts';
 
 export type RowLook = 'normal' | 'selected' | 'hovered';
 
+export type FakeStack =
+  | { merged: number; total: number }
+  | { merged: number; total: number; work: WorkNeed; pull: number };
+
 export interface FakeSpace {
   title: string;
   agent: Status | null;
   need?: WorkNeed;
-  stack?: { merged: number; total: number };
+  stack?: FakeStack;
   look: RowLook;
 }
 
@@ -31,7 +35,7 @@ export const fakeProjects: FakeProject[] = [
       {
         title: 'Design the sidebar',
         agent: 'working',
-        stack: { merged: 3, total: 8 },
+        stack: { merged: 3, total: 8, work: 'failing', pull: 39 },
         look: 'selected',
       },
       {
@@ -68,5 +72,3 @@ export const fakeProjects: FakeProject[] = [
 export const selectedLinks = ['ME-1090'];
 
 export const selectedPull = { number: 41, status: 'Checks passing' };
-
-export const selectedStack = { work: 'failing' as const, pull: 39 };
