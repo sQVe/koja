@@ -218,6 +218,24 @@ describe('tabLabel live agent titles', () => {
     );
   });
 
+  test('drops a run of status marks before the work', () => {
+    expect(labelOf(unnamedTab, [liveAgentPane('p1', '✳ ✳ Review the diff')])).toBe(
+      'Review the diff',
+    );
+  });
+
+  test('keeps a blinking mark that sits inside the title', () => {
+    expect(labelOf(unnamedTab, [liveAgentPane('p1', 'Compare [ ! ] with [ . ]')])).toBe(
+      'Compare [ ! ] with [ . ]',
+    );
+  });
+
+  test('trims the space around a live title', () => {
+    expect(labelOf(unnamedTab, [liveAgentPane('p1', '✳ Review the diff ')])).toBe(
+      'Review the diff',
+    );
+  });
+
   test('keeps a live title that starts with a bracket', () => {
     expect(labelOf(unnamedTab, [liveAgentPane('p1', '[web] login')])).toBe('[web] login');
   });
