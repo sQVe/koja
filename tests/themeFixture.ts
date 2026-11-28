@@ -22,11 +22,13 @@ const stringField = (fields: Record<string, unknown>, key: string, path: string)
     return null;
   }
 
-  if (typeof value !== 'string') {
+  const text = stringOf(value);
+
+  if (text === null) {
     throw new TypeError(`${path} has a non-string ${key}`);
   }
 
-  return value;
+  return text;
 };
 
 export const readJson = async (path: string): Promise<unknown> =>
@@ -51,20 +53,32 @@ export const readTheme = async (): Promise<ThemeFile> => {
     throw new TypeError(`${path} is not a JSON object`);
   }
 
-  if (!isStringList(theme['ansi'])) {
+  const ansi = theme['ansi'];
+
+  if (!Array.isArray(ansi)) {
     throw new TypeError(`${path} has no ansi list`);
   }
 
-  if (!isStringRecord(theme['colors'])) {
+  if (!isStringList(ansi)) {
+    throw new TypeError(`${path} has a non-string ansi entry`);
+  }
+
+  const colors = theme['colors'];
+
+  if (!isRecord(colors)) {
     throw new TypeError(`${path} has no colors record`);
+  }
+
+  if (!isStringRecord(colors)) {
+    throw new TypeError(`${path} has a non-string colors value`);
   }
 
   const background = stringField(theme, 'background', path);
   const selection = stringField(theme, 'selection', path);
 
   return {
-    ansi: theme['ansi'],
-    colors: theme['colors'],
+    ansi,
+    colors,
     ...(background === null ? {} : { background }),
     ...(selection === null ? {} : { selection }),
   };
