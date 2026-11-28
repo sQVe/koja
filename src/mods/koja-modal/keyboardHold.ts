@@ -156,6 +156,7 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
     if (deps.isFocused()) {
       if (selfCausedLost) {
         selfCausedUntil = null;
+        selfCausedLost = false;
       }
 
       resetBackoff();
@@ -201,6 +202,7 @@ export const createKeyboardHold = (deps: KeyboardHoldDeps): KeyboardHold => {
     },
     yield: () => {
       selfCausedUntil = null;
+      selfCausedLost = false;
       generation += 1;
     },
     close: () => {

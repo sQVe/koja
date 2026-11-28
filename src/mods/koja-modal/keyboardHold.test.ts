@@ -402,6 +402,49 @@ describe('keyboard hold', () => {
     expect(harness.statusCalls()).toBe(0);
   });
 
+  test('uses the status lookup when normal mode yielded before the loss', async () => {
+    const harness = createHarness(
+      statusLookup(async () => ({ code: 0, stdout: otherOverlay, stderr: '' })),
+    );
+
+    harness.setFocused(true);
+    harness.hold.regain();
+    harness.hold.yield();
+
+    const focusCallsAfterRegain = harness.focusCalls();
+
+    harness.setFocused(false);
+    harness.hold.check();
+    await flush();
+
+    expect(harness.statusCalls()).toBe(1);
+    expect(harness.focusCalls()).toBe(focusCallsAfterRegain);
+  });
+
+  test('takes focus back on a loss in a second regain cycle', () => {
+    const harness = createHarness(
+      statusLookup(async () => ({ code: 0, stdout: noOverlay, stderr: '' })),
+    );
+
+    harness.setFocused(true);
+    harness.hold.regain();
+    harness.hold.check();
+    harness.setFocused(false);
+    harness.hold.check();
+    harness.hold.check();
+
+    harness.hold.regain();
+    harness.hold.check();
+    harness.setFocused(false);
+
+    const focusCallsBeforeLoss = harness.focusCalls();
+
+    harness.hold.check();
+
+    expect(harness.focusCalls()).toBe(focusCallsBeforeLoss + 1);
+    expect(harness.statusCalls()).toBe(0);
+  });
+
   test('uses the status lookup when the regain window has passed', async () => {
     const harness = createHarness(
       statusLookup(async () => ({ code: 0, stdout: otherOverlay, stderr: '' })),
