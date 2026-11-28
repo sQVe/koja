@@ -11,6 +11,7 @@ import {
   tipRow,
 } from '../../tests/drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts';
+import { iconSize } from './size.ts';
 import type { StackCardModel, StackCardPull } from './stackCard.ts';
 
 const palette = {
@@ -79,10 +80,20 @@ describe('stackCard', () => {
     const open = cardOf({ pulls: [pull({ number: 507 })], total: 1 });
     const texts = drawnTexts(merged);
 
-    expect(texts).toContain('#502 · #504');
-    expect(texts).toContain('2 merged');
-    expect(texts.indexOf('2 merged')).toBeLessThan(texts.indexOf('#507'));
-    expect(drawnTexts(open)).not.toContain('0 merged');
+    expect(texts).toContain('2 merged · #502 · #504');
+    expect(texts.indexOf('2 merged · #502 · #504')).toBeLessThan(texts.indexOf('#507'));
+    expect(drawnTexts(open)).not.toContain('0 merged · ');
+  });
+
+  test('the merged line puts no text in the status column', () => {
+    const card = cardOf({ merged: [502, 504], pulls: [pull({ number: 507 })], total: 3 });
+    const row = rowOf(card, '2 merged · #502 · #504');
+    const slots = elementsWithStyle(row, 'size').map((part) => part.styles['size']?.[0]);
+
+    expect(drawnTexts(row)).toEqual(['2 merged · #502 · #504']);
+    expect(drawnTooltips(row)).toEqual([]);
+    expect(slots).toContain(iconSize.large);
+    expect(textColorOf(card, '2 merged · #502 · #504')).toBe(palette.muted);
   });
 
   test('the header leads with the title and then the project', () => {
@@ -97,8 +108,8 @@ describe('stackCard', () => {
     const texts = drawnTexts(card);
 
     expect(texts.indexOf('Tau workflow sidebar')).toBeLessThan(texts.indexOf('koja'));
-    expect(texts.indexOf('koja')).toBeLessThan(texts.indexOf('#502'));
-    expect(texts.indexOf('#502')).toBeLessThan(texts.indexOf('#507'));
+    expect(texts.indexOf('koja')).toBeLessThan(texts.indexOf('1 merged · #502'));
+    expect(texts.indexOf('1 merged · #502')).toBeLessThan(texts.indexOf('#507'));
     expect(texts.indexOf('#507')).toBeLessThan(texts.indexOf('#509'));
   });
 

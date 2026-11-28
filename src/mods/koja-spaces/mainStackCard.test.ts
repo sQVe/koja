@@ -51,7 +51,7 @@ describe('koja-spaces stack card', () => {
     const texts = drawnTexts(card);
 
     expect(texts).toContain('#503');
-    expect(texts).toContain('#504');
+    expect(texts).toContain('1 merged · #504');
     expect(texts).toContain('#505');
   });
 
@@ -93,7 +93,7 @@ describe('koja-spaces stack card', () => {
     const texts = drawnTexts(card);
 
     expect(texts).toContain('#503');
-    expect(texts).toContain('#504');
+    expect(texts).toContain('1 merged · #504');
     expect(texts).toContain('#505');
   });
 });

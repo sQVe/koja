@@ -87,17 +87,19 @@ const layerRow = (pull: StackCardPull): Element =>
     end: [layerEnd(pull)],
   });
 
+const mergedLabel = (merged: number[]): string =>
+  `${merged.length} merged · ${merged.map((number) => `#${number}`).join(' · ')}`;
+
 const mergedRow = (merged: number[]): Element => {
   const checkIcon = icon('check', 'small').text_color(colors().dim);
-  const pulls = merged.map((number) => `#${number}`).join(' · ');
 
   return listRow({
     size: 'small',
     inset: false,
     state: 'normal',
     start: checkIcon,
-    label: roleText('detail', pulls, 'muted'),
-    end: [roleText('detail', `${merged.length} merged`)],
+    label: roleText('detail', mergedLabel(merged), 'muted'),
+    end: [emptyWorkSlot()],
   });
 };
 
