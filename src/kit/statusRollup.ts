@@ -1,11 +1,15 @@
 import type { PaneInfo, SpaceInfo, Status } from 'herdr';
 
-import { recordOf, stringOf } from './fields.ts';
+import { numberOf, recordOf, stringOf } from './fields.ts';
 
 export interface CoreTerminal {
   address: string;
   parent: string | null;
   status: string | null;
+  // Core's count of finished turns: it goes up each time the program stops working.
+  turn: number;
+  // The last turn the person looked at, from the core's `herdr.seen` label.
+  seenTurn: number;
 }
 
 export interface StatusRollup {
@@ -24,14 +28,29 @@ export interface StatusOwners {
   tabs: Record<string, PaneInfo | null>;
 }
 
+const countOf = (value: unknown): number => {
+  const count = numberOf(value);
+
+  if (count !== null) {
+    return count;
+  }
+
+  const parsed = Number.parseInt(stringOf(value) ?? '', 10);
+
+  return Number.isNaN(parsed) ? 0 : parsed;
+};
+
 export const readTerminals = (records: readonly unknown[]): CoreTerminal[] =>
   records.map((record) => {
     const terminal = recordOf(record);
+    const labels = recordOf(terminal['labels']);
 
     return {
       address: stringOf(terminal['address']) ?? '',
       parent: stringOf(terminal['parent']),
       status: stringOf(terminal['status']),
+      turn: countOf(terminal['turn']),
+      seenTurn: countOf(labels['herdr.seen']),
     };
   });
 
@@ -40,12 +59,19 @@ const statusRanks: Record<Status, number> = { blocked: 4, working: 3, done: 2, i
 export const statusRank = (status: Status | null | undefined): number =>
   status === null || status === undefined ? 0 : statusRanks[status];
 
-const backgroundStatus = (word: string | null): Status | null => {
-  if (word === 'working') {
+// A finished turn is done only while nobody has looked at it; the core counts both.
+const backgroundStatus = (terminal: CoreTerminal): Status | null => {
+  if (terminal.status === 'working') {
     return 'working';
   }
 
-  return word === 'blocked' || word === 'error' ? 'blocked' : null;
+  if (terminal.status === 'blocked' || terminal.status === 'error') {
+    return 'blocked';
+  }
+
+  const finished = terminal.status !== null && terminal.turn > terminal.seenTurn;
+
+  return finished ? 'done' : null;
 };
 
 const bestOf = (statuses: readonly (Status | null)[]): Status | null =>
@@ -114,7 +140,7 @@ const descendantContributions = (
       continue;
     }
 
-    const status = backgroundStatus(terminal.status);
+    const status = backgroundStatus(terminal);
 
     const owner =
       status === null ? null : ancestorPane(terminal, terminalsByAddress, panesByTerminal);
