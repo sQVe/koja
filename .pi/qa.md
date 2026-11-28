@@ -255,6 +255,11 @@ bun run sandbox identity
 
 See the [stack fixture](qa/fixtures/stack.md) page.
 
+### Sidebar judge fixture
+
+See the [sidebar judge fixture](qa/fixtures/sidebar-judge.md) page. It adds a long project and a
+blocked worktree to the stack fixture, and a switch that makes the PR read fail.
+
 ## Rules for every section
 
 - From the worktree, run `RUTA_NAME=<name> bun run sandbox guide`, or `RUTA_NAME=<name> ruta guide`.

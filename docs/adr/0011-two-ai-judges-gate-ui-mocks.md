@@ -26,9 +26,12 @@ Mocks are scenes built from real kit parts with fake data, and two AI judges fro
 families gate them. A mock passes only when `bun run check` passes, and neither judge reports a
 finding of severity 2 or higher or an open hard failure.
 
-The judges are `openai/gpt-6.1-sol` and `claude-opus-5-5`. They come from different model families,
+The judges are `openai/gpt-6.2-sol` and `claude-opus-5-5`. They come from different model families,
 so they share fewer blind spots. Each judge works alone and does not see the other judge's answer. A
 project skill runs each round and holds the procedure, so the procedure can change without code.
+
+The GPT judge changed on 2026-11-28, because `gpt-6.1-sol` is no longer offered. The smoke test ran
+for ME-1184 after that change.
 
 Hill-climb mode runs the same gate over rounds while the session changes the design. The session
 keeps a change when both judges' comparisons call the new capture better, or when it passes the gate
@@ -66,6 +69,8 @@ needs no smoke test run, because the pass check does not use it.
 - The real mod is judged on all twelve. The four usability categories are efficiency, control and
   error recovery, accessibility and input, and adaptability. They are judged only on the real mod,
   in each part's last slice, because a scene cannot show them.
+- `koja-spaces` is judged for adaptability at its fixed 268 px width with long titles, because the
+  sidebar cannot be resized (`config/layouts/koja.json`).
 
 ### Hard failures
 
@@ -105,6 +110,11 @@ run.
   slice.
 - The `koja-mocks` mod must follow kit changes, or its scenes show old parts.
 - The pass rule is strict. One severity 2 finding from either judge fails the mock.
+- The pair catches a fail-expected scene only while both judges catch it. In the 2026-11-28 run,
+  `gpt-6.2-sol` passed `smoke-1` twice, while `claude-opus-5-5` failed it at severity 2. The pair
+  was right under the AND rule, but the second judge added no signal on scenes that should fail.
+  "One lenient judge cannot pass a mock" holds only while both judges catch the fail-expected smoke
+  scenes, and each smoke run checks that. The next model update should try another non-Claude model.
 
 ## Alternatives considered
 
