@@ -391,7 +391,7 @@ describe('keyboard hold', () => {
     harness.setFocused(true);
     harness.hold.regain();
     harness.hold.check();
-    harness.advance(300);
+    harness.advance(250);
 
     harness.setFocused(false);
     harness.hold.check();
