@@ -59,7 +59,6 @@ const closeButton = (id: string, label: string, onPress: () => void): Element =>
 const askMark = (): Element =>
   icon('message-circle-question', 'small').text_color(colors().blocked);
 
-// The cue that says a surface leads somewhere.
 const goToCue = (): Element => icon('chevron-right', 'small').text_color(colors().muted);
 
 const titleRow = (ask: Ask, actions: CardActions): Element => {

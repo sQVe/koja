@@ -122,7 +122,6 @@ const rows: AskRow[] = [
   { ask: secondAsk, age: '5m' },
 ];
 
-// A wrapped line's box is full width only when its text is not shifted right by a margin.
 const isShiftedFullBox = (box: DrawnElement): boolean =>
   box.styles['w_full'] !== undefined && box.styles['ml'] !== undefined;
 
