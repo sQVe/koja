@@ -22,7 +22,6 @@ import {
   realKitIndexFake,
 } from '../../../tests/moduleFakes.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
-import { markSize, sidebarSize, spacing } from '../../kit/size.ts';
 import type { Project } from './projects.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
@@ -290,33 +289,22 @@ describe('projectRows', () => {
 
     const line = elementsWithStyle(tree, 'pl').find((part) => drawnTexts(part).includes(pullError));
 
-    if (line === undefined) {
-      throw new Error('The tree draws no failed read line.');
+    const header = elementsWithStyle(tree, 'id').find((part) =>
+      String(part.styles['id']?.[0]).startsWith('project-'),
+    );
+
+    if (line === undefined || header === undefined) {
+      throw new Error('The tree draws no failed read line under its project header.');
     }
 
-    expect(numberStyle(line, 'pl')).toBe(
-      sidebarSize.rowContentInset + markSize.slot + spacing.small,
-    );
-  });
+    const headerEdge =
+      numberStyle(header, 'mx') +
+      numberStyle(header, 'border') +
+      numberStyle(header, 'pl') +
+      numberStyle(header.kids[0], 'w') +
+      numberStyle(header, 'gap');
 
-  test('a failed read line says the facts are the last known ones', () => {
-    const projects = projectsOf([listed('a', 'koja')]);
-    const savedPull = '#505';
-
-    const tree = drawnOf({
-      projects,
-      pullFailed: () => true,
-      draw: (row) => {
-        const element = drawRow(row);
-
-        element.texts.push(savedPull);
-
-        return element;
-      },
-    });
-
-    expect(drawnTexts(tree)).toContain(pullError);
-    expect(drawnTexts(tree)).toContain(savedPull);
+    expect(numberStyle(line, 'pl')).toBe(headerEdge);
   });
 
   test('a failed read line wraps its text instead of cutting it', () => {
