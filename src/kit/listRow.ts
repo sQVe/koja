@@ -21,6 +21,9 @@ export interface ListRowOptions extends HoverOptions {
   label: Element | string;
   // Identifiers such as branches and paths cut in the middle, so both ends stay visible.
   cut?: 'middle' | 'end';
+  // A label with a floor keeps its width, so a shrinkable end item such as a project name gives up
+  // its width first.
+  labelMinWidth?: number;
   muted?: boolean;
   detail?: string;
   depth?: number;
@@ -86,7 +89,9 @@ const detailElement = (detail: string, palette: Palette): Element =>
     .child(detail);
 
 const labelGroup = (options: ListRowOptions, palette: Palette): Element => {
-  const group = h_flex().min_w(0).gap(spacing.small).items_center().flex_1();
+  const minWidth = options.labelMinWidth ?? 0;
+
+  const group = h_flex().min_w(minWidth).gap(spacing.small).items_center().flex_1();
 
   group.child(labelElement(options));
 

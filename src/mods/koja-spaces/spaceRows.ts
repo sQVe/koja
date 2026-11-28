@@ -14,6 +14,7 @@ import {
   listRow,
   projectHeader,
   spaceMark,
+  spacing,
   stackCard,
   stackProgress,
   workIcon,
@@ -70,7 +71,11 @@ const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): Drop
   state.refused === id ? 'refused' : dragLine(state.drag, id, ids);
 
 const projectDetail = (projectName: string): Element =>
-  detailText(projectName).max_w(controlSize.factValueMaxWidth).truncate();
+  detailText(projectName)
+    .flex_shrink(spacing.medium)
+    .min_w(spacing.xlarge)
+    .max_w(controlSize.factValueMaxWidth)
+    .truncate();
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
   element
@@ -158,6 +163,7 @@ export const row = (
     start: spaceMark(listed.status),
     label: state.title,
     cut: rowCut(space.named, pull, ticketTitle),
+    ...(projectName === null ? {} : { labelMinWidth: controlSize.rowLabelMinWidth }),
     ...(drop === undefined ? {} : { drop }),
     dragged: state.drag.source === space.id && state.drag.over !== space.id,
     cursor: state.cursor === space.id,
