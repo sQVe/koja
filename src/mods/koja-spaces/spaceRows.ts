@@ -80,14 +80,18 @@ const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): Drop
 const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
   needPull !== null && needPull !== ownPull;
 
-// A failed read draws a longer cue, so its title gives up the floor that keeps a project row's title
-// wide.
-const keepsTitleFloor = (projectName: string | null, failed: boolean): boolean =>
-  projectName !== null && !failed;
+// A failed Inbox row restores its project name and age and drops its progress, so its title keeps a
+// narrower floor than a working Inbox row's.
+const titleFloorOf = (projectName: string | null, failed: boolean): number | undefined => {
+  if (projectName === null) {
+    return undefined;
+  }
 
-// A failed read draws a longer cue, so a row with a project name drops the name and age that would
-// take the cue's width.
-const dropsProjectAndAge = (projectName: string | null, failed: boolean): boolean =>
+  return failed ? controlSize.failedInboxRowLabelMinWidth : controlSize.rowLabelMinWidth;
+};
+
+// A failed Inbox row has no room for its progress once its project name and age are drawn.
+const dropsProgress = (projectName: string | null, failed: boolean): boolean =>
   projectName !== null && failed;
 
 const projectDetail = (projectName: string): Element =>
@@ -98,15 +102,7 @@ const projectDetail = (projectName: string): Element =>
     .truncate()
     .tooltip(projectName);
 
-const projectAndAgeOf = (
-  projectName: string | null,
-  age: string | null,
-  failed: boolean,
-): Element[] => {
-  if (dropsProjectAndAge(projectName, failed)) {
-    return [];
-  }
-
+const projectAndAgeOf = (projectName: string | null, age: string | null): Element[] => {
   const details: Element[] = [];
 
   if (projectName !== null) {
@@ -203,9 +199,9 @@ export const row = (
 ): Element => {
   const { space } = listed;
   const drop = dropMark(state, space.id, ids);
-  const end = projectAndAgeOf(projectName, state.age, state.failed);
+  const end = projectAndAgeOf(projectName, state.age);
 
-  if (state.progress !== null) {
+  if (state.progress !== null && !dropsProgress(projectName, state.failed)) {
     end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));
   }
 
@@ -222,6 +218,7 @@ export const row = (
   end.push(...needPullEndOf(state, pull?.number ?? null));
 
   const rowState = space.active ? 'selected' : 'normal';
+  const labelMinWidth = titleFloorOf(projectName, state.failed);
 
   const element = listRow({
     size: 'small',
@@ -231,9 +228,7 @@ export const row = (
     label: state.title,
     ...titleTooltipOptionOf(state),
     cut: rowCut(space.named, pull, ticketTitle),
-    ...(keepsTitleFloor(projectName, state.failed)
-      ? { labelMinWidth: controlSize.rowLabelMinWidth }
-      : {}),
+    ...(labelMinWidth === undefined ? {} : { labelMinWidth }),
     ...(drop === undefined ? {} : { drop }),
     dragged: state.drag.source === space.id && state.drag.over !== space.id,
     cursor: state.cursor === space.id,

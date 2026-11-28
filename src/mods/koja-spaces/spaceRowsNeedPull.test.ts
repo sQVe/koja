@@ -121,7 +121,12 @@ const listedSpace = (status: Status | null): ListedSpace => {
 
 const ownPull = pullFacts({ number: 505, headRefName: 'feature-login' });
 
-const stateWith = (failed: boolean, age: string | null = null, needPull = 503): RowStateLike => ({
+const stateWith = (
+  failed: boolean,
+  age: string | null = null,
+  needPull = 503,
+  progress: { merged: number; total: number } | null = null,
+): RowStateLike => ({
   drag: { source: null, over: null },
   refused: null,
   cursor: null,
@@ -130,7 +135,7 @@ const stateWith = (failed: boolean, age: string | null = null, needPull = 503): 
   need: 'failing',
   needPull,
   failed,
-  progress: null,
+  progress,
   card: null,
   cardClosedFor: null,
   setCardClosed: () => undefined,
@@ -141,11 +146,25 @@ const stateWith = (failed: boolean, age: string | null = null, needPull = 503): 
 const rowOf = (failed: boolean, needPull = 503): DrawnElement =>
   loaded.row(listedSpace('idle'), ['a'], stateWith(failed, null, needPull), ownPull, null, null);
 
-const rowWithProjectOf = (failed: boolean, age: string | null = null): DrawnElement =>
-  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, age), ownPull, null, 'koja');
+const rowWithProjectOf = (
+  failed: boolean,
+  age: string | null = null,
+  progress: { merged: number; total: number } | null = null,
+): DrawnElement =>
+  loaded.row(
+    listedSpace('idle'),
+    ['a'],
+    stateWith(failed, age, 503, progress),
+    ownPull,
+    null,
+    'koja',
+  );
 
 const titleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
+
+const projectRowTitleFloorOf = (failed: boolean): unknown =>
+  elementsWithStyle(rowOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
 
 describe('row PR facts', () => {
   test('a row with a need names the raising PR after its work mark', () => {
@@ -177,26 +196,40 @@ describe('row PR facts', () => {
     expect(textColorOf(end, '#505')).toBe(themeColors.muted);
   });
 
-  test('a failed row drops its title floor, and a row whose read worked keeps it', () => {
-    expect(titleFloorOf(true)).toBe(0);
+  test('a failed Inbox row keeps a narrow title floor, and a working one keeps the wide floor', () => {
+    expect(titleFloorOf(true)).toBe(controlSize.failedInboxRowLabelMinWidth);
     expect(titleFloorOf(false)).toBe(controlSize.rowLabelMinWidth);
   });
 
-  test('a failed Inbox row drops its project name and age, and a working read keeps both', () => {
-    const failed = drawnTexts(rowWithProjectOf(true, '5m'));
+  test('a failed Projects row keeps no title floor', () => {
+    expect(projectRowTitleFloorOf(true)).toBe(0);
+  });
 
-    expect(failed).not.toContain('koja');
-    expect(failed).not.toContain('5m');
+  test('a failed Inbox row restores its project name and age and drops its progress', () => {
+    const failed = drawnTexts(rowWithProjectOf(true, '5m', { merged: 1, total: 3 }));
 
-    const working = drawnTexts(rowWithProjectOf(false, '5m'));
+    expect(failed).toContain('koja');
+    expect(failed).toContain('5m');
+    expect(failed).not.toContain('1/3');
+
+    const working = drawnTexts(rowWithProjectOf(false, '5m', { merged: 1, total: 3 }));
 
     expect(working).toContain('koja');
     expect(working).toContain('5m');
+    expect(working).toContain('1/3');
   });
 
-  test('a failed Projects row keeps its age', () => {
-    const row = loaded.row(listedSpace('idle'), ['a'], stateWith(true, '5m'), null, null, null);
+  test('a failed Projects row keeps its age and progress', () => {
+    const row = loaded.row(
+      listedSpace('idle'),
+      ['a'],
+      stateWith(true, '5m', 503, { merged: 1, total: 3 }),
+      null,
+      null,
+      null,
+    );
 
     expect(drawnTexts(row)).toContain('5m');
+    expect(drawnTexts(row)).toContain('1/3');
   });
 });
