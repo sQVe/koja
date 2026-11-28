@@ -21,6 +21,7 @@ interface FactsOptions {
   branches?: readonly string[];
   branch?: string;
   restack?: StackBranch['restack'];
+  pullNumbers?: Readonly<Record<string, number | null>>;
   tickets?: Record<string, TicketFacts>;
   failed?: boolean;
 }
@@ -73,7 +74,12 @@ const factsOf = (options: FactsOptions = {}): Facts => ({
   stacks:
     options.branches === undefined
       ? {}
-      : stacksOf(repository, options.branches, options.restack ?? 'none'),
+      : stacksOf(
+          repository,
+          options.branches,
+          options.restack ?? 'none',
+          options.pullNumbers ?? {},
+        ),
 });
 
 const twoCheckoutFacts = (): Facts => ({
@@ -304,6 +310,7 @@ describe('listModelOf', () => {
         branches: ['me-1-one'],
         branch: 'me-1-one',
         restack: 'needed',
+        pullNumbers: { 'me-1-one': 11 },
       }),
     );
 
@@ -319,6 +326,7 @@ describe('listModelOf', () => {
 
     expect(row?.need).toBeNull();
     expect(row?.needPull).toBeNull();
+    expect(row?.ownPull?.number).toBe(11);
   });
 
   test('a row outside a stack names its own PR as the source of its need', () => {
