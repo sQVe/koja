@@ -6,18 +6,34 @@ import { markSize, sidebarSize, spacing, stateLine, toggleButton } from '../../k
 // header's text and leaves the mark column to the rows.
 export type PullErrorStart = 'project' | 'group';
 
-const text = 'Could not read PRs';
-
 const startOf = (start: PullErrorStart): number =>
   start === 'project'
     ? sidebarSize.rowContentInset + markSize.slot + spacing.small
     : sidebarSize.rowContentInset;
 
-export const pullErrorRow = (start: PullErrorStart, onRetry: (cx: Context) => void): Element => {
+const textOf = (projects: string[] | undefined): string => {
+  if (projects === undefined || projects.length === 0) {
+    return 'Could not read PRs. Showing the last known facts.';
+  }
+
+  return `Could not read PRs for ${projects.join(', ')}. Showing the last known facts.`;
+};
+
+export const pullErrorRow = (
+  start: PullErrorStart,
+  onRetry: (cx: Context) => void,
+  projects?: string[],
+): Element => {
   const retry = toggleButton({ label: 'Retry', active: false }).on_click((_event, cx) => {
     cx.stop_propagation();
     onRetry(cx);
   });
 
-  return stateLine({ kind: 'error', text, paddingStart: startOf(start), action: retry });
+  return stateLine({
+    kind: 'error',
+    text: textOf(projects),
+    paddingStart: startOf(start),
+    action: retry,
+    wrap: true,
+  });
 };

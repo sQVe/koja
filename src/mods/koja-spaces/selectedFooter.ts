@@ -35,7 +35,8 @@ const ownLineOf = (rowModel: RowModel): SpaceFooterOptions['pull'] => {
   }
 
   const number = `#${ownPull.number}`;
-  const link = rowModel.failed ? linkOf(number, ownPull.url, 'muted') : linkOf(number, ownPull.url);
+  const text = rowModel.failed ? `Last known: ${number}` : number;
+  const link = rowModel.failed ? linkOf(text, ownPull.url, 'muted') : linkOf(text, ownPull.url);
   const muted = rowModel.failed ? { muted: true } : {};
 
   return { link, status: rowModel.ownStatus, ...muted };

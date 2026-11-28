@@ -141,7 +141,9 @@ describe('koja-spaces pull facts', () => {
 
     const view = await loadView();
 
-    expect(drawnTexts(view.render())).toContain('Could not read PRs');
+    expect(drawnTexts(view.render())).toContain(
+      'Could not read PRs. Showing the last known facts.',
+    );
   });
 
   test('shows one Could not read PRs line in Inbox for a failed repository', async () => {
@@ -150,7 +152,10 @@ describe('koja-spaces pull facts', () => {
     state.store.set(sidebarViewKey, 'inbox');
 
     const view = await loadView();
-    const lines = drawnTexts(view.render()).filter((text) => text === 'Could not read PRs');
+
+    const lines = drawnTexts(view.render()).filter(
+      (text) => text === 'Could not read PRs for koja. Showing the last known facts.',
+    );
 
     expect(lines).toHaveLength(1);
   });
@@ -161,8 +166,10 @@ describe('koja-spaces pull facts', () => {
     state.store.set(sidebarViewKey, 'inbox');
 
     const view = await loadView();
+    const texts = drawnTexts(view.render());
+    const shown = texts.some((text) => text.startsWith('Could not read PRs'));
 
-    expect(drawnTexts(view.render())).not.toContain('Could not read PRs');
+    expect(shown).toBe(false);
   });
 
   test("Retry writes one request with this copy's consumer and the repository key", async () => {

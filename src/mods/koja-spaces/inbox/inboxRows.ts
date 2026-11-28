@@ -1,5 +1,6 @@
 import type { Context, Element } from 'gpui-kit';
 
+import { repositoryNameOf } from '../../../data/repositoryName.ts';
 import { detailText, sectionHeader, sidebarSize } from '../../../kit/index.ts';
 import { groupedList } from '../groupedList.ts';
 import type { InboxGroup } from '../inbox.ts';
@@ -37,15 +38,27 @@ const retryFailed = (host: InboxRowsHost, cx: Context): void => {
   }
 };
 
+const failedProjectNameOf = (git: GitInfo): string => {
+  const root = git.linked ? null : git.root;
+
+  return repositoryNameOf(root, git.repo.commonDirectory);
+};
+
 const failedLine = (host: InboxRowsHost): Element[] => {
   if (host.failed.length === 0) {
     return [];
   }
 
+  const projects = host.failed.map((git) => failedProjectNameOf(git));
+
   return [
-    pullErrorRow('group', (cx) => {
-      retryFailed(host, cx);
-    }),
+    pullErrorRow(
+      'group',
+      (cx) => {
+        retryFailed(host, cx);
+      },
+      projects,
+    ),
   ];
 };
 

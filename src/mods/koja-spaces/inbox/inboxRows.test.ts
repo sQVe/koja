@@ -155,12 +155,31 @@ describe('inboxRows', () => {
   test('a failed PR read draws one line above the first group', () => {
     const groups = groupsOf([listed('ask', 'blocked'), listed('quiet', 'done')]);
     const rows = rowsOf({ groups, failed: [gitOf('koja')] });
-    const lines = drawnTexts(drawnTree(rows)).filter((text) => text === 'Could not read PRs');
+    const line = 'Could not read PRs for koja. Showing the last known facts.';
+    const lines = drawnTexts(drawnTree(rows)).filter((text) => text === line);
 
-    expect(drawnTexts(rows[0] as DrawnElement)).toContain('Could not read PRs');
+    expect(drawnTexts(rows[0] as DrawnElement)).toContain(line);
     expect(drawnIcons(rows[0] as DrawnElement)).toEqual(['circle-alert.svg']);
     expect(drawnTexts(rows[1] as DrawnElement)).toContain('Agent asks');
     expect(lines).toHaveLength(1);
+  });
+
+  test('a failed read line names the failed project', () => {
+    const groups = groupsOf([listed('ask', 'blocked')]);
+    const rows = rowsOf({ groups, failed: [gitOf('stack-repo')] });
+
+    expect(drawnTexts(rows[0] as DrawnElement)).toContain(
+      'Could not read PRs for stack-repo. Showing the last known facts.',
+    );
+  });
+
+  test('a failed read line names every failed project, joined with commas', () => {
+    const groups = groupsOf([listed('ask', 'blocked')]);
+    const rows = rowsOf({ groups, failed: [gitOf('koja'), gitOf('tikk')] });
+
+    expect(drawnTexts(rows[0] as DrawnElement)).toContain(
+      'Could not read PRs for koja, tikk. Showing the last known facts.',
+    );
   });
 
   test('a failed read line starts at the group header text, out of the mark column', () => {
@@ -168,7 +187,7 @@ describe('inboxRows', () => {
     const tree = drawnTree(rowsOf({ groups, failed: [gitOf('koja')] }));
 
     const line = elementsWithStyle(tree, 'pl').find((part) =>
-      drawnTexts(part).includes('Could not read PRs'),
+      drawnTexts(part).includes('Could not read PRs for koja. Showing the last known facts.'),
     );
 
     if (line === undefined) {
@@ -200,7 +219,9 @@ describe('inboxRows', () => {
   test('a read that did not fail draws no line', () => {
     const groups = groupsOf([listed('ask', 'blocked')]);
 
-    expect(drawnTexts(drawnTree(rowsOf({ groups })))).not.toContain('Could not read PRs');
+    expect(drawnTexts(drawnTree(rowsOf({ groups })))).not.toContain(
+      'Could not read PRs for koja. Showing the last known facts.',
+    );
   });
 
   test('draws the group count in the dim detail color', () => {

@@ -380,9 +380,31 @@ describe('selectedFooter', () => {
       throw new Error('The selected space draws no footer.');
     }
 
-    expect(textColorOf(footer, '#505')).toBe(themeColors.muted);
+    expect(textColorOf(footer, 'Last known: #505')).toBe(themeColors.muted);
     expect(textColorOf(footer, '· Checks unknown')).toBe(themeColors.muted);
     expect(textColorOf(footer, 'Stack: #503 · CI failing')).toBe(themeColors.muted);
+  });
+
+  test('a failed PR read starts the footer line with the last known facts', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      url: 'https://example.invalid/koja/pull/505',
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, failed: true })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual(['name-w', 'Last known: #505', '· Checks unknown', 'koja']);
+
+    expect(textColorOf(footer, 'Last known: #505')).toBe(themeColors.muted);
   });
 
   test('a linked worktree with a PR and no ticket keeps the project on the links line', () => {

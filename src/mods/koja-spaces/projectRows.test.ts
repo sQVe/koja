@@ -10,6 +10,7 @@ import {
   drawnTexts,
   drawnTree,
   elementsWithStyle,
+  elementWithText,
   numberStyle,
 } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
@@ -172,7 +173,7 @@ const hostOf = (overrides: Partial<ProjectRowsHostLike>): ProjectRowsHostLike =>
 const drawnOf = (overrides: Partial<ProjectRowsHostLike>): DrawnElement =>
   drawnTree(loaded.projectRows(hostOf(overrides)));
 
-const pullError = 'Could not read PRs';
+const pullError = 'Could not read PRs. Showing the last known facts.';
 
 describe('projectRows', () => {
   test('a project with only its main space draws its header and no space row', () => {
@@ -295,6 +296,25 @@ describe('projectRows', () => {
     expect(numberStyle(line, 'pl')).toBe(
       sidebarSize.rowContentInset + markSize.slot + spacing.small,
     );
+  });
+
+  test('a failed read line says the facts are the last known ones', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+    const tree = drawnOf({ projects, pullFailed: () => true });
+
+    expect(drawnTexts(tree)).toContain('Could not read PRs. Showing the last known facts.');
+  });
+
+  test('a failed read line wraps its text instead of cutting it', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+    const tree = drawnOf({ projects, pullFailed: () => true });
+    const text = elementWithText(tree, pullError);
+
+    if (text === null) {
+      throw new Error('The tree draws no failed read line text.');
+    }
+
+    expect(text.styles['truncate']).toBeUndefined();
   });
 
   test('Retry calls the PR retry once with the project git', () => {
