@@ -48,6 +48,7 @@ export type RowInteraction =
 export interface RowState extends RowBaseState {
   title: string;
   need: StackNeed | null;
+  needPull: number | null;
   progress: { merged: number; total: number } | null;
   card: StackCardModel | null;
   cardClosedFor: string | null;
@@ -158,7 +159,8 @@ export const row = (
     end.push(stackProgress({ ...state.progress, label: 'count' }));
   }
 
-  const workSlot = state.need === null ? emptyWorkSlot() : workIcon(state.need);
+  const workSlot =
+    state.need === null ? emptyWorkSlot() : workIcon(state.need, { pull: state.needPull });
 
   end.push(workSlot);
 
@@ -170,6 +172,7 @@ export const row = (
     state: rowState,
     start: spaceMark(listed.status),
     label: state.title,
+    labelTooltip: state.title,
     cut: rowCut(space.named, pull, ticketTitle),
     ...(projectName === null ? {} : { labelMinWidth: controlSize.rowLabelMinWidth }),
     ...(drop === undefined ? {} : { drop }),

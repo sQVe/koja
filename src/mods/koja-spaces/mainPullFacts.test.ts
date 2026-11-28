@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { click, clickablesWithText, drawnTexts } from '../../../tests/drawn.ts';
+import {
+  click,
+  clickablesWithText,
+  drawnTexts,
+  elementWithText,
+  elementsWithId,
+} from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
   anotherOwner,
@@ -108,6 +114,25 @@ describe('koja-spaces pull facts', () => {
     const view = await loadView();
 
     expect(drawnTexts(view.render())).toContain('Fixture pull request');
+  });
+
+  test('a row title carries its full text as a tooltip', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [fixturePull], failed: false });
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      { ...space('w', false, '/code/koja-fix'), named: false },
+    ];
+
+    const view = await loadView();
+    const [row] = elementsWithId(view.render(), 'space-w');
+
+    if (row === undefined) {
+      throw new Error('The sidebar draws no row for the space.');
+    }
+
+    expect(elementWithText(row, 'Fixture pull request')?.tooltipText).toBe('Fixture pull request');
   });
 
   test("shows Could not read PRs from the snapshot's failed PR facts", async () => {

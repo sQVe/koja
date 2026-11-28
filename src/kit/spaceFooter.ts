@@ -6,10 +6,18 @@ import { rowHeight, sidebarSize, spacing } from './size.ts';
 import { stackProgress } from './stackProgress.ts';
 import { separator } from './text.ts';
 import { roleText, withTextRole } from './textRole.ts';
+import type { WorkNeed } from './workIcon.ts';
+import { workNeedText } from './workIcon.ts';
+
+export interface SpaceFooterNeed {
+  work: WorkNeed;
+  pull: number | null;
+}
 
 export interface SpaceFooterOptions {
   title: string;
   progress?: { merged: number; total: number };
+  need?: SpaceFooterNeed;
   links: Element[];
 }
 
@@ -49,11 +57,27 @@ const progressOf = (options: SpaceFooterOptions): Element[] => {
   return [stackProgress({ ...options.progress, label: 'merged' })];
 };
 
+const needOf = (options: SpaceFooterOptions): Element[] => {
+  if (options.need === undefined) {
+    return [];
+  }
+
+  const text = workNeedText(options.need.work, options.need.pull);
+
+  return [footerLine(roleText('detail', text))];
+};
+
 export const spaceFooter = (options: SpaceFooterOptions): Element => {
   const separatorRow = div().mx(spacing.xsmall).child(separator());
   const title = roleText('title', options.title).flex_1().tooltip(options.title);
   const titleLine = footerLine(title, progressOf(options));
-  const footer = v_flex().flex_none().min_w(0).child(separatorRow).child(titleLine);
+
+  const footer = v_flex()
+    .flex_none()
+    .min_w(0)
+    .child(separatorRow)
+    .child(titleLine)
+    .children(needOf(options));
 
   if (options.links.length === 0) {
     return footer;

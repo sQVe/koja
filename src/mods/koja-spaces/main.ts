@@ -413,6 +413,7 @@ export default class Spaces extends View {
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
       need: model.need,
+      needPull: model.needPull,
       progress: stackProgressOf(model.stack),
       card: stackCardOf(model, model.title),
       cardClosedFor: this.cardClosedFor,

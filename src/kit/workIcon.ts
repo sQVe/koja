@@ -17,6 +17,8 @@ interface WorkLook {
 export interface WorkIconOptions {
   // Draws the icon without its slot, for a row that brings its own.
   bare?: boolean;
+  // The stack PR that raises the need, so the mark names the PR beside the need.
+  pull?: number | null;
 }
 
 const workLooks: Record<WorkNeed, WorkLook> = {
@@ -33,11 +35,21 @@ export const isWorkNeed = (value: string): value is WorkNeed => Object.hasOwn(wo
 
 export const workNeedColor = (need: WorkNeed): ThemeToken => workLooks[need].color;
 
+export const workNeedLabel = (need: WorkNeed): string => workLooks[need].label;
+
+// The words for a need, with the PR that raises it when one is known.
+export const workNeedText = (need: WorkNeed, pull: number | null): string => {
+  const label = workNeedLabel(need);
+
+  return pull === null ? label : `#${pull} · ${label}`;
+};
+
 export const workIcon = (need: WorkNeed, options: WorkIconOptions = {}): Element => {
   const look = workLooks[need];
+  const label = workNeedText(need, options.pull ?? null);
 
   const glyph = icon(look.icon, 'small').text_color(colors()[look.color]);
   const mark = options.bare === true ? div().flex_none().child(glyph) : iconSlot(glyph);
 
-  return mark.tooltip(look.label).accessibility_label(look.label);
+  return mark.tooltip(label).accessibility_label(label);
 };

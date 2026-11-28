@@ -7,6 +7,7 @@ import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts
 interface SpaceFooterOptions {
   title: string;
   progress?: { merged: number; total: number };
+  need?: { work: 'conflict' | 'failing' | 'review' | 'restack' | 'merge'; pull: number | null };
   links: DrawnElement[];
 }
 
@@ -47,6 +48,13 @@ const footerOf = (progress?: SpaceFooterOptions['progress']): DrawnElement =>
     links: [textElement('ME-1175'), textElement('#504')],
   });
 
+const needFooterOf = (pull: number | null): DrawnElement =>
+  spaceFooter({
+    title: 'Tau workflow sidebar',
+    need: { work: 'failing', pull },
+    links: [textElement('ME-1175'), textElement('#504')],
+  });
+
 describe('spaceFooter', () => {
   test('a space with a stack draws its title, merged progress, links, and end link', () => {
     const footer = footerOf({ merged: 3, total: 8 });
@@ -75,5 +83,21 @@ describe('spaceFooter', () => {
 
     expect(drawnTexts(footer)).toEqual(['Notes']);
     expect(footer.kids).toHaveLength(2);
+  });
+
+  test('a footer need names the PR that raises it under the title', () => {
+    const footer = needFooterOf(503);
+
+    expect(drawnTexts(footer)).toEqual([
+      'Tau workflow sidebar',
+      '#503 · CI failing',
+      'ME-1175',
+      '·',
+      '#504',
+    ]);
+  });
+
+  test('a footer need with no known PR names the need alone', () => {
+    expect(drawnTexts(needFooterOf(null))).toContain('CI failing');
   });
 });

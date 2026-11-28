@@ -44,6 +44,7 @@ const rowModel = (stack: SpaceStack | null): RowModel => ({
   ticket: null,
   ticketTitle: null,
   need: null,
+  needPull: null,
   stack,
 });
 

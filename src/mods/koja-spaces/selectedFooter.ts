@@ -1,8 +1,9 @@
 import type { Context, Element } from 'gpui-kit';
 
 import type { DataState } from '../../data/consumer.ts';
-import { linkText, spaceFooter } from '../../kit/index.ts';
-import type { ListModel } from './listModel.ts';
+import { linkText, roleText, spaceFooter } from '../../kit/index.ts';
+import type { SpaceFooterNeed } from '../../kit/index.ts';
+import type { ListModel, RowModel } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
 import { spaceLinksOf } from './spaceLinks.ts';
@@ -28,6 +29,24 @@ const pullLinksOf = (pull: SpaceLinks['pull']): Element[] => {
   return [linkOf(`#${pull.number}`, pull.url)];
 };
 
+// The links line leads with the project, which the footer's title does not name unless the space
+// is the project's main one.
+const projectLinksOf = (rowModel: RowModel, links: Element[]): Element[] => {
+  if (links.length === 0 || rowModel.project === rowModel.title) {
+    return links;
+  }
+
+  return [roleText('detail', rowModel.project), ...links];
+};
+
+const needOf = (rowModel: RowModel): SpaceFooterNeed | undefined => {
+  if (rowModel.need === null) {
+    return undefined;
+  }
+
+  return { work: rowModel.need, pull: rowModel.needPull };
+};
+
 export const selectedFooter = (
   state: DataState,
   model: ListModel,
@@ -45,10 +64,12 @@ export const selectedFooter = (
 
   const progress = stackProgressOf(rowModel.stack);
   const links = spaceLinksOf(rowModel);
+  const need = needOf(rowModel);
 
   return spaceFooter({
     title: rowModel.title,
     ...(progress === null ? {} : { progress }),
-    links: [...ticketLinksOf(links.ticket), ...pullLinksOf(links.pull)],
+    ...(need === undefined ? {} : { need }),
+    links: projectLinksOf(rowModel, [...ticketLinksOf(links.ticket), ...pullLinksOf(links.pull)]),
   });
 };

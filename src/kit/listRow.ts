@@ -19,6 +19,8 @@ export interface ListRowOptions extends HoverOptions {
   inset: boolean;
   state: RowState;
   label: Element | string;
+  // The label's full text, for a label the row may cut.
+  labelTooltip?: string;
   // Identifiers such as branches and paths cut in the middle, so both ends stay visible.
   cut?: 'middle' | 'end';
   // A label with a floor keeps its width, so a shrinkable end item such as a project name gives up
@@ -65,7 +67,7 @@ const dropLineAt = (edge: 'top' | 'bottom', palette: Palette): Element => {
   return (edge === 'top' ? line.top(spacing.none) : line.bottom(spacing.none)).bg(palette.accent);
 };
 
-const labelElement = (options: ListRowOptions): Element => {
+const labelBox = (options: ListRowOptions): Element => {
   if (typeof options.label !== 'string') {
     return options.label;
   }
@@ -77,6 +79,12 @@ const labelElement = (options: ListRowOptions): Element => {
   }
 
   return label.child(options.label);
+};
+
+const labelElement = (options: ListRowOptions): Element => {
+  const label = labelBox(options);
+
+  return options.labelTooltip === undefined ? label : label.tooltip(options.labelTooltip);
 };
 
 const detailElement = (detail: string, palette: Palette): Element =>

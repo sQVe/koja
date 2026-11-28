@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
-import { elementWithIcon, elementsWithId } from '../../../tests/drawn.ts';
+import { drawnTooltips, elementWithIcon, elementsWithId } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
   anotherOwner,
@@ -96,6 +96,15 @@ describe('koja-spaces row work need', () => {
 
     expect(elementWithIcon(rowEnd, 'circle-x.svg')).not.toBeNull();
     expect(elementWithIcon(rowEnd, 'git-merge.svg')).toBeNull();
+  });
+
+  test('a row work mark names the PR that raises its need', async () => {
+    anotherOwner();
+    useStackFacts();
+
+    const view = await loadView();
+
+    expect(drawnTooltips(rowEndOf(view, 'space-w'))).toEqual(['#701 · CI failing']);
   });
 
   test('a failed PR read keeps the last need on the row', async () => {

@@ -2,6 +2,7 @@ import type { DataState } from '../../data/consumer.ts';
 import { folderNameOf } from '../../data/fields.ts';
 import { ticketIdOf } from '../../data/linearTickets.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
+import { pullStackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
 import type { Facts, TicketFacts } from '../../data/snapshot.ts';
 import type { SpaceStack, WorktreeStackFacts } from '../../data/spaceStack.ts';
@@ -25,6 +26,8 @@ export interface RowModel {
   ticket: TicketFacts | null;
   ticketTitle: string | null;
   need: StackNeed | null;
+  // The stack PR that raises the shown need, when one is known.
+  needPull: number | null;
   stack: SpaceStack | null;
 }
 
@@ -76,6 +79,26 @@ const ticketTitleOf = (ticket: TicketFacts | null, stackTitle: string | null): s
   return ticket?.title ?? null;
 };
 
+// The first pull in stack order that raises the shown need, or the branch's own pull outside a
+// stack.
+const needPullOf = (
+  stack: SpaceStack | null,
+  pull: Pull | null,
+  need: StackNeed | null,
+): number | null => {
+  if (need === null) {
+    return null;
+  }
+
+  const fromStack = stack?.pulls.find((entry) => entry.need === need)?.number ?? null;
+
+  if (fromStack !== null) {
+    return fromStack;
+  }
+
+  return pull !== null && pullStackNeed(pull, 'none') === need ? pull.number : null;
+};
+
 const rowModelOf = (
   state: DataState,
   row: ListedSpace,
@@ -90,6 +113,8 @@ const rowModelOf = (
   const ticketTitle = ticketTitleOf(ticket, stackFacts?.title ?? null);
 
   const title = headerTitle ?? rowTitleOf(row.space.named, row.space.name, pull, ticketTitle);
+  const need = needAt(state, row.git, stackFacts?.need ?? null, lastNeeds);
+  const stack = stackFacts?.stack ?? null;
 
   return {
     row,
@@ -98,8 +123,9 @@ const rowModelOf = (
     pull,
     ticket,
     ticketTitle,
-    need: needAt(state, row.git, stackFacts?.need ?? null, lastNeeds),
-    stack: stackFacts?.stack ?? null,
+    need,
+    needPull: needPullOf(stack, pull, need),
+    stack,
   };
 };
 

@@ -36,7 +36,7 @@ const modulePath = './workIcon.ts';
 
 const { emptyWorkSlot, workIcon } = (await import(modulePath)) as {
   emptyWorkSlot: () => DrawnElement;
-  workIcon: (need: WorkNeed, options?: { bare?: boolean }) => DrawnElement;
+  workIcon: (need: WorkNeed, options?: { bare?: boolean; pull?: number | null }) => DrawnElement;
 };
 
 afterAll(() => {
@@ -73,6 +73,10 @@ describe('workIcon', () => {
 
     expect(tooltip?.path).toBeNull();
     expect(tooltip?.tooltipText).toBe('CI failing');
+  });
+
+  test('a need with a PR names that PR beside the need in its tooltip', () => {
+    expect(drawnTooltips(workIcon('failing', { pull: 503 }))).toEqual(['#503 · CI failing']);
   });
 
   test('a bare need keeps no slot of its own, while the default keeps one', () => {

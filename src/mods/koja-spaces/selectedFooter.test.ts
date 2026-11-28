@@ -231,4 +231,42 @@ describe('selectedFooter', () => {
     expect(texts).toContain('koja');
     expect(texts).not.toContain('name-w');
   });
+
+  test('the footer links line leads with the project name', () => {
+    const ticket: TicketFacts = {
+      id: 'ME-1180',
+      title: 'The ticket title',
+      state: 'In Progress',
+      url: 'https://linear.app/sqve/issue/ME-1180',
+      parent: null,
+    };
+
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      url: 'https://example.invalid/koja/pull/505',
+    });
+
+    const footer = selectedFooter(liveState, modelOf([rowModel({ id: 'w', ticket, pull })]), 'w');
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual(['name-w', 'koja', '·', 'ME-1180', '·', '#505']);
+  });
+
+  test('the footer need line names the PR the shown need comes from', () => {
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', need: 'failing', needPull: 503 })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toContain('#503 · CI failing');
+  });
 });

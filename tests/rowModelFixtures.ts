@@ -1,5 +1,6 @@
 import type { DataState } from '../src/data/consumer.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../src/data/gitIdentity.ts';
+import type { StackNeed } from '../src/data/pullNeeds.ts';
 import type { Pull } from '../src/data/pulls.ts';
 import { emptyFacts, snapshotVersion } from '../src/data/snapshot.ts';
 import type { TicketFacts } from '../src/data/snapshot.ts';
@@ -56,6 +57,8 @@ export const rowModelOf = (options: {
   pull?: Pull | null;
   ticket?: TicketFacts | null;
   stack?: SpaceStack | null;
+  need?: StackNeed | null;
+  needPull?: number | null;
   linked?: boolean;
   branch?: string | null;
   folder?: string;
@@ -72,7 +75,8 @@ export const rowModelOf = (options: {
   pull: options.pull ?? null,
   ticket: options.ticket ?? null,
   ticketTitle: options.ticket?.title ?? null,
-  need: null,
+  need: options.need ?? null,
+  needPull: options.needPull ?? null,
   stack: options.stack ?? null,
 });
 
