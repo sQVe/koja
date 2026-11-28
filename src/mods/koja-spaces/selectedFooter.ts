@@ -1,10 +1,10 @@
 import type { Context, Element } from 'gpui-kit';
 
 import type { DataState } from '../../data/consumer.ts';
-import { linkText, roleText, spaceFooter } from '../../kit/index.ts';
+import { linkText, spaceFooter } from '../../kit/index.ts';
 import type { SpaceFooterNeed } from '../../kit/index.ts';
 import type { ThemeToken } from '../../kit/palette.ts';
-import type { SpaceFooterOptions } from '../../kit/spaceFooter.ts';
+import type { SpaceFooterOptions, SpaceFooterPlace } from '../../kit/spaceFooter.ts';
 import type { ListModel, RowModel } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -42,19 +42,11 @@ const ownLineOf = (rowModel: RowModel): SpaceFooterOptions['pull'] => {
   return { link, status: rowModel.ownStatus, ...muted };
 };
 
-// The links line leads with the project, which the footer's title does not name unless the space
-// is the project's main one. A moved PR link still keeps the project on its own line.
-const projectLinksOf = (rowModel: RowModel, links: Element[], hasPull: boolean): Element[] => {
-  if (links.length === 0 && !hasPull) {
-    return links;
-  }
-
-  if (rowModel.project === rowModel.title) {
-    return links;
-  }
-
-  return [roleText('detail', rowModel.project), ...links];
-};
+// The project keeps its own line even when the space has no ticket and no PR.
+const placeOf = (rowModel: RowModel): SpaceFooterPlace => ({
+  project: rowModel.project,
+  space: rowModel.row.space.name,
+});
 
 const stackOf = (rowModel: RowModel, ownPull: number | null): SpaceFooterNeed | undefined => {
   if (rowModel.need === null || rowModel.needPull === null) {
@@ -95,6 +87,7 @@ export const selectedFooter = (
     ...(progress === null ? {} : { progress }),
     ...(ownLine === undefined ? {} : { pull: ownLine }),
     ...(stack === undefined ? {} : { stack }),
-    links: projectLinksOf(rowModel, ticketLinksOf(links.ticket), rowModel.ownPull !== null),
+    place: placeOf(rowModel),
+    links: ticketLinksOf(links.ticket),
   });
 };

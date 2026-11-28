@@ -1,6 +1,12 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 
-import { clickablesWithText, drawnTexts, openedUrls, textColorOf } from '../../../tests/drawn.ts';
+import {
+  clickablesWithText,
+  drawnTexts,
+  elementWithText,
+  openedUrls,
+  textColorOf,
+} from '../../../tests/drawn.ts';
 import {
   loadSelectedFooter,
   restoreKojaSpaces,
@@ -204,7 +210,7 @@ describe('selectedFooter', () => {
       throw new Error('The selected space draws no footer.');
     }
 
-    expect(drawnTexts(footer)).toEqual(['name-w']);
+    expect(drawnTexts(footer)).toEqual(['name-w', 'koja']);
   });
 
   test('an active space with no row model draws no footer', () => {
@@ -221,7 +227,7 @@ describe('selectedFooter', () => {
   test('a selected project main space shows the project name', () => {
     const footer = selectedFooter(
       liveState,
-      modelOf([rowModel({ id: 'w', linked: false, title: 'koja' })]),
+      modelOf([rowModel({ id: 'w', linked: false, title: 'koja', folder: '/code/koja' })]),
       'w',
     );
 
@@ -231,9 +237,90 @@ describe('selectedFooter', () => {
 
     const texts = drawnTexts(footer);
 
-    expect(texts).toContain('koja');
-    expect(texts).not.toContain('name-w');
+    expect(texts).toContain('koja / name-w');
     expect(texts.filter((text) => text === 'koja')).toHaveLength(1);
+  });
+
+  test('the footer place line names the project and the space beside the ticket', () => {
+    const ticket: TicketFacts = {
+      id: 'ME-1180',
+      title: 'The ticket title',
+      state: 'In Progress',
+      url: 'https://linear.app/sqve/issue/ME-1180',
+      parent: null,
+    };
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', title: 'Fixture 505', ticket })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual(['Fixture 505', 'koja / name-w', '·', 'ME-1180']);
+  });
+
+  test('the footer place line leaves out the space name the title gives', () => {
+    const ticket: TicketFacts = {
+      id: 'ME-1180',
+      title: 'The ticket title',
+      state: 'In Progress',
+      url: 'https://linear.app/sqve/issue/ME-1180',
+      parent: null,
+    };
+
+    const footer = selectedFooter(liveState, modelOf([rowModel({ id: 'w', ticket })]), 'w');
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual(['name-w', 'koja', '·', 'ME-1180']);
+  });
+
+  test('the footer place line cuts and gives its full text as a tooltip', () => {
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', title: 'Fixture 505' })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    const place = elementWithText(footer, 'koja / name-w');
+
+    expect(place?.styles['truncate']).toBeDefined();
+    expect(place?.tooltipText).toBe('koja / name-w');
+  });
+
+  test('the footer keeps the ticket link at the end of the place line', () => {
+    const ticket: TicketFacts = {
+      id: 'ME-1180',
+      title: 'The ticket title',
+      state: 'In Progress',
+      url: 'https://linear.app/sqve/issue/ME-1180',
+      parent: null,
+    };
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', title: 'Fixture 505', ticket })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    const [link] = clickablesWithText(footer, 'ME-1180');
+
+    expect(link?.styles['flex_none']).toEqual([]);
+    expect(link?.styles['truncate']).toBeUndefined();
   });
 
   test('the footer links line leads with the project name', () => {
