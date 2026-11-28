@@ -1,6 +1,6 @@
 import type { AsyncContext, Element } from 'gpui-kit';
 import { div, View } from 'gpui-kit';
-import type { OverlaySpec } from 'herdr';
+import type { OverlaySpec, PaneInfo, SpaceInfo } from 'herdr';
 import {
   agents,
   appHome,
@@ -71,6 +71,7 @@ interface CardProps {
   more: CardMore | null;
   rows: readonly AskRow[] | null;
   hint: NeedsYouHint | null;
+  width: number;
 }
 
 interface CardContent {
@@ -91,6 +92,9 @@ interface Snapshot {
   ages: AskAges;
   listOpen: boolean;
   open: OpenCard | null;
+  spaces: SpaceInfo[];
+  panes: PaneInfo[];
+  focusedPane: string | null;
 }
 
 interface CardContentFacts {
@@ -203,15 +207,19 @@ const readHint = (value: unknown): NeedsYouHint | null => {
 const readCardProps = (value: unknown): CardProps | null => {
   const record = recordOf(value);
   const ask = readAsk(record['ask']);
+  const width = numberOf(record['width']);
 
-  return ask === null
-    ? null
-    : {
-        ask,
-        more: readMore(record['more']),
-        rows: readRows(record['rows']),
-        hint: readHint(record['hint']),
-      };
+  if (ask === null || width === null) {
+    return null;
+  }
+
+  return {
+    ask,
+    more: readMore(record['more']),
+    rows: readRows(record['rows']),
+    hint: readHint(record['hint']),
+    width,
+  };
 };
 
 const openStateOf = (value: unknown): OpenCard | null => {
@@ -325,13 +333,13 @@ export default class KojaAsks extends View {
       return div().id('koja-asks-host').size(0);
     }
 
-    const { ask, more, rows, hint } = this.card;
+    const { ask, more, rows, hint, width } = this.card;
 
     if (rows !== null) {
       return listElement(rows, this.actions());
     }
 
-    return cardElement(ask, more, hint, this.actions());
+    return cardElement(ask, more, hint, this.actions(), width);
   }
 
   private actions(): CardActions {
@@ -425,7 +433,8 @@ export default class KojaAsks extends View {
   }
 
   private snapshot(): Snapshot {
-    const view = askViewOf(focused(), currentWindow());
+    const focus = focused();
+    const view = askViewOf(focus, currentWindow());
 
     const spaceList = spaces();
     const paneList = panes();
@@ -446,6 +455,9 @@ export default class KojaAsks extends View {
       ages: this.trackAges(live),
       listOpen: shared(listKey) === true,
       open: openStateOf(shared(openKey)),
+      spaces: spaceList,
+      panes: paneList,
+      focusedPane: focus?.pane ?? null,
     };
   }
 
@@ -498,18 +510,18 @@ export default class KojaAsks extends View {
     }
   }
 
-  private jumpHintOf(ask: Ask): NeedsYouHint | null {
-    const spaceList = spaces();
-
+  private jumpHintOf(ask: Ask, snapshot: Snapshot): NeedsYouHint | null {
     const target = needsYouTargetInSidebarOrder(1, {
       get: shared,
-      spaces: spaceList,
-      panes: panes(),
-      focusedPane: focused()?.pane ?? null,
+      spaces: snapshot.spaces,
+      panes: snapshot.panes,
+      focusedPane: snapshot.focusedPane,
     });
 
     const space =
-      target === null ? undefined : spaceList.find((candidate) => candidate.id === target.space);
+      target === null
+        ? undefined
+        : snapshot.spaces.find((candidate) => candidate.id === target.space);
 
     return cardHintOf({ target, askPane: ask.paneId, spaceName: space?.name ?? null });
   }
@@ -553,7 +565,7 @@ export default class KojaAsks extends View {
       const normalMode = inNormalMode(shared);
 
       const hint =
-        normalMode && shown !== undefined && rows === null ? this.jumpHintOf(shown) : null;
+        normalMode && shown !== undefined && rows === null ? this.jumpHintOf(shown, current) : null;
 
       if (shown !== undefined) {
         contents.set(
@@ -594,7 +606,13 @@ export default class KojaAsks extends View {
       frame: 'none',
       width: content.geometry.width,
       height: content.geometry.height,
-      props: { ask, more: content.more, rows: content.rows, hint: content.hint },
+      props: {
+        ask,
+        more: content.more,
+        rows: content.rows,
+        hint: content.hint,
+        width: content.geometry.width,
+      },
     };
 
     if (content.geometry.at !== null) {

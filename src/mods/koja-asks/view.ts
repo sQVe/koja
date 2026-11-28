@@ -19,6 +19,7 @@ import {
   withTextRole,
 } from '../../kit/index.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
+import { iconSize } from '../../kit/size.ts';
 import type { AskRow, CardMore } from './card.ts';
 import { listTitle, moreText, rowDetail, rowMeta } from './card.ts';
 
@@ -46,6 +47,13 @@ const stopPress = (_event: unknown, cx: { stop_propagation: () => void }): void 
   cx.stop_propagation();
 };
 
+const titleRowGaps = 4;
+
+// The title row's fixed parts: the card's inset, the mark, the go-to cue, the dismiss control, and
+// the gaps between them. A narrower card drops the cue so the dismiss control keeps its slot.
+const cardCompactWidth =
+  askCardSize.cardInset + 2 * iconSize.small + controlSize.button + titleRowGaps * spacing.small;
+
 const closeButton = (id: string, label: string, onPress: () => void): Element =>
   iconButton({ name: 'x' })
     .id(id)
@@ -61,24 +69,28 @@ const askMark = (): Element =>
 
 const goToCue = (): Element => icon('chevron-right', 'small').text_color(colors().muted);
 
-const titleRow = (ask: Ask, actions: CardActions): Element => {
+const titleRow = (ask: Ask, actions: CardActions, compact: boolean): Element => {
   const mark = askMark();
   const spaceLabel = roleText('title', ask.spaceName).flex_shrink(1);
   const agentLabel = roleText('detail', ask.agent, 'dim').flex_1();
 
-  return h_flex()
+  const row = h_flex()
     .h(controlSize.button)
     .gap(spacing.small)
     .items_center()
     .child(mark)
     .child(spaceLabel)
-    .child(agentLabel)
-    .child(goToCue())
-    .child(
-      closeButton('koja-ask-dismiss', 'Dismiss the ask', () => {
-        actions.dismiss();
-      }),
-    );
+    .child(agentLabel);
+
+  if (!compact) {
+    row.child(goToCue());
+  }
+
+  return row.child(
+    closeButton('koja-ask-dismiss', 'Dismiss the ask', () => {
+      actions.dismiss();
+    }),
+  );
 };
 
 const wrappedLine = (text: string): Element => {
@@ -140,6 +152,7 @@ const hintLine = (hint: NeedsYouHint): Element => {
     .min_w(0)
     .gap(spacing.small)
     .items_center()
+    .cursor_default()
     .on_mouse_down('left', stopPress)
     .on_click((_event, cx) => {
       cx.stop_propagation();
@@ -153,8 +166,9 @@ const cardChildren = (
   more: CardMore | null,
   hint: NeedsYouHint | null,
   actions: CardActions,
+  compact: boolean,
 ): Element[] => {
-  const title = titleRow(ask, actions);
+  const title = titleRow(ask, actions, compact);
   const question = wrappedLine(ask.question);
   const children = [title, question];
 
@@ -188,7 +202,10 @@ export const cardElement = (
   more: CardMore | null,
   hint: NeedsYouHint | null,
   actions: CardActions,
+  width: number,
 ): Element => {
+  const compact = width < cardCompactWidth;
+
   const card = overlayCard('koja-ask-card')
     .gap(spacing.small)
     .cursor_pointer()
@@ -196,7 +213,7 @@ export const cardElement = (
     .on_click(() => {
       actions.goToAsk();
     })
-    .children(cardChildren(ask, more, hint, actions));
+    .children(cardChildren(ask, more, hint, actions, compact));
 
   return cardWindow(card);
 };

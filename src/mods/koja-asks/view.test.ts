@@ -75,6 +75,7 @@ const { cardElement, listElement } = (await import(modulePath)) as {
     more: { count: number; space: string } | null,
     hint: NeedsYouHint | null,
     actions: CardActions,
+    width: number,
   ) => DrawnElement;
   listElement: (rows: readonly AskRow[], actions: CardActions) => DrawnElement;
 };
@@ -347,7 +348,7 @@ describe('listElement', () => {
 
 describe('wrapped lines', () => {
   test('draws the card question and command inside the width the height model uses', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
     const boxes = lineBoxes(card, ['Allow this command?', 'bun run sandbox up']);
 
     for (const box of boxes) {
@@ -369,15 +370,32 @@ describe('wrapped lines', () => {
 
 describe('cardElement', () => {
   test('shows the go-to cue in the title row at rest, before the dismiss control', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
     const labels = rowWith(card, ask.agent, 'x.svg').kids.map(kidLabel);
 
     expect(labels.indexOf('chevron-right.svg')).toBeGreaterThan(labels.indexOf(ask.agent));
     expect(labels.indexOf('chevron-right.svg')).toBeLessThan(labels.indexOf('x.svg'));
   });
 
+  test('hides the go-to cue below the title row width so the dismiss control keeps its slot', () => {
+    const narrow = rowWith(cardElement(ask, null, null, actions, 75), ask.agent, 'x.svg');
+
+    const wide = rowWith(
+      cardElement(ask, null, null, actions, askCardSize.maximumWidth),
+      ask.agent,
+      'x.svg',
+    );
+
+    const narrowLabels = narrow.kids.map(kidLabel);
+    const wideLabels = wide.kids.map(kidLabel);
+
+    expect(narrowLabels).not.toContain('chevron-right.svg');
+    expect(narrowLabels).toContain('x.svg');
+    expect(wideLabels).toContain('chevron-right.svg');
+  });
+
   test('lets a long space name shrink so the dismiss control keeps its slot', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
     const label = elementWithText(card, ask.spaceName);
     const dismiss = elementsWithId(card, 'koja-ask-dismiss')[0];
     const cue = descendants(card).find((part) => part.path?.endsWith('chevron-right.svg') === true);
@@ -391,7 +409,7 @@ describe('cardElement', () => {
   });
 
   test('draws the space, the agent, the question, and the command', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
 
     expect(drawnTexts(card)).toEqual([
       'Build window shell',
@@ -404,13 +422,13 @@ describe('cardElement', () => {
   });
 
   test('draws a question ask without a command line', () => {
-    const card = cardElement(questionAsk, null, null, actions);
+    const card = cardElement(questionAsk, null, null, actions, askCardSize.maximumWidth);
 
     expect(drawnTexts(card)).toEqual(['Build window shell', 'Claude Code', 'Which judge model?']);
   });
 
   test('draws the jump key and its hint under the question', () => {
-    const card = cardElement(ask, null, needsYouHint, actions);
+    const card = cardElement(ask, null, needsYouHint, actions, askCardSize.maximumWidth);
     const texts = drawnTexts(card);
 
     expect(texts).toEqual([
@@ -430,14 +448,14 @@ describe('cardElement', () => {
       spaceName: ask.spaceName,
     });
 
-    const card = cardElement(ask, null, hint, actions);
+    const card = cardElement(ask, null, hint, actions, askCardSize.maximumWidth);
 
     expect(drawnTexts(card)).toContain('Go to this ask');
     expect(drawnTexts(card)).toContain(')');
   });
 
   test('marks the hint row and its text as shrinkable', () => {
-    const card = cardElement(ask, null, needsYouHint, actions);
+    const card = cardElement(ask, null, needsYouHint, actions, askCardSize.maximumWidth);
     const text = elementWithText(card, needsYouHint.text);
 
     const row = elementsWithId(card, 'koja-ask-hint')[0];
@@ -446,9 +464,17 @@ describe('cardElement', () => {
     expect(row?.styles['min_w']).toEqual([0]);
   });
 
+  test('shows a default cursor on the hint row so it does not offer the card click', () => {
+    const card = cardElement(ask, null, needsYouHint, actions, askCardSize.maximumWidth);
+    const row = elementsWithId(card, 'koja-ask-hint')[0];
+
+    expect(row?.styles['cursor_default']).toBeDefined();
+    expect(row?.styles['cursor_pointer']).toBeUndefined();
+  });
+
   test('a click on the hint line stops at the hint instead of going to the ask', () => {
     const hint = { keys: [')'], text: 'Go to Hill-climb' };
-    const card = cardElement(ask, null, hint, actions);
+    const card = cardElement(ask, null, hint, actions, askCardSize.maximumWidth);
     const row = elementsWithId(card, 'koja-ask-hint')[0];
 
     expect(row).toBeDefined();
@@ -468,14 +494,17 @@ describe('cardElement', () => {
   });
 
   test('draws one more line naming the next ask space', () => {
-    const without = drawnTexts(cardElement(ask, null, null, actions));
-    const withMore = drawnTexts(cardElement(ask, { count: 2, space: 'Hill-climb' }, null, actions));
+    const without = drawnTexts(cardElement(ask, null, null, actions, askCardSize.maximumWidth));
+
+    const withMore = drawnTexts(
+      cardElement(ask, { count: 2, space: 'Hill-climb' }, null, actions, askCardSize.maximumWidth),
+    );
 
     expect(withMore).toEqual([...without, '2 more asks in Hill-climb']);
   });
 
   test('a click on the card goes to the ask', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
 
     const clickable = elementsWithStyle(card, 'cursor_pointer')[0];
 
@@ -489,7 +518,13 @@ describe('cardElement', () => {
   });
 
   test('a click on the more line opens the list without going to the ask', () => {
-    const card = cardElement(ask, { count: 2, space: 'Hill-climb' }, null, actions);
+    const card = cardElement(
+      ask,
+      { count: 2, space: 'Hill-climb' },
+      null,
+      actions,
+      askCardSize.maximumWidth,
+    );
 
     const more = elementsWithStyle(card, 'id').find(
       (part) => part.styles['id']?.[0] === 'koja-ask-more',
@@ -512,7 +547,7 @@ describe('cardElement', () => {
   });
 
   test('the dismiss control marks the ask dismissed without going to it', () => {
-    const card = cardElement(ask, null, null, actions);
+    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
 
     const dismiss = elementsWithId(card, 'koja-ask-dismiss')[0];
 
