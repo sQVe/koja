@@ -11,6 +11,8 @@ export interface StackProgressOptions {
   merged: number;
   total: number;
   label: 'count' | 'merged';
+  // Draws the count in muted ink, for a stack whose PR facts come from a failed read.
+  muted?: boolean;
 }
 
 const barRadius = progressSize.height / 2;
@@ -44,7 +46,8 @@ const progressText = (options: StackProgressOptions): string => {
 
 export const stackProgress = (options: StackProgressOptions): Element => {
   const textBox = div().flex_none();
-  const text = withTextRole(textBox, 'detail').child(progressText(options));
+  const color = options.muted === true ? 'muted' : undefined;
+  const text = withTextRole(textBox, 'detail', color).child(progressText(options));
 
   return h_flex()
     .flex_none()

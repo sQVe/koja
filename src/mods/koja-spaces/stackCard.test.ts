@@ -46,6 +46,7 @@ const rowModel = (stack: SpaceStack | null): RowModel => ({
   need: null,
   needPull: null,
   stack,
+  failed: false,
 });
 
 const stackPull = (overrides: Partial<StackPull>): StackPull => ({

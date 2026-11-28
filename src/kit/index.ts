@@ -123,7 +123,7 @@ export { sectionHeader } from './sectionHeader.ts';
 
 export { spaceFooter } from './spaceFooter.ts';
 
-export type { SpaceFooterNeed, SpaceFooterOptions } from './spaceFooter.ts';
+export type { SpaceFooterNeed } from './spaceFooter.ts';
 
 export { stackCard, stackCardHeight } from './stackCard.ts';
 

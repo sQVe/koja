@@ -3,13 +3,14 @@ import type { Context, Element } from 'gpui-kit';
 import type { DataState } from '../../data/consumer.ts';
 import { linkText, roleText, spaceFooter } from '../../kit/index.ts';
 import type { SpaceFooterNeed } from '../../kit/index.ts';
+import type { ThemeToken } from '../../kit/palette.ts';
 import type { ListModel, RowModel } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
 import { spaceLinksOf } from './spaceLinks.ts';
 
-const linkOf = (text: string, url: string): Element =>
-  linkText(text).on_click((_event, cx: Context) => {
+const linkOf = (text: string, url: string, color?: ThemeToken): Element =>
+  linkText(text, undefined, color).on_click((_event, cx: Context) => {
     cx.open_url(url);
   });
 
@@ -21,12 +22,14 @@ const ticketLinksOf = (ticket: SpaceLinks['ticket']): Element[] => {
   return [linkOf(ticket.id, ticket.url)];
 };
 
-const pullLinksOf = (pull: SpaceLinks['pull']): Element[] => {
+const pullLinksOf = (pull: SpaceLinks['pull'], failed: boolean): Element[] => {
   if (pull === null) {
     return [];
   }
 
-  return [linkOf(`#${pull.number}`, pull.url)];
+  const number = `#${pull.number}`;
+
+  return [failed ? linkOf(number, pull.url, 'muted') : linkOf(number, pull.url)];
 };
 
 // The links line leads with the project, which the footer's title does not name unless the space
@@ -44,7 +47,9 @@ const needOf = (rowModel: RowModel): SpaceFooterNeed | undefined => {
     return undefined;
   }
 
-  return { work: rowModel.need, pull: rowModel.needPull };
+  const muted = rowModel.failed ? { muted: true } : {};
+
+  return { work: rowModel.need, pull: rowModel.needPull, ...muted };
 };
 
 export const selectedFooter = (
@@ -70,6 +75,9 @@ export const selectedFooter = (
     title: rowModel.title,
     ...(progress === null ? {} : { progress }),
     ...(need === undefined ? {} : { need }),
-    links: projectLinksOf(rowModel, [...ticketLinksOf(links.ticket), ...pullLinksOf(links.pull)]),
+    links: projectLinksOf(rowModel, [
+      ...ticketLinksOf(links.ticket),
+      ...pullLinksOf(links.pull, rowModel.failed),
+    ]),
   });
 };

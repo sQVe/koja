@@ -289,7 +289,6 @@ export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   viewSwitch: noop,
   withTextRole: noop,
   workIcon: noop,
-  workNeedLabel: () => '',
   workNeedText: () => '',
   ...overrides,
 });

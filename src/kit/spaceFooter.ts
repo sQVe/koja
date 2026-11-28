@@ -12,6 +12,8 @@ import { workNeedText } from './workIcon.ts';
 export interface SpaceFooterNeed {
   work: WorkNeed;
   pull: number | null;
+  // Draws the line in muted ink, for facts a failed read left behind.
+  muted?: boolean;
 }
 
 export interface SpaceFooterOptions {
@@ -63,8 +65,9 @@ const needOf = (options: SpaceFooterOptions): Element[] => {
   }
 
   const text = workNeedText(options.need.work, options.need.pull);
+  const color = options.need.muted === true ? 'muted' : undefined;
 
-  return [footerLine(roleText('detail', text))];
+  return [footerLine(roleText('detail', text, color))];
 };
 
 export const spaceFooter = (options: SpaceFooterOptions): Element => {

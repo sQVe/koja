@@ -29,6 +29,8 @@ export interface RowModel {
   // The stack PR that raises the shown need, when one is known.
   needPull: number | null;
   stack: SpaceStack | null;
+  // The row's PR facts come from a failed read.
+  failed: boolean;
 }
 
 export type ListModel =
@@ -126,6 +128,7 @@ const rowModelOf = (
     need,
     needPull: needPullOf(stack, pull, need),
     stack,
+    failed: readable !== null && pullFailedAt(state, readable.git),
   };
 };
 

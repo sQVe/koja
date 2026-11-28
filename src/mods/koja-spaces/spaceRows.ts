@@ -49,6 +49,8 @@ export interface RowState extends RowBaseState {
   title: string;
   need: StackNeed | null;
   needPull: number | null;
+  // The row's PR facts come from a failed read, so its facts draw muted.
+  failed: boolean;
   progress: { merged: number; total: number } | null;
   card: StackCardModel | null;
   cardClosedFor: string | null;
@@ -156,11 +158,13 @@ export const row = (
   }
 
   if (state.progress !== null) {
-    end.push(stackProgress({ ...state.progress, label: 'count' }));
+    end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));
   }
 
   const workSlot =
-    state.need === null ? emptyWorkSlot() : workIcon(state.need, { pull: state.needPull });
+    state.need === null
+      ? emptyWorkSlot()
+      : workIcon(state.need, { pull: state.needPull, muted: state.failed });
 
   end.push(workSlot);
 

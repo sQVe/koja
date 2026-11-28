@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 
-import { clickablesWithText, drawnTexts, openedUrls } from '../../../tests/drawn.ts';
+import { clickablesWithText, drawnTexts, openedUrls, textColorOf } from '../../../tests/drawn.ts';
 import {
   loadSelectedFooter,
   restoreKojaSpaces,
   setupKojaSpaces,
+  themeColors,
 } from '../../../tests/kojaSpacesView.ts';
 import { stackPullOf as stackPull } from '../../../tests/pickerFixtures.ts';
 import { pullFacts } from '../../../tests/pullFacts.ts';
@@ -268,5 +269,26 @@ describe('selectedFooter', () => {
     }
 
     expect(drawnTexts(footer)).toContain('#503 · CI failing');
+  });
+
+  test('a failed PR read draws the need line and the PR number in muted ink', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      url: 'https://example.invalid/koja/pull/505',
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, need: 'failing', needPull: 503, failed: true })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(textColorOf(footer, '#503 · CI failing')).toBe(themeColors.muted);
+    expect(textColorOf(footer, '#505')).toBe(themeColors.muted);
   });
 });

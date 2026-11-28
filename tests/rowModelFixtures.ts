@@ -59,6 +59,7 @@ export const rowModelOf = (options: {
   stack?: SpaceStack | null;
   need?: StackNeed | null;
   needPull?: number | null;
+  failed?: boolean;
   linked?: boolean;
   branch?: string | null;
   folder?: string;
@@ -78,6 +79,7 @@ export const rowModelOf = (options: {
   need: options.need ?? null,
   needPull: options.needPull ?? null,
   stack: options.stack ?? null,
+  failed: options.failed ?? false,
 });
 
 export const modelOf = (rows: RowModel[]): ListModel => {
