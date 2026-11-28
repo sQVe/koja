@@ -14,6 +14,7 @@ interface Harness {
   clock: { now: number };
   reads: number;
   peak: number;
+  owners: unknown[];
   settle: () => Promise<void>;
   block: boolean;
   pending: (() => void) | null;
@@ -22,7 +23,6 @@ interface Harness {
 
 const request = (changes: Partial<ReadRequest> = {}): ReadRequest => ({
   after: 0,
-  visiting: false,
   urgent: false,
   allowHidden: false,
   ...changes,
@@ -42,6 +42,7 @@ const harness = (): Harness => {
     current,
     reads: 0,
     peak: 0,
+    owners: [],
     block: false,
     pending: null,
     settle: async () => undefined,
@@ -65,8 +66,11 @@ const harness = (): Harness => {
 
   state.context = {
     notify: () => undefined,
-    spawn: (body: (cx: AsyncContext) => unknown) =>
-      task(body as (cx: AsyncContext) => Promise<void>),
+    spawn: (body: (cx: AsyncContext) => unknown, options?: unknown) => {
+      state.owners.push(options);
+
+      return task(body as (cx: AsyncContext) => Promise<void>);
+    },
     sleep: async () => {
       await Promise.resolve();
     },
@@ -234,7 +238,7 @@ describe('repoStatus', () => {
 
     h.block = true;
 
-    const first = read(h, { request: request({ visiting: true, urgent: true }) });
+    const first = read(h, { request: request({ urgent: true }) });
 
     await h.settle();
 
@@ -269,7 +273,7 @@ describe('repoStatus', () => {
     expect(h.reads).toBe(1);
 
     const visit = read(h, {
-      request: request({ after: 1001, visiting: true, urgent: true, allowHidden: true }),
+      request: request({ after: 1001, urgent: true, allowHidden: true }),
     });
 
     await h.settle();
@@ -284,6 +288,7 @@ describe('repoStatus', () => {
 
     expect(h.reads).toBe(1);
     expect(visited?.started).toBe(joined?.started);
+    expect(h.owners).toEqual([{ owner: null }]);
   });
 
   test('starts no scan while the window is hidden, unless a visit asks for one', async () => {
@@ -297,7 +302,7 @@ describe('repoStatus', () => {
 
     const visited = await read(h, {
       host: hidden,
-      request: request({ after: 1, visiting: true, allowHidden: true }),
+      request: request({ after: 1, urgent: true, allowHidden: true }),
     });
 
     expect(h.reads).toBe(1);
@@ -400,7 +405,6 @@ describe('repoStatus', () => {
       const later = Array.from({ length: Math.floor(random() * 4) }, () =>
         request({
           after: Math.floor(random() * 2000),
-          visiting: random() < 0.5,
           urgent: random() < 0.5,
           allowHidden: random() < 0.5,
         }),

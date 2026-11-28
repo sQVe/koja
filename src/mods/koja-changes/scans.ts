@@ -122,31 +122,36 @@ const startScan = (scope: ScanScope, request: ReadRequest): ScanEntry => {
     settle = resolve;
   });
 
-  const task = scope.taskCx.spawn(async (scanCx) => {
-    try {
-      await scanCx.sleep(sleepMilliseconds);
-
-      if (!request.allowHidden && !scope.host.visible()) {
-        return;
-      }
-
-      timing.started = scope.host.now();
-
+  // The scan belongs to the cache, not to the panel that started it: a joining panel must still be
+  // woken when the starter closes, so the task outlives every view.
+  const task = scope.taskCx.spawn(
+    async (scanCx) => {
       try {
-        timing.status = await scope.host.status(scope.root, scope.on);
-      } catch (error) {
-        timing.error = error;
-      } finally {
-        finishTiming(timing, scope.host);
+        await scanCx.sleep(sleepMilliseconds);
 
-        if (timing.status?.code !== 0 && scans.get(scope.key)?.timing === timing) {
-          scans.delete(scope.key);
+        if (!request.allowHidden && !scope.host.visible()) {
+          return;
         }
+
+        timing.started = scope.host.now();
+
+        try {
+          timing.status = await scope.host.status(scope.root, scope.on);
+        } catch (error) {
+          timing.error = error;
+        } finally {
+          finishTiming(timing, scope.host);
+
+          if (timing.status?.code !== 0 && scans.get(scope.key)?.timing === timing) {
+            scans.delete(scope.key);
+          }
+        }
+      } finally {
+        settle();
       }
-    } finally {
-      settle();
-    }
-  });
+    },
+    { owner: null },
+  );
 
   return { task, timing, settled };
 };
