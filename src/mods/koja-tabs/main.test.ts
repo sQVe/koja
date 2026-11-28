@@ -163,7 +163,11 @@ beforeEach(() => {
 const fireTabSizeChange = (index: number): void => {
   const element = tabElements[index];
 
-  if (element === undefined || element.sizeHandlers.length === 0) {
+  if (element === undefined) {
+    throw new Error(`The tab at ${index} was never drawn.`);
+  }
+
+  if (element.sizeHandlers.length === 0) {
     throw new Error(`The tab at ${index} draws no size handler.`);
   }
 
