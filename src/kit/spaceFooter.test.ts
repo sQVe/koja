@@ -128,6 +128,17 @@ describe('spaceFooter', () => {
     ]);
   });
 
+  test('the place line draws the project alone when no space name is given', () => {
+    const footer = spaceFooter({
+      title: 'Fixture PR 505',
+      place: { project: 'stack-repo' },
+      links: [textElement('ME-1175')],
+    });
+
+    expect(drawnTexts(footer)).toEqual(['Fixture PR 505', 'stack-repo', '·', 'ME-1175']);
+    expect(elementWithText(footer, 'stack-repo')?.tooltipText).toBe('stack-repo');
+  });
+
   test('the place line carries its full text as a tooltip', () => {
     const place = elementWithText(placeFooterOf('Fixture PR 505', 'name-w'), 'koja / name-w');
 

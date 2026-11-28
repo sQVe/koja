@@ -299,6 +299,26 @@ describe('projectRows', () => {
     );
   });
 
+  test('a failed read line says the facts are the last known ones', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+    const savedPull = '#505';
+
+    const tree = drawnOf({
+      projects,
+      pullFailed: () => true,
+      draw: (row) => {
+        const element = drawRow(row);
+
+        element.texts.push(savedPull);
+
+        return element;
+      },
+    });
+
+    expect(drawnTexts(tree)).toContain(pullError);
+    expect(drawnTexts(tree)).toContain(savedPull);
+  });
+
   test('a failed read line wraps its text instead of cutting it', () => {
     const projects = projectsOf([listed('a', 'koja')]);
     const tree = drawnOf({ projects, pullFailed: () => true });

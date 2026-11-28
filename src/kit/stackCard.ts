@@ -112,6 +112,9 @@ const bodyRows = (model: StackCardModel): Element[] => {
   return model.pulls.map((pull) => layerRow(pull, withTicket));
 };
 
+const cardTitle = (model: StackCardModel): Element =>
+  roleText('title', model.title).tooltip(model.title);
+
 export const stackCardHeight = (model: StackCardModel): number =>
   hoverCardHeight(bodyRows(model).length);
 
@@ -119,7 +122,7 @@ const mergedCount = (pulls: StackCardPull[]): number => pulls.filter((pull) => p
 
 export const stackCard = (model: StackCardModel): Element =>
   hoverCard({
-    header: cardLine(roleText('title', model.title), model.project),
+    header: cardLine(cardTitle(model), model.project),
     body: bodyRows(model),
     footer: cardLine(
       stackProgress({ merged: mergedCount(model.pulls), total: model.total, label: 'merged' }),

@@ -69,3 +69,30 @@ test('the selected row mark and its footer name the same failing stack PR', () =
   expect(marks).toEqual(['Stack: #39 · CI failing']);
   expect(footerLine).toBe(marks[0]);
 });
+
+test('the hovered row and its card draw the same stack progress', () => {
+  const scene = sidebarPartsScene() as unknown as DrawnElement;
+
+  const row = descendants(scene).findLast((part) => {
+    const texts = drawnTexts(part);
+
+    return (
+      texts.includes('Tau workflow sidebar') &&
+      texts.includes('1/6') &&
+      !texts.includes('Data layer')
+    );
+  });
+
+  const card = descendants(scene).findLast((part) => {
+    const texts = drawnTexts(part);
+
+    return texts.includes('Data layer') && texts.includes('1/6 merged');
+  });
+
+  if (row === undefined || card === undefined) {
+    throw new Error('The scene draws no hovered row and card with the same stack progress.');
+  }
+
+  expect(drawnTexts(row)).toContain('1/6');
+  expect(drawnTexts(card)).toContain('1/6 merged');
+});

@@ -8,6 +8,7 @@ import {
   drawn,
   drawnIcons,
   drawnTexts,
+  drawnTooltips,
   elementWithIcon,
   elementWithText,
   elementsWithBorder,
@@ -18,6 +19,7 @@ import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts
 
 interface HeaderBase {
   name: string;
+  labelTooltip?: string;
   machine?: string;
   folded: boolean;
   hidden: number;
@@ -137,6 +139,18 @@ describe('projectHeader', () => {
 
     expect(drawnTexts(folded)).toContain('2 more');
     expect(drawnTexts(open)).not.toContain('2 more');
+  });
+
+  test('the name carries a tooltip only when the full name is supplied', () => {
+    const givenFold = projectHeader({ ...options, labelTooltip: 'koja' });
+    const givenSpace = projectHeader(spaceOptions({ labelTooltip: 'koja' }));
+    const omittedFold = projectHeader(options);
+    const omittedSpace = projectHeader(spaceOptions({}));
+
+    expect(drawnTooltips(givenFold)).toEqual(['koja']);
+    expect(drawnTooltips(givenSpace)).toEqual(['koja']);
+    expect(drawnTooltips(omittedFold)).toEqual([]);
+    expect(drawnTooltips(omittedSpace)).toEqual([]);
   });
 
   test('fold headers show directional drop lines and dim only while dragged', () => {

@@ -1,6 +1,7 @@
 import type { Status } from 'herdr';
 
 import type { WorkNeed } from '../../../kit/index.ts';
+import { stackCardProgress } from '../stackCardFixture.ts';
 
 export type RowLook = 'normal' | 'selected' | 'hovered';
 
@@ -42,7 +43,7 @@ export const fakeProjects: FakeProject[] = [
         title: 'Tau workflow sidebar',
         agent: 'done',
         need: 'merge',
-        stack: { merged: 3, total: 8 },
+        stack: stackCardProgress,
         look: 'hovered',
       },
       { title: 'Fix the PR badge color', agent: 'idle', need: 'review', look: 'normal' },

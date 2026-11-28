@@ -4,6 +4,7 @@ import {
   drawnTexts,
   elementsWithId,
   elementsWithStyle,
+  elementWithText,
   hoverOut,
   rightPress,
 } from '../../../tests/drawn.ts';
@@ -61,6 +62,26 @@ describe('koja-spaces stack card', () => {
     expect(texts).toContain('#504');
     expect(texts).toContain('Fixture PR 504');
     expect(texts).toContain('#505');
+  });
+
+  test('a long stack row title stays readable in its card header', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+    const longName = 'A long named space title that the row cuts to fit its line';
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      { ...space('w', false, '/code/koja-top'), name: longName },
+    ];
+
+    const view = await loadView();
+    const card = cardOf(view, 'w');
+
+    if (card === null) {
+      throw new Error('The stack row draws no card.');
+    }
+
+    expect(elementWithText(card, longName)?.tooltipText).toBe(longName);
   });
 
   test("a stack space's row wraps its card with the space's id and a left anchor", async () => {

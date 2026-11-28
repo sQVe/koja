@@ -73,6 +73,24 @@ describe('gallery fact line specimen', () => {
   });
 });
 
+describe('gallery stack progress specimens', () => {
+  test('the row, its footer, and its card draw the same stack progress', () => {
+    const parts = sidebarParts() as unknown as DrawnElement[];
+
+    const rows = sampleNamed(
+      parts,
+      'Space rows: cursor with a need, selected, and a row with no need',
+    );
+
+    const footer = sampleNamed(parts, 'Selected-space footer with a stack, then with none');
+    const card = sampleNamed(parts, 'Stack card with its arrow at the middle');
+
+    expect(drawnTexts(rows)).toContain('1/8');
+    expect(drawnTexts(footer)).toContain('1/8 merged');
+    expect(drawnTexts(card)).toContain('1/8 merged');
+  });
+});
+
 describe('gallery selected footer specimen', () => {
   test('draws the own PR status above a distinct stack PR', () => {
     const part = sampleNamed(

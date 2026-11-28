@@ -25,8 +25,9 @@ switches away from `unrelated`.
    the shot for the end point, then take another shot. A tooltip reads `CI failing`.
 2. Click the `Fixture PR 505` row and take a shot. Below the list, the footer shows
    `Fixture PR 505`, the bar, `1/3 merged`, and the underlined `#505`, with no `Stack ›`. The
-   fixture has no tracker, so no ticket link shows. Click `unrelated`. The footer shows `unrelated`
-   alone, with no bar and no links.
+   fixture has no tracker, so no ticket link shows. Click `unrelated`. The footer shows two lines:
+   the title `unrelated`, then a place line that also reads `unrelated`. Neither line shows a bar, a
+   progress count, a stack or PR line, or a link.
 3. Rest the pointer on the `Fixture PR 505` row with `bun run sandbox move`, wait 1 s, and take a
    shot. The card shows the title `Fixture PR 505` and `stack-repo`, then the rows `#503` with the
    red circle-x icon, `#504` with the check icon, and `#505` with the branch icon and the green

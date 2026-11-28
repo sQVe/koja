@@ -58,3 +58,8 @@ export const stackCardFixture: StackCardFixture = {
   ],
   total: 6,
 };
+
+export const stackCardProgress = {
+  merged: stackCardFixture.pulls.filter((pull) => pull.merged).length,
+  total: stackCardFixture.total,
+};

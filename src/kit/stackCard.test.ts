@@ -210,12 +210,12 @@ describe('stackCard', () => {
 
   test('the footer counts every pull in the stack', () => {
     const card = cardOf({
-      pulls: [pull({ number: 503 }), pull({ number: 504, merged: true }), pull({ number: 505 })],
-      total: 3,
+      pulls: [pull({ number: 507 }), pull({ number: 509 })],
+      total: 8,
     });
 
-    expect(drawnTexts(card)).toContain('1/3 merged');
-    expect(drawnTexts(card)).not.toContain('3 PRs');
+    expect(drawnTexts(card)).toContain('0/8 merged');
+    expect(drawnTexts(card)).not.toContain('0/2 merged');
   });
 
   test('the footer says one PR for a stack of one pull', () => {
