@@ -22,6 +22,7 @@ import {
 import type { Project } from './projects.ts';
 import { rowCut } from './rows.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
+import type { SetCardClosed } from './spaceMenu.ts';
 import { bindSpaceMenu } from './spaceMenu.ts';
 import type { ListedSpace } from './tree.ts';
 
@@ -49,6 +50,8 @@ export interface RowState extends RowBaseState {
   need: StackNeed | null;
   progress: { merged: number; total: number } | null;
   card: StackCardModel | null;
+  cardClosedFor: string | null;
+  setCardClosed: SetCardClosed;
   links: SpaceLinks;
   interaction: RowInteraction;
 }
@@ -115,8 +118,13 @@ const attachInteraction = (
   }
 };
 
-const cardWrap = (element: Element, space: SpaceInfo, card: StackCardModel | null): Element => {
-  if (card === null) {
+const cardWrap = (
+  element: Element,
+  space: SpaceInfo,
+  card: StackCardModel | null,
+  closed: boolean,
+): Element => {
+  if (card === null || closed) {
     return element;
   }
 
@@ -171,9 +179,15 @@ export const row = (
   }).id(`space-${space.id}`);
 
   attachInteraction(element, space, ids, state.interaction);
-  bindSpaceMenu(element, space, state.links);
+  bindSpaceMenu(element, space, state.links, state.setCardClosed);
 
-  return cardWrap(element, space, state.card);
+  element.on_hover((hovered, cx) => {
+    if (!hovered) {
+      state.setCardClosed(space.id, false, cx);
+    }
+  });
+
+  return cardWrap(element, space, state.card, state.cardClosedFor === space.id);
 };
 
 const foldable = (project: Project): boolean => project.spaces.length + project.hidden > 0;
@@ -207,7 +221,7 @@ export const headerRow = (
 
   attachReorder(element, state.reorder);
 
-  bindSpaceMenu(element, space, state.links);
+  bindSpaceMenu(element, space, state.links, null);
 
   if (foldable(project)) {
     element.on_hover((hovered, cx) => {

@@ -277,6 +277,13 @@ export const rightPress = (element: DrawnElement, cx: unknown): void => {
   dispatchMouse(element, 'on_mouse_down:right', cx);
 };
 
+// The pointer leaving the element alone; the fake does not pass events to parents.
+export const hoverOut = (element: DrawnElement, cx: unknown): void => {
+  for (const handler of element.hoverHandlers) {
+    handler(false, cx);
+  }
+};
+
 export const openedUrls = (element: DrawnElement, text: string): string[] => {
   const link = clickablesWithText(element, text).find((part) => part.texts.includes(text));
 

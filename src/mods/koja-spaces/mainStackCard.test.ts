@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { drawnTexts, elementsWithId, elementsWithStyle, rightPress } from '../../../tests/drawn.ts';
+import {
+  drawnTexts,
+  elementsWithId,
+  elementsWithStyle,
+  hoverOut,
+  rightPress,
+} from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
@@ -9,6 +15,7 @@ import {
   resetKojaSpaces,
   restoreKojaSpaces,
   setupKojaSpaces,
+  space,
   state,
 } from '../../../tests/kojaSpacesView.ts';
 import { rowOf, useStackSpaces } from '../../../tests/stackViewFixtures.ts';
@@ -97,6 +104,52 @@ describe('koja-spaces stack card', () => {
     expect(texts).toContain('#504');
     expect(texts).toContain('Fixture PR 504');
     expect(texts).toContain('#505');
+  });
+});
+
+describe('koja-spaces stack card close', () => {
+  test('a right press on a row draws it without its stack card', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+  });
+
+  test('the card returns after the pointer leaves the row', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+
+    hoverOut(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).not.toBeNull();
+  });
+
+  test("a right press on one row keeps the other rows' cards", async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      space('w', false, '/code/koja-top'),
+      space('v', false, '/code/koja-top'),
+    ];
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'v'), context);
+
+    expect(cardOf(view, 'v')).toBeNull();
+    expect(cardOf(view, 'w')).not.toBeNull();
   });
 });
 

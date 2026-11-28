@@ -116,6 +116,8 @@ export default class Spaces extends View {
 
   private hovered: string | null = null;
 
+  private cardClosedFor: string | null = null;
+
   private statuses: StatusRollup = { spaces: {}, tabs: {} };
 
   private cursor: string | null = null;
@@ -443,6 +445,8 @@ export default class Spaces extends View {
       need: model.need,
       progress: stackProgressOf(model.stack),
       card: stackCardOf(model, model.title),
+      cardClosedFor: this.cardClosedFor,
+      setCardClosed: this.setCardClosed,
       links: spaceLinksOf(model),
       interaction,
     };
@@ -516,6 +520,11 @@ export default class Spaces extends View {
 
   private readonly setHovered = (id: string, hovered: boolean, cx: Context): void => {
     this.hovered = hoveredAfter(this.hovered, id, hovered);
+    cx.notify();
+  };
+
+  private readonly setCardClosed = (id: string, closed: boolean, cx: Context): void => {
+    this.cardClosedFor = closed ? id : null;
     cx.notify();
   };
 
