@@ -161,7 +161,13 @@ beforeEach(() => {
 });
 
 const fireTabSizeChange = (index: number): void => {
-  for (const handler of tabElements[index]?.sizeHandlers ?? []) {
+  const element = tabElements[index];
+
+  if (element === undefined || element.sizeHandlers.length === 0) {
+    throw new Error(`The tab at ${index} draws no size handler.`);
+  }
+
+  for (const handler of element.sizeHandlers) {
     handler({ width: 120, height: 28 }, context);
   }
 };
@@ -228,7 +234,7 @@ describe('the active tab in view', () => {
     expect(scrollCalls).toEqual([1]);
   });
 
-  test('leaves the strip alone when a tab after the active one changes size', () => {
+  test('draws no size handler on a tab after the active one', () => {
     tabList = [
       { id: 'tab-1', active: true },
       { id: 'tab-2', active: false },
@@ -236,13 +242,7 @@ describe('the active tab in view', () => {
 
     new loaded.default().render();
 
-    scrollCalls = [];
-
-    expect(tabElements).toHaveLength(2);
-
-    fireTabSizeChange(1);
-
-    expect(scrollCalls).toEqual([]);
+    expect(tabElements[1]?.sizeHandlers).toEqual([]);
   });
 
   test('asks for a redraw when a tab changes size', () => {
