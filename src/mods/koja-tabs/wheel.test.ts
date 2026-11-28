@@ -4,13 +4,18 @@ import type { Point, ScrollWheelEvent } from 'gpui-kit';
 
 import { pick, seededRandom } from '../../../tests/seeded.ts';
 import type { WheelGesture } from './wheel.ts';
-import { noWheelGesture, pauseMilliseconds, restarted, wheelTurn } from './wheel.ts';
+import { noWheelGesture, restarted, wheelTurn } from './wheel.ts';
 
 // A generated event and the number of milliseconds since the one before it.
 interface GeneratedEvent {
   event: ScrollWheelEvent;
   gap: number;
 }
+
+// The pause the specification gives, written here rather than imported, so a changed rule in the
+// module fails these tests instead of moving the expectation with it. Do not replace it with the
+// module's constant.
+const pauseMillisecondsBySpecification = 250;
 
 const noModifiers = { shift: false, control: false, alt: false, platform: false, function: false };
 
@@ -79,13 +84,17 @@ describe('wheelTurn', () => {
   test('holds the gesture on an event that arrives exactly on the pause', () => {
     const after = wheelTurn(noWheelGesture, pixels(20), 1000);
 
-    expect(wheelTurn(after.gesture, pixels(20), 1000 + pauseMilliseconds).step).toBeNull();
+    expect(
+      wheelTurn(after.gesture, pixels(20), 1000 + pauseMillisecondsBySpecification).step,
+    ).toBeNull();
   });
 
   test('starts a new gesture after a pause, so 20 px switches again', () => {
     const after = turned(noWheelGesture, [pixels(20), pixels(60)], 1000);
 
-    expect(wheelTurn(after, pixels(20), 1200 + pauseMilliseconds + 1).step).toBe('prev');
+    expect(wheelTurn(after, pixels(20), 1200 + pauseMillisecondsBySpecification + 1).step).toBe(
+      'prev',
+    );
   });
 
   test('starts a new gesture when the touch reports its start', () => {
@@ -205,11 +214,6 @@ const widePhases: ScrollWheelEvent['touch_phase'][] = [
   'cancelled',
 ];
 
-// The pause the specification gives, written here rather than imported, so a changed rule in the
-// module fails this property instead of moving the expectation with it. Do not replace it with the
-// module's constant.
-const pauseMillisecondsBySpecification = 250;
-
 const startsNewGesture = (gesture: WheelGesture, event: ScrollWheelEvent, now: number): boolean =>
   event.touch_phase === 'started' || now - gesture.eventAt > pauseMillisecondsBySpecification;
 
@@ -223,7 +227,20 @@ const steadyEvents = (random: () => number, count: number): GeneratedEvent[] =>
 const wideEvents = (random: () => number, count: number): GeneratedEvent[] =>
   Array.from({ length: count }, () => ({
     event: pixelEvent(pick(deltas, random), pick(widePhases, random)),
-    gap: pick([0, 1, 50, 99, 100, 101, pauseMilliseconds, pauseMilliseconds + 1, 400], random),
+    gap: pick(
+      [
+        0,
+        1,
+        50,
+        99,
+        100,
+        101,
+        pauseMillisecondsBySpecification,
+        pauseMillisecondsBySpecification + 1,
+        400,
+      ],
+      random,
+    ),
   }));
 
 describe('wheelTurn over generated event sequences', () => {
