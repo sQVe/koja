@@ -57,7 +57,7 @@ const ownPullOf = (options: { pull?: Pull | null; stack?: SpaceStack | null }): 
   const checkedOut = options.stack?.pulls.find((entry) => entry.checkedOut) ?? null;
 
   if (checkedOut !== null) {
-    if (checkedOut.number === null || checkedOut.url === null) {
+    if (checkedOut.number === null) {
       return null;
     }
 

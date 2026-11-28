@@ -5,6 +5,7 @@ import { linkText, spaceFooter } from '../../kit/index.ts';
 import type { SpaceFooterNeed } from '../../kit/index.ts';
 import type { ThemeToken } from '../../kit/palette.ts';
 import type { SpaceFooterOptions, SpaceFooterPlace } from '../../kit/spaceFooter.ts';
+import { workNeedLabel } from '../../kit/workNeed.ts';
 import type { ListModel, RowModel } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -53,7 +54,10 @@ const stackOf = (rowModel: RowModel, ownPull: number | null): SpaceFooterNeed | 
     return undefined;
   }
 
-  if (rowModel.needPull === ownPull) {
+  const ownNamesNeed =
+    rowModel.needPull === ownPull && rowModel.ownStatus === workNeedLabel(rowModel.need);
+
+  if (ownNamesNeed) {
     return undefined;
   }
 

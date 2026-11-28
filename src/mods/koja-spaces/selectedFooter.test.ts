@@ -478,6 +478,51 @@ describe('selectedFooter', () => {
     expect(texts.some((text) => text.startsWith('Stack:'))).toBe(false);
   });
 
+  test('a restack need on the own PR keeps the stack line when the own status names another need', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, need: 'restack', needPull: 505 })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    const texts = drawnTexts(footer);
+
+    expect(texts).toContain('· Checks passing');
+    expect(texts).toContain('Stack: #505 · Restack needed');
+  });
+
+  test('a checked-out PR with no URL still names its own restack need', () => {
+    const footer = selectedFooter(
+      liveState,
+      modelOf([
+        rowModel({
+          id: 'w',
+          branch: 'me-11-eleven',
+          stack: checkedOutStack({ branch: 'me-11-eleven', number: 11, url: null }),
+          need: 'restack',
+          needPull: 11,
+        }),
+      ]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toContain('Stack: #11 · Restack needed');
+  });
+
   test('a failed PR read draws the need line and the PR number in muted ink', () => {
     const pull = pullFacts({
       number: 505,
