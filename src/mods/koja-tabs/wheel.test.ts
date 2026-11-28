@@ -4,7 +4,7 @@ import type { Point, ScrollWheelEvent } from 'gpui-kit';
 
 import { pick, seededRandom } from '../../../tests/seeded.ts';
 import type { WheelGesture } from './wheel.ts';
-import { noWheelGesture, pauseMilliseconds, wheelTurn } from './wheel.ts';
+import { noWheelGesture, pauseMilliseconds, restarted, wheelTurn } from './wheel.ts';
 
 // A generated event and the number of milliseconds since the one before it.
 interface GeneratedEvent {
@@ -79,13 +79,13 @@ describe('wheelTurn', () => {
   test('holds the gesture on an event that arrives exactly on the pause', () => {
     const after = wheelTurn(noWheelGesture, pixels(20), 1000);
 
-    expect(wheelTurn(after.gesture, pixels(20), 1250).step).toBeNull();
+    expect(wheelTurn(after.gesture, pixels(20), 1000 + pauseMilliseconds).step).toBeNull();
   });
 
   test('starts a new gesture after a pause, so 20 px switches again', () => {
     const after = turned(noWheelGesture, [pixels(20), pixels(60)], 1000);
 
-    expect(wheelTurn(after, pixels(20), 1500).step).toBe('prev');
+    expect(wheelTurn(after, pixels(20), 1200 + pauseMilliseconds + 1).step).toBe('prev');
   });
 
   test('starts a new gesture when the touch reports its start', () => {
@@ -215,7 +215,7 @@ const steadyEvents = (random: () => number, count: number): GeneratedEvent[] =>
 const wideEvents = (random: () => number, count: number): GeneratedEvent[] =>
   Array.from({ length: count }, () => ({
     event: pixelEvent(pick(deltas, random), pick(widePhases, random)),
-    gap: pick([0, 1, 50, 99, 100, 101, 250, 251, 400], random),
+    gap: pick([0, 1, 50, 99, 100, 101, pauseMilliseconds, pauseMilliseconds + 1, 400], random),
   }));
 
 describe('wheelTurn over generated event sequences', () => {
@@ -254,6 +254,7 @@ describe('wheelTurn over generated event sequences', () => {
 
   test('starts a new gesture on an event that arrives after the pause', () => {
     const random = seededRandom(20_260_215);
+    let restarts = 0;
 
     for (let trial = 0; trial < 40; trial += 1) {
       let gesture = noWheelGesture;
@@ -264,15 +265,15 @@ describe('wheelTurn over generated event sequences', () => {
 
         const turn = wheelTurn(gesture, event, now);
 
-        const restarts =
-          event.touch_phase === 'started' || now - gesture.eventAt > pauseMilliseconds;
-
-        if (restarts) {
+        if (restarted(gesture, event, now)) {
+          restarts += 1;
           expect(turn).toEqual(wheelTurn(noWheelGesture, event, now));
         }
 
         gesture = turn.gesture;
       }
     }
+
+    expect(restarts).toBeGreaterThan(0);
   });
 });

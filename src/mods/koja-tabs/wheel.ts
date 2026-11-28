@@ -37,7 +37,7 @@ const direction = (delta: number): TabStep => (delta > 0 ? 'prev' : 'next');
 const reversed = (gesture: WheelGesture, delta: number): boolean =>
   delta !== 0 && direction(delta) !== gesture.direction;
 
-const restarted = (gesture: WheelGesture, event: ScrollWheelEvent, now: number): boolean =>
+export const restarted = (gesture: WheelGesture, event: ScrollWheelEvent, now: number): boolean =>
   event.touch_phase === 'started' || now - gesture.eventAt > pauseMilliseconds;
 
 const restart = (gesture: WheelGesture, event: ScrollWheelEvent, now: number): WheelGesture => {

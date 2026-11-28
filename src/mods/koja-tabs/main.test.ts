@@ -27,6 +27,7 @@ let layoutReads = 0;
 let tabList: Record<string, unknown>[] = [{ id: 'tab-1', active: true }];
 let scrollCalls: number[] = [];
 let tabElements: DrawnElement[] = [];
+let notifies = 0;
 
 const scrollHandle = {
   scroll_to_item: (index: number) => {
@@ -34,7 +35,12 @@ const scrollHandle = {
   },
 };
 
-const context = { notify: () => undefined, stop_propagation: () => undefined };
+const context = {
+  notify: () => {
+    notifies += 1;
+  },
+  stop_propagation: () => undefined,
+};
 
 Object.assign(globalThis, {
   localStorage: {
@@ -151,6 +157,7 @@ beforeEach(() => {
   tabList = [{ id: 'tab-1', active: true }];
   scrollCalls = [];
   tabElements = [];
+  notifies = 0;
 });
 
 describe('tabs layout reads', () => {
@@ -202,6 +209,75 @@ describe('the active tab in view', () => {
     expect(scrollCalls).toEqual([1]);
   });
 
+  test('reveals the active tab again when the active tab itself changes size', () => {
+    tabList = [
+      { id: 'tab-1', active: false },
+      { id: 'tab-2', active: true },
+    ];
+
+    new loaded.default().render();
+
+    scrollCalls = [];
+
+    for (const handler of tabElements[1]?.sizeHandlers ?? []) {
+      handler({ width: 120, height: 28 }, context);
+    }
+
+    expect(scrollCalls).toEqual([1]);
+  });
+
+  test('leaves the strip alone when a tab after the active one changes size', () => {
+    tabList = [
+      { id: 'tab-1', active: true },
+      { id: 'tab-2', active: false },
+    ];
+
+    new loaded.default().render();
+
+    scrollCalls = [];
+
+    for (const handler of tabElements[1]?.sizeHandlers ?? []) {
+      handler({ width: 120, height: 28 }, context);
+    }
+
+    expect(scrollCalls).toEqual([]);
+  });
+
+  test('asks for a redraw when a tab changes size', () => {
+    new loaded.default().render();
+
+    notifies = 0;
+
+    for (const handler of tabElements[0]?.sizeHandlers ?? []) {
+      handler({ width: 120, height: 28 }, context);
+    }
+
+    expect(notifies).toBe(1);
+  });
+
+  test('leaves the strip alone when no tab is active', () => {
+    tabList = [
+      { id: 'tab-1', active: false },
+      { id: 'tab-2', active: false },
+    ];
+
+    const view = new loaded.default();
+
+    view.render();
+
+    expect(scrollCalls).toEqual([]);
+
+    tabList = [{ id: 'tab-1', active: true }];
+    view.render();
+
+    scrollCalls = [];
+
+    tabList = [{ id: 'tab-1', active: false }];
+    view.render();
+
+    expect(scrollCalls).toEqual([]);
+  });
+
   test('reveals the active tab again when a different tab takes its index', () => {
     const view = new loaded.default();
 
@@ -212,6 +288,22 @@ describe('the active tab in view', () => {
     view.render();
 
     expect(scrollCalls).toEqual([0]);
+  });
+
+  test('reveals the active tab again when the same tab moves to another index', () => {
+    const view = new loaded.default();
+
+    view.render();
+    scrollCalls = [];
+
+    tabList = [
+      { id: 'tab-2', active: false },
+      { id: 'tab-1', active: true },
+    ];
+
+    view.render();
+
+    expect(scrollCalls).toEqual([1]);
   });
 
   test('reveals the active tab when the strip itself changes size', () => {
