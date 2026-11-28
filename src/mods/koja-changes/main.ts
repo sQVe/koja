@@ -8,8 +8,8 @@ import type { ExecResult } from 'herdr';
 import { watchFolderChanges } from '../../data/folderWatch.ts';
 import type { FolderWatchHandle } from '../../data/folderWatch.ts';
 import { colors, repeat, terminalFontSize, withTextRole } from '../../kit/index.ts';
-import { canCommit, canQueueCommit, hasText } from './commit.ts';
-import type { CommitRequest } from './commit.ts';
+import { canCommit, canQueueCommit, hasText, queuedCommitAfterRead } from './commit.ts';
+import type { CommitRequest, ReadOutcome } from './commit.ts';
 import { DiffPreview } from './diffPreview.ts';
 import type { DueState, DueWorld, ReadRequest } from './due.ts';
 import {
@@ -36,10 +36,6 @@ interface WatchedRoot {
   root: string;
   handle: FolderWatchHandle;
 }
-
-// What a read left behind: a published result, a deferred result the catch-up read answers, or a
-// failure that ended the read.
-type ScanOutcome = 'published' | 'deferred' | 'failed';
 
 const tickMilliseconds = 500;
 
@@ -338,12 +334,14 @@ export default class Changes extends View {
     request: ReadRequest,
   ): Error | null {
     return this.spawnTask(cx, async (taskCx) => {
-      let outcome: ScanOutcome = 'failed';
+      let outcome: ReadOutcome = 'ended';
 
       try {
         const repository = await readRepository(exec, cwd, on);
 
         if (!this.isCurrent(key, visit)) {
+          outcome = 'skipped';
+
           return;
         }
 
@@ -374,7 +372,13 @@ export default class Changes extends View {
           isCurrent: () => this.isCurrent(key, visit),
         });
 
-        if (scan === null || !this.isCurrent(key, visit)) {
+        if (scan === null) {
+          outcome = 'skipped';
+
+          return;
+        }
+
+        if (!this.isCurrent(key, visit)) {
           return;
         }
 
@@ -389,20 +393,19 @@ export default class Changes extends View {
     });
   }
 
-  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ScanOutcome): void {
+  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ReadOutcome): void {
     const current = this.due?.key === key && this.visit === visit;
+    const queued = queuedCommitAfterRead(outcome);
 
     if (current) {
       this.loading = false;
     }
 
-    // A failure ends the read, so its queued commit must not reach a later poll or retry.
-    if (current && outcome === 'failed') {
+    if (current && queued === 'drop') {
       this.pendingCommit = false;
     }
 
-    // A read deferred to a catch-up leaves its queued commit for that read to dispatch.
-    if (current && outcome === 'published' && this.pendingCommit) {
+    if (current && queued === 'dispatch' && this.pendingCommit) {
       this.pendingCommit = false;
       this.commit(taskCx);
     }
@@ -417,14 +420,14 @@ export default class Changes extends View {
     key: string,
     visit: number,
     request: ReadRequest,
-  ): Promise<ScanOutcome> {
+  ): Promise<ReadOutcome> {
     if (this.due !== null) {
       this.due = afterScan(this.due, scan, request);
     }
 
     // A scan that started before this request asked cannot answer it, so neither its result nor its
     // failure is published. The catch-up read fetches the repository again.
-    if (request.urgent && !answersRequest(scan, request)) {
+    if (!answersRequest(scan, request)) {
       return 'deferred';
     }
 
@@ -439,7 +442,7 @@ export default class Changes extends View {
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);
 
     if (!this.isCurrent(key, visit)) {
-      return 'failed';
+      return 'ended';
     }
 
     await this.applySnapshot(snapshot, key, visit);

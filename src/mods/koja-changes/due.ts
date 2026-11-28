@@ -81,15 +81,9 @@ export const readRequest = (
   const readsHidden = force || visiting;
   const unseenEdit = armed.dirtyAt > 0;
 
-  let after = (armed.lastStatus ?? -1) + 1;
-
-  if (unseenEdit) {
-    after = armed.dirtyAt;
-  }
-
-  if (visiting) {
-    after = nextMillisecond(now);
-  }
+  const statusAfter = (armed.lastStatus ?? -1) + 1;
+  const editAfter = unseenEdit ? armed.dirtyAt : statusAfter;
+  const after = visiting ? nextMillisecond(now) : editAfter;
 
   const request: ReadRequest = {
     after,
@@ -108,12 +102,12 @@ export const readRequest = (
   };
 };
 
-// A scan answers a request only when it started at or after the millisecond the request asked for.
+// Only an urgent request cares about its cutoff. A routine read takes the newest scan there is.
 export const answersRequest = (scan: ScanTiming, request: ReadRequest): boolean =>
-  scan.started >= request.after;
+  !request.urgent || scan.started >= request.after;
 
 export const afterScan = (due: DueState, scan: ScanTiming, request: ReadRequest): DueState => {
-  const unanswered = request.urgent && !answersRequest(scan, request);
+  const unanswered = !answersRequest(scan, request);
   const dirtyAt = due.dirtyAt > scan.started ? due.dirtyAt : 0;
 
   return {

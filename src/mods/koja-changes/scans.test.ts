@@ -274,15 +274,25 @@ describe('repoStatus', () => {
   test('a visit that arrives during a scan joins it instead of starting a second one', async () => {
     const h = harness();
 
+    const host = {
+      ...h.host,
+      status: async () => {
+        h.clock.now += 40;
+
+        return h.host.status('/repo', null);
+      },
+    };
+
     h.block = true;
 
-    const first = read(h, { request: request({ after: 900 }) });
+    const first = read(h, { host, request: request({ after: 900 }) });
 
     await h.settle();
 
     expect(h.reads).toBe(1);
 
     const visit = read(h, {
+      host,
       request: request({ after: 1001, urgent: true, allowHidden: true }),
     });
 
@@ -299,7 +309,7 @@ describe('repoStatus', () => {
     expect(h.peak).toBe(1);
     expect(h.reads).toBe(2);
     expect(joined?.started).toBe(1000);
-    expect(visited?.started).toBe(1000);
+    expect(visited?.started).toBe(1040);
     expect(h.owners).toEqual([{ owner: null }, { owner: null }]);
   });
 
@@ -423,7 +433,7 @@ describe('repoStatus', () => {
     expect(h.owners).toHaveLength(1);
   });
 
-  test('runs one status read per repository however many panels read at once', async () => {
+  test('never runs two status reads at once for one repository', async () => {
     const random = seededRandom(20_260_214);
 
     for (let round = 0; round < 25; round += 1) {

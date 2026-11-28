@@ -259,16 +259,20 @@ const readScan = async (
       throw failureOf(scan.timing.error);
     }
 
-    return readScan(scope, read, followedUp);
+    if (followedUp) {
+      return null;
+    }
+
+    return readScan(scope, read, true);
   }
 
   const finished = finishedScan(scan);
 
   if (finished === null) {
-    return readScan(scope, read, followedUp);
+    throw new Error('the scan ended without a full measurement');
   }
 
-  if (followedUp || !read.request.urgent || answersRequest(finished, read.request)) {
+  if (followedUp || answersRequest(finished, read.request)) {
     return finished;
   }
 
