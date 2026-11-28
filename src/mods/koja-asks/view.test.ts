@@ -199,6 +199,19 @@ beforeEach(() => {
 });
 
 describe('listElement', () => {
+  test('draws a Dismiss all button in the title row without an x', () => {
+    const list = listElement(rows, actions);
+    const dismiss = elementsWithId(list, 'koja-ask-list-dismiss')[0];
+
+    expect(dismiss).toBeDefined();
+
+    if (dismiss !== undefined) {
+      expect(drawnTexts(dismiss)).toContain('Dismiss all');
+      expect(drawnIcons(dismiss)).toEqual([]);
+      expect(dismiss.styles['accessibility_label']).toEqual(['Dismiss the asks']);
+    }
+  });
+
   test('ends every row title line with the go-to cue after the meta', () => {
     const list = listElement(rows, actions);
 
@@ -217,6 +230,7 @@ describe('listElement', () => {
 
     expect(drawnTexts(list)).toEqual([
       '2 asks in other spaces',
+      'Dismiss all',
       'Build window shell',
       'koja · 2m',
       'Claude Code · Allow this command?',
@@ -227,7 +241,6 @@ describe('listElement', () => {
     ]);
 
     expect(drawnIcons(list)).toEqual([
-      'x.svg',
       'message-circle-question.svg',
       'chevron-right.svg',
       'message-circle-question.svg',
@@ -263,7 +276,12 @@ describe('listElement', () => {
     const list = listElement(rows, actions);
     const clickable = new Set(elementsWithStyle(list, 'cursor_pointer'));
 
-    const rowsWithHover = elementsWithStyle(list, 'hover').filter((part) => clickable.has(part));
+    const rowNames = rows.map((row) => row.ask.spaceName);
+
+    const rowsWithHover = elementsWithStyle(list, 'hover').filter(
+      (part) => clickable.has(part) && rowNames.some((name) => drawnTexts(part).includes(name)),
+    );
+
     const fills = rowsWithHover.map((part) => hoverFill(part));
 
     expect(rowsWithHover.map((part) => drawnTexts(part)[0])).toEqual([

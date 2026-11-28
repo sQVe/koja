@@ -15,6 +15,7 @@ import {
   roleText,
   spacing,
   terminalFont,
+  toggleButton,
   withTextRole,
 } from '../../kit/index.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
@@ -202,9 +203,14 @@ const listTitleRow = (rows: readonly AskRow[], actions: CardActions): Element =>
   const text = listTitle(rows.length);
   const title = withTextRole(box, 'title').child(text);
 
-  const dismiss = closeButton('koja-ask-list-dismiss', 'Dismiss the asks', () => {
-    actions.dismissList();
-  });
+  const dismiss = toggleButton({ label: 'Dismiss all', active: false, quiet: true })
+    .id('koja-ask-list-dismiss')
+    .accessibility_label('Dismiss the asks')
+    .on_mouse_down('left', stopPress)
+    .on_click((_event, cx) => {
+      cx.stop_propagation();
+      actions.dismissList();
+    });
 
   return h_flex()
     .h(listLineHeight)
