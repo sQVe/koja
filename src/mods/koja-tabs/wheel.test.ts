@@ -205,6 +205,14 @@ const widePhases: ScrollWheelEvent['touch_phase'][] = [
   'cancelled',
 ];
 
+// The pause the specification gives, written here rather than imported, so a changed rule in the
+// module fails this property instead of moving the expectation with it. Do not replace it with the
+// module's constant.
+const pauseMillisecondsBySpecification = 250;
+
+const startsNewGesture = (gesture: WheelGesture, event: ScrollWheelEvent, now: number): boolean =>
+  event.touch_phase === 'started' || now - gesture.eventAt > pauseMillisecondsBySpecification;
+
 // One gesture that turns one way: no pause ends it, no touch start or reversal restarts it.
 const steadyEvents = (random: () => number, count: number): GeneratedEvent[] =>
   Array.from({ length: count }, () => ({
@@ -263,9 +271,12 @@ describe('wheelTurn over generated event sequences', () => {
       for (const { event, gap } of wideEvents(random, 25)) {
         now += gap;
 
+        const begins = startsNewGesture(gesture, event, now);
         const turn = wheelTurn(gesture, event, now);
 
-        if (restarted(gesture, event, now)) {
+        expect(restarted(gesture, event, now)).toBe(begins);
+
+        if (begins) {
           restarts += 1;
           expect(turn).toEqual(wheelTurn(noWheelGesture, event, now));
         }
