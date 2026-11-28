@@ -160,6 +160,12 @@ beforeEach(() => {
   notifies = 0;
 });
 
+const fireTabSizeChange = (index: number): void => {
+  for (const handler of tabElements[index]?.sizeHandlers ?? []) {
+    handler({ width: 120, height: 28 }, context);
+  }
+};
+
 describe('tabs layout reads', () => {
   test('parses the layout once for one render', () => {
     const view = new loaded.default();
@@ -202,9 +208,7 @@ describe('the active tab in view', () => {
 
     scrollCalls = [];
 
-    for (const handler of tabElements[0]?.sizeHandlers ?? []) {
-      handler({ width: 120, height: 28 }, context);
-    }
+    fireTabSizeChange(0);
 
     expect(scrollCalls).toEqual([1]);
   });
@@ -219,9 +223,7 @@ describe('the active tab in view', () => {
 
     scrollCalls = [];
 
-    for (const handler of tabElements[1]?.sizeHandlers ?? []) {
-      handler({ width: 120, height: 28 }, context);
-    }
+    fireTabSizeChange(1);
 
     expect(scrollCalls).toEqual([1]);
   });
@@ -236,9 +238,9 @@ describe('the active tab in view', () => {
 
     scrollCalls = [];
 
-    for (const handler of tabElements[1]?.sizeHandlers ?? []) {
-      handler({ width: 120, height: 28 }, context);
-    }
+    expect(tabElements).toHaveLength(2);
+
+    fireTabSizeChange(1);
 
     expect(scrollCalls).toEqual([]);
   });
@@ -246,11 +248,7 @@ describe('the active tab in view', () => {
   test('asks for a redraw when a tab changes size', () => {
     new loaded.default().render();
 
-    notifies = 0;
-
-    for (const handler of tabElements[0]?.sizeHandlers ?? []) {
-      handler({ width: 120, height: 28 }, context);
-    }
+    fireTabSizeChange(0);
 
     expect(notifies).toBe(1);
   });
