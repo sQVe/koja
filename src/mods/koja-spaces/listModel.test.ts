@@ -289,7 +289,8 @@ describe('listModelOf', () => {
       throw new Error('The Inbox view draws a Projects model.');
     }
 
-    expect(model.failed.map((git) => git.root)).toEqual([fixFolder]);
+    expect(model.failed.map((entry) => entry.git.root)).toEqual([fixFolder]);
+    expect(model.failed.map((entry) => entry.name)).toEqual(['me-1-one']);
   });
 
   test('a folded project hides its spaces in Projects but not in the Inbox', () => {

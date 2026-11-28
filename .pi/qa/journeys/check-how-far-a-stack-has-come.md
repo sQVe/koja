@@ -28,10 +28,10 @@ switches away from `unrelated`.
    fixture has no tracker, so no ticket link shows. Click `unrelated`. The footer shows `unrelated`
    alone, with no bar and no links.
 3. Rest the pointer on the `Fixture PR 505` row with `bun run sandbox move`, wait 1 s, and take a
-   shot. The card shows the title `Fixture PR 505` and `stack-repo`, the merged line `#504` with
-   `1 merged`, `#503` with the red circle-x icon, `#505` with the branch icon and the green merge
-   icon, and the footer `3 PRs`. Switch to Inbox, rest the pointer on the same row, and see the same
-   card. Switch back to Projects.
+   shot. The card shows the title `Fixture PR 505` and `stack-repo`, then the rows `#503` with the
+   red circle-x icon, `#504` with the check icon, and `#505` with the branch icon and the green
+   merge icon, and the footer `1/3 merged`. Switch to Inbox, rest the pointer on the same row, and
+   see the same card. Switch back to Projects.
 
 ## End state
 

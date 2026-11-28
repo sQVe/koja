@@ -35,12 +35,17 @@ export interface RowModel {
   failed: boolean;
 }
 
+export interface FailedRead {
+  git: GitInfo;
+  name: string;
+}
+
 export type ListModel =
   | { view: 'projects'; projects: Project[]; rows: ReadonlyMap<string, RowModel>; ids: string[] }
   | {
       view: 'inbox';
       groups: InboxGroup[];
-      failed: GitInfo[];
+      failed: FailedRead[];
       rows: ReadonlyMap<string, RowModel>;
       ids: string[];
     };
@@ -163,27 +168,17 @@ const headerTitlesOf = (projects: Project[]): Map<string, string> => {
 const needOf = (rows: ReadonlyMap<string, RowModel>, row: ListedSpace): StackNeed | null =>
   rows.get(row.space.id)?.need ?? null;
 
-// One Retry covers the whole list, so it holds each repository once, in list order.
-const failedRepositories = (state: DataState, listed: ListedSpace[]): GitInfo[] => {
-  const failed: GitInfo[] = [];
-  const seen = new Set<string>();
+// One Retry covers the whole list, so it holds each failed project once, in list order.
+const failedProjects = (state: DataState, projects: Project[]): FailedRead[] =>
+  projects.flatMap((project) => {
+    const { git } = project;
 
-  for (const row of listed) {
-    const git = row.git;
-
-    if (git === null || seen.has(git.repo.key)) {
-      continue;
+    if (git === null || !pullFailedAt(state, git)) {
+      return [];
     }
 
-    seen.add(git.repo.key);
-
-    if (pullFailedAt(state, git)) {
-      failed.push(git);
-    }
-  }
-
-  return failed;
-};
+    return [{ git, name: project.name }];
+  });
 
 export const listModelOf = (input: {
   state: DataState;
@@ -206,7 +201,7 @@ export const listModelOf = (input: {
 
   if (view === 'inbox') {
     const groups = inboxGroups(shown, (row) => needOf(rows, row));
-    const failed = failedRepositories(state, listed);
+    const failed = failedProjects(state, all);
 
     return { view, groups, failed, rows, ids: inboxIds(groups) };
   }

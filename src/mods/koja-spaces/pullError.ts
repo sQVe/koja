@@ -12,7 +12,7 @@ const startOf = (start: PullErrorStart): number =>
     : sidebarSize.rowContentInset;
 
 const textOf = (projects: string[] | undefined): string => {
-  if (projects === undefined || projects.length === 0) {
+  if (projects === undefined) {
     return 'Could not read PRs. Showing the last known facts.';
   }
 

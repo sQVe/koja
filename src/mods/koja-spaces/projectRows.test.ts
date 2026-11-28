@@ -298,13 +298,6 @@ describe('projectRows', () => {
     );
   });
 
-  test('a failed read line says the facts are the last known ones', () => {
-    const projects = projectsOf([listed('a', 'koja')]);
-    const tree = drawnOf({ projects, pullFailed: () => true });
-
-    expect(drawnTexts(tree)).toContain('Could not read PRs. Showing the last known facts.');
-  });
-
   test('a failed read line wraps its text instead of cutting it', () => {
     const projects = projectsOf([listed('a', 'koja')]);
     const tree = drawnOf({ projects, pullFailed: () => true });

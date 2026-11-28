@@ -1,9 +1,9 @@
 import type { Context, Element } from 'gpui-kit';
 
-import { repositoryNameOf } from '../../../data/repositoryName.ts';
 import { detailText, sectionHeader, sidebarSize } from '../../../kit/index.ts';
 import { groupedList } from '../groupedList.ts';
 import type { InboxGroup } from '../inbox.ts';
+import type { FailedRead } from '../listModel.ts';
 import type { ShownRow } from '../projects.ts';
 import { pullErrorRow } from '../pullError.ts';
 import type { GitInfo, ListedSpace } from '../tree.ts';
@@ -11,7 +11,7 @@ import type { GitInfo, ListedSpace } from '../tree.ts';
 export interface InboxRowsHost {
   groups: InboxGroup[];
   loading: boolean;
-  failed: GitInfo[];
+  failed: FailedRead[];
   retry: (git: GitInfo, cx: Context) => void;
   draw: (row: ListedSpace, project: string) => Element;
 }
@@ -33,15 +33,9 @@ const groupBlock = (group: InboxGroup, host: InboxRowsHost): Element[] => [
 ];
 
 const retryFailed = (host: InboxRowsHost, cx: Context): void => {
-  for (const git of host.failed) {
-    host.retry(git, cx);
+  for (const entry of host.failed) {
+    host.retry(entry.git, cx);
   }
-};
-
-const failedProjectNameOf = (git: GitInfo): string => {
-  const root = git.linked ? null : git.root;
-
-  return repositoryNameOf(root, git.repo.commonDirectory);
 };
 
 const failedLine = (host: InboxRowsHost): Element[] => {
@@ -49,7 +43,7 @@ const failedLine = (host: InboxRowsHost): Element[] => {
     return [];
   }
 
-  const projects = host.failed.map((git) => failedProjectNameOf(git));
+  const projects = host.failed.map((entry) => entry.name);
 
   return [
     pullErrorRow(
