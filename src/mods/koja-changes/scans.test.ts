@@ -15,6 +15,7 @@ interface Harness {
   reads: number;
   peak: number;
   owners: unknown[];
+  failSleep: boolean;
   settle: () => Promise<void>;
   block: boolean;
   pending: (() => void) | null;
@@ -43,6 +44,7 @@ const harness = (): Harness => {
     reads: 0,
     peak: 0,
     owners: [],
+    failSleep: false,
     block: false,
     pending: null,
     settle: async () => undefined,
@@ -72,6 +74,10 @@ const harness = (): Harness => {
       return task(body as (cx: AsyncContext) => Promise<void>);
     },
     sleep: async () => {
+      if (state.failSleep) {
+        throw new Error('sleep refused');
+      }
+
       await Promise.resolve();
     },
   } as unknown as AsyncContext;
@@ -153,7 +159,7 @@ describe('repoStatus', () => {
     const scan = await read(h, { request: request({ after: 900 }) });
 
     expect(h.reads).toBe(1);
-    const status = scan?.kind === 'ok' ? scan.status : null;
+    const status = scan?.kind === 'completed' ? scan.status : null;
 
     expect(status).toEqual(ok(' M a.ts\0'));
     expect(scan?.started).toBe(1000);
@@ -390,6 +396,25 @@ describe('repoStatus', () => {
     await h.settle();
 
     expect(await pendingRead).toBeNull();
+  });
+
+  test('reports a task that fails before it starts instead of starting another', async () => {
+    const h = harness();
+
+    h.failSleep = true;
+
+    const scan = read(h, { request: request({ after: 900 }) });
+    let refusal: unknown = null;
+
+    try {
+      await scan;
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(String(refusal)).toBe('Error: sleep refused');
+    expect(h.reads).toBe(0);
+    expect(h.owners).toHaveLength(1);
   });
 
   test('runs one status read per repository however many panels read at once', async () => {

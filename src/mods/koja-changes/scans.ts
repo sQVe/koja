@@ -4,7 +4,10 @@ import type { ExecResult } from 'herdr';
 import type { ReadRequest, ScanTiming } from './due.ts';
 import { pollMilliseconds } from './due.ts';
 
-export type RepoScan = ({ kind: 'ok'; status: ExecResult } | { kind: 'failed'; error: unknown }) &
+export type RepoScan = (
+  | { kind: 'completed'; status: ExecResult }
+  | { kind: 'failed'; error: unknown }
+) &
   ScanTiming;
 
 export interface ScanHost {
@@ -107,6 +110,22 @@ const finishTiming = (timing: ScanProgress, host: ScanHost): void => {
   timing.pollAt = finished + Math.max(pollMilliseconds, delay);
 };
 
+// Records the status read and the timing it implies. A status failure is part of the scan's result,
+// while a failure of the task itself reaches the read.
+const measure = async (scope: ScanScope, timing: ScanProgress): Promise<void> => {
+  try {
+    timing.status = await scope.host.status(scope.root, scope.on);
+  } catch (error) {
+    timing.error = error;
+  } finally {
+    finishTiming(timing, scope.host);
+
+    if (timing.status?.code !== 0 && scans.get(scope.key)?.timing === timing) {
+      scans.delete(scope.key);
+    }
+  }
+};
+
 const startScan = (scope: ScanScope, request: ReadRequest): ScanEntry => {
   const timing: ScanProgress = {
     started: null,
@@ -129,23 +148,13 @@ const startScan = (scope: ScanScope, request: ReadRequest): ScanEntry => {
       try {
         await scanCx.sleep(sleepMilliseconds);
 
-        if (!request.allowHidden && !scope.host.visible()) {
-          return;
+        if (request.allowHidden || scope.host.visible()) {
+          timing.started = scope.host.now();
+
+          await measure(scope, timing);
         }
-
-        timing.started = scope.host.now();
-
-        try {
-          timing.status = await scope.host.status(scope.root, scope.on);
-        } catch (error) {
-          timing.error = error;
-        } finally {
-          finishTiming(timing, scope.host);
-
-          if (timing.status?.code !== 0 && scans.get(scope.key)?.timing === timing) {
-            scans.delete(scope.key);
-          }
-        }
+      } catch (error) {
+        timing.error = error;
       } finally {
         settle();
       }
@@ -169,7 +178,7 @@ const finishedScan = (scan: ScanEntry): RepoScan | null => {
     return { kind: 'failed', error, ...timing };
   }
 
-  return { kind: 'ok', status, ...timing };
+  return { kind: 'completed', status, ...timing };
 };
 
 const chooseScan = (scope: ScanScope, request: ReadRequest, now: number): ScanEntry | null => {
@@ -233,6 +242,14 @@ export const repoStatus = async (read: ScanRead): Promise<RepoScan | null> => {
   // rather than joining it again.
   if (scans.get(scope.key) === scan) {
     scans.delete(scope.key);
+  }
+
+  if (scan.timing.error instanceof Error) {
+    throw scan.timing.error;
+  }
+
+  if (scan.timing.error !== null) {
+    throw new Error('the scan task failed');
   }
 
   return repoStatus(read);
