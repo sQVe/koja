@@ -334,6 +334,8 @@ export default class Changes extends View {
     request: ReadRequest,
   ): Error | null {
     return this.spawnTask(cx, async (taskCx) => {
+      let published = false;
+
       try {
         const repository = await readRepository(exec, cwd, on);
 
@@ -372,24 +374,29 @@ export default class Changes extends View {
           return;
         }
 
-        await this.applyScan(scan, root, on, key, visit, request);
+        published = await this.applyScan(scan, root, on, key, visit, request);
       } catch (error) {
         if (this.isCurrent(key, visit)) {
           this.state = applyRead(this.state, { failure: String(error) }, nowSeconds());
         }
       } finally {
-        if (this.due?.key === key && this.visit === visit) {
-          this.loading = false;
-        }
-
-        if (this.pendingCommit) {
-          this.pendingCommit = false;
-          this.commit(taskCx);
-        }
-
-        taskCx.notify();
+        this.endRead(taskCx, key, visit, published);
       }
     });
+  }
+
+  private endRead(taskCx: AsyncContext, key: string, visit: number, published: boolean): void {
+    if (this.due?.key === key && this.visit === visit) {
+      this.loading = false;
+    }
+
+    // A read that produced no usable result leaves the queued commit for the catch-up read.
+    if (this.pendingCommit && published) {
+      this.pendingCommit = false;
+      this.commit(taskCx);
+    }
+
+    taskCx.notify();
   }
 
   private async applyScan(
@@ -399,7 +406,7 @@ export default class Changes extends View {
     key: string,
     visit: number,
     request: ReadRequest,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (this.due !== null) {
       this.due = afterScan(this.due, scan, request);
     }
@@ -407,7 +414,7 @@ export default class Changes extends View {
     // A scan that started before this request asked cannot answer it, so neither its result nor its
     // failure is published. The catch-up read fetches the repository again.
     if (request.urgent && !answersRequest(scan, request)) {
-      return;
+      return false;
     }
 
     if (scan.kind === 'failed') {
@@ -421,10 +428,12 @@ export default class Changes extends View {
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);
 
     if (!this.isCurrent(key, visit)) {
-      return;
+      return false;
     }
 
     await this.applySnapshot(snapshot, key, visit);
+
+    return true;
   }
 
   private async applySnapshot(

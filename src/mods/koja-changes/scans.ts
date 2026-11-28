@@ -273,11 +273,8 @@ const readScan = async (
   }
 
   // The joined scan started before this read asked, so its result, and any failure in it, cannot
-  // answer the read. Dropping the entry makes the follow-up start its own scan.
-  if (scans.get(scope.key) === scan) {
-    scans.delete(scope.key);
-  }
-
+  // answer the read. The follow-up starts its own scan, because a finished entry that misses the
+  // cutoff is not reusable, and the entry stays cached for the panels it can still answer.
   return readScan(scope, read, true);
 };
 
