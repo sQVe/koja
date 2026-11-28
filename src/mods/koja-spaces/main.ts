@@ -9,8 +9,7 @@ import { readDataState } from '../../data/consumer.ts';
 import { startDataHost } from '../../data/host.ts';
 import { placeOfSpace, placesOf } from '../../data/places.ts';
 import { createPullRetryClient } from '../../data/pullRetry/pullRetry.ts';
-import type { DragState } from '../../kit/drag.ts';
-import { dragLine, dropAction, noDrag, setDragOver, startDrag } from '../../kit/drag.ts';
+import { dragLine } from '../../kit/drag.ts';
 import type { StatusRollup } from '../../kit/index.ts';
 import {
   colors,
@@ -40,14 +39,13 @@ import { listModelOf } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import { projectRows } from './projectRows.ts';
 import type { Project } from './projects.ts';
-import { groupProjects, noFolds } from './projects.ts';
+import { groupProjects } from './projects.ts';
 import { selectedFooter } from './selectedFooter.ts';
+import { createSidebarDrag } from './sidebarDrag.ts';
 import { sidebarViewKey, readSidebarView } from './sidebarView.ts';
-import type { ProjectChildren } from './spaceDrop.ts';
-import { canDrop, dropMoves, projectDropMoves } from './spaceDrop.ts';
 import { spaceLinksOf } from './spaceLinks.ts';
 import { createOrderPublisher } from './spaceOrder.ts';
-import type { HeaderState, ReorderCallbacks, RowInteraction, RowState } from './spaceRows.ts';
+import type { HeaderState, RowInteraction, RowState } from './spaceRows.ts';
 import { attachReorder, headerRow, row as spaceRow } from './spaceRows.ts';
 import { stackCardOf } from './stackCard.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
@@ -56,8 +54,6 @@ import type { VisibilityResult, VisibilityState } from './visibility.ts';
 import { advanceVisibility, initialVisibility } from './visibility.ts';
 import type { WaitTimes } from './waitTimes.ts';
 import { advanceWaitTimes, readWaitTimes, waitAge } from './waitTimes.ts';
-
-type SidebarDrag = { kind: 'space'; state: DragState } | { kind: 'project'; state: DragState };
 
 // Herdr's runtime has the Web Crypto global, but its declarations do not name it.
 declare const crypto: { randomUUID: () => string };
@@ -110,9 +106,13 @@ export default class Spaces extends View {
 
   private visibility: VisibilityState = initialVisibility(liveSpaceIds());
 
-  private drag: SidebarDrag = { kind: 'space', state: noDrag };
-
-  private refused: string | null = null;
+  private readonly drag = createSidebarDrag({
+    listedSpaces: (state) => this.listedSpaces(state),
+    projects: (state) => this.projects(state),
+    select: (id) => {
+      runSpaceCommand(this.selectionDeps(), { name: 'space.select', args: { id } });
+    },
+  });
 
   private hovered: string | null = null;
 
@@ -174,7 +174,7 @@ export default class Spaces extends View {
     const topStrip = div().flex_none().h(topStripHeight());
 
     const switchLine = viewBar(storage, (cx) => {
-      this.endDrag();
+      this.drag.endDrag();
       this.revealedActive = null;
       cx.notify();
     });
@@ -200,7 +200,7 @@ export default class Spaces extends View {
         }
       })
       .on_mouse_up('left', (_event, cx) => {
-        this.endDrag();
+        this.drag.endDrag();
         cx.notify();
       })
       .children(this.listRows(state, model, ids, active));
@@ -393,36 +393,6 @@ export default class Spaces extends View {
     return this.currentModel(state, this.listedSpaces(state)).ids;
   }
 
-  private projectChildren(state: DataState): ProjectChildren[] {
-    return groupProjects(this.listedSpaces(state), noFolds).map((project) =>
-      project.spaces.map((row) => row.space.id),
-    );
-  }
-
-  private projectKeys(state: DataState): string[] {
-    return this.projects(state).map((project) => project.key);
-  }
-
-  private dragFor(kind: SidebarDrag['kind']): DragState {
-    return this.drag.kind === kind ? this.drag.state : noDrag;
-  }
-
-  private projectMoves(state: DataState, source: string, target: Project, ids: readonly string[]) {
-    const projects = groupProjects(this.listedSpaces(state), noFolds)
-      .filter((project) => project.machine === (target.machine ?? null))
-      .map((project) => {
-        const members = project.spaces.map((row) => row.space.id);
-
-        if (project.main !== null) {
-          members.push(project.main.space.id);
-        }
-
-        return { key: project.key, members };
-      });
-
-    return projectDropMoves(ids, projects, source, target.key);
-  }
-
   private isWaiting(): boolean {
     return spaces().some((space) => !this.visibility.shown.has(space.id));
   }
@@ -438,8 +408,8 @@ export default class Spaces extends View {
 
     return {
       title: model.title,
-      drag: this.dragFor('space'),
-      refused: this.refused,
+      drag: this.drag.dragFor('space'),
+      refused: this.drag.refused,
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
       need: model.need,
@@ -474,18 +444,7 @@ export default class Spaces extends View {
     cursor: string | null,
     now: number,
   ): Element {
-    const interaction: RowInteraction = {
-      kind: 'reorder',
-      start: (space, rowIds) => {
-        this.drag = { kind: 'space', state: startDrag(rowIds, rowIds.indexOf(space.id)) };
-      },
-      move: (space, cx) => {
-        this.dragOver(space, cx);
-      },
-      drop: (space, rowIds, cx) => {
-        this.drop(space, rowIds, cx);
-      },
-    };
+    const interaction = this.drag.spaceInteraction();
 
     const state = this.rowState(model, cursor, now, interaction);
 
@@ -504,12 +463,12 @@ export default class Spaces extends View {
     const waiting = { id: main.space.id, status: main.status, active: main.space.active };
 
     const state: HeaderState = {
-      drag: this.dragFor('project'),
-      refused: this.refused,
+      drag: this.drag.dragFor('project'),
+      refused: this.drag.refused,
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
       hovered: this.hovered,
-      reorder: this.projectReorder(project, ids),
+      reorder: this.drag.projectReorder(project, ids),
       onHover: this.setHovered,
       toggleFold: this.toggleFold,
       links: spaceLinksOf(model),
@@ -529,7 +488,7 @@ export default class Spaces extends View {
   };
 
   private readonly toggleFold = (key: string, cx: Context): void => {
-    this.endDrag();
+    this.drag.endDrag();
     this.foldedProjects.toggle(key);
     cx.notify();
   };
@@ -596,9 +555,10 @@ export default class Spaces extends View {
       drawMain: (project, main) =>
         keepRow(main, this.drawMain(project, modelOf(main), ids, keys, cursor, now)),
       foldDrag: (project) => {
-        const drag = this.dragFor('project');
+        const drag = this.drag.dragFor('project');
 
-        const drop = this.refused === project.key ? 'refused' : dragLine(drag, project.key, keys);
+        const drop =
+          this.drag.refused === project.key ? 'refused' : dragLine(drag, project.key, keys);
 
         return {
           dragged: drag.source === project.key && drag.over !== project.key,
@@ -606,7 +566,7 @@ export default class Spaces extends View {
         };
       },
       attachFoldDrag: (element, project) => {
-        attachReorder(element, this.projectReorder(project, ids));
+        attachReorder(element, this.drag.projectReorder(project, ids));
       },
       pullFailed: (git) => pullFailedAt(state, git),
       retryPull: this.retryPull,
@@ -647,113 +607,5 @@ export default class Spaces extends View {
     if (activeIndex >= 0) {
       this.scroll.scroll_to_item(activeIndex);
     }
-  }
-
-  private projectDragOver(project: Project, cx: Context): void {
-    const { source, over } = this.drag.state;
-
-    if (source === null || over === project.key || this.refused === project.key) {
-      return;
-    }
-
-    const state = readDataState(shared, Date.now());
-    const sourceProject = this.projects(state).find((candidate) => candidate.key === source);
-    const sameMachine = sourceProject !== undefined && sourceProject.machine === project.machine;
-    const allowed = this.drag.kind === 'project' && sameMachine;
-
-    this.drag = { ...this.drag, state: setDragOver(this.drag.state, project.key, allowed) };
-    this.refused = allowed ? null : project.key;
-    cx.notify();
-  }
-
-  private dropProject(project: Project, ids: readonly string[], cx: Context): void {
-    const state = readDataState(shared, Date.now());
-    const action = dropAction(this.dragFor('project'), project.key, this.projectKeys(state));
-
-    this.endDrag();
-
-    if (action?.kind === 'move') {
-      for (const move of this.projectMoves(state, action.id, project, ids)) {
-        run('space.move', { id: move.id, index: move.index });
-      }
-    } else if (action?.kind === 'select' && project.main !== null) {
-      runSpaceCommand(this.selectionDeps(), {
-        name: 'space.select',
-        args: { id: project.main.space.id },
-      });
-    }
-
-    cx.notify();
-  }
-
-  private projectReorder(project: Project, ids: readonly string[]): ReorderCallbacks {
-    return {
-      start: () => {
-        const keys = this.projectKeys(readDataState(shared, Date.now()));
-
-        this.drag = { kind: 'project', state: startDrag(keys, keys.indexOf(project.key)) };
-      },
-      move: (cx) => {
-        this.projectDragOver(project, cx);
-      },
-      drop: (cx) => {
-        this.dropProject(project, ids, cx);
-      },
-    };
-  }
-
-  private endDrag(): void {
-    this.drag = { kind: 'space', state: noDrag };
-    this.refused = null;
-  }
-
-  private canDropOn(state: DataState, sourceId: string, space: SpaceInfo): boolean {
-    const source = spaces().find((candidate) => candidate.id === sourceId);
-
-    const sameMachine =
-      source !== undefined && (source.machine ?? null) === (space.machine ?? null);
-
-    if (!sameMachine) {
-      return false;
-    }
-
-    return canDrop(this.projectChildren(state), sourceId, space.id);
-  }
-
-  private dragOver(space: SpaceInfo, cx: Context): void {
-    const { source, over } = this.drag.state;
-
-    if (source === null || space.id === over || space.id === this.refused) {
-      return;
-    }
-
-    const state = readDataState(shared, Date.now());
-    const allowed = this.drag.kind === 'space' && this.canDropOn(state, source, space);
-
-    this.drag = { ...this.drag, state: setDragOver(this.drag.state, space.id, allowed) };
-    this.refused = allowed ? null : space.id;
-    cx.notify();
-  }
-
-  private drop(space: SpaceInfo, ids: readonly string[], cx: Context): void {
-    const action = dropAction(this.dragFor('space'), space.id, ids);
-
-    this.endDrag();
-
-    if (action?.kind === 'move') {
-      const state = readDataState(shared, Date.now());
-      const moves = dropMoves(ids, this.projectChildren(state), action.id, space.id);
-
-      for (const move of moves) {
-        run('space.move', { id: move.id, index: move.index });
-      }
-    } else if (action?.kind === 'select') {
-      runSpaceCommand(this.selectionDeps(), {
-        name: 'space.select',
-        args: { id: action.id },
-      });
-    }
-
-    cx.notify();
   }
 }
