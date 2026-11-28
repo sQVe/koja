@@ -1,16 +1,17 @@
 import { afterAll, describe, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../tests/drawn.ts';
-import { drawn, drawnTexts, elementsWithStyle } from '../../tests/drawn.ts';
+import { drawn, drawnTexts, elementsWithStyle, textColorOf } from '../../tests/drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts';
 
 interface StackProgressOptions {
   merged: number;
   total: number;
   label: 'count' | 'merged';
+  muted?: boolean;
 }
 
-const palette = { dim: '#2b2b3b', foreground: '#000000' } as const;
+const palette = { dim: '#2b2b3b', foreground: '#000000', muted: '#4b4b5b' } as const;
 
 Object.assign(globalThis, { kojaModName: 'koja' });
 
@@ -55,5 +56,13 @@ describe('stackProgress', () => {
     expect(fills(progress)).toEqual([]);
     expect(elementsWithStyle(progress, 'bg')).toHaveLength(1);
     expect(drawnTexts(progress)).toEqual(['0/0']);
+  });
+
+  test('a muted count draws in muted ink and keeps the bar dim', () => {
+    const progress = stackProgress({ merged: 3, total: 8, label: 'merged', muted: true });
+    const fillWidths = fills(progress).map((fill) => fill.styles['w']);
+
+    expect(textColorOf(progress, '3/8 merged')).toBe(palette.muted);
+    expect(fillWidths).toEqual([[4.5]]);
   });
 });

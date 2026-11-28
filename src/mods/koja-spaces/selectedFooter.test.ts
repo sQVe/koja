@@ -203,6 +203,42 @@ describe('selectedFooter', () => {
     expect(drawnTexts(footer)).toContain('1/3 merged');
   });
 
+  test('a failed PR read draws the merged progress in muted ink', () => {
+    const stack: SpaceStack = {
+      pulls: [
+        stackPull({
+          branch: 'me-9-nine',
+          number: 9,
+          url: 'https://example.invalid/koja/pull/9',
+          title: 'The merged pull',
+          state: 'merged',
+        }),
+        stackPull({
+          branch: 'me-10-ten',
+          number: 10,
+          url: 'https://example.invalid/koja/pull/10',
+          title: 'The checked-out pull',
+          state: 'open',
+          checkedOut: true,
+        }),
+      ],
+      merged: 1,
+      total: 2,
+    };
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', stack, failed: true })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(textColorOf(footer, '1/2 merged')).toBe(themeColors.muted);
+  });
+
   test('a selected space outside any stack shows its title without a bar', () => {
     const footer = selectedFooter(liveState, modelOf([rowModel({ id: 'w' })]), 'w');
 

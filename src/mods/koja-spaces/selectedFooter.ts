@@ -84,7 +84,7 @@ export const selectedFooter = (
 
   return spaceFooter({
     title: rowModel.title,
-    ...(progress === null ? {} : { progress }),
+    ...(progress === null ? {} : { progress: { ...progress, muted: rowModel.failed } }),
     ...(ownLine === undefined ? {} : { pull: ownLine }),
     ...(stack === undefined ? {} : { stack }),
     place: placeOf(rowModel),

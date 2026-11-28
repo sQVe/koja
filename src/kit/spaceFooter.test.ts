@@ -1,20 +1,31 @@
 import { afterAll, describe, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../tests/drawn.ts';
-import { drawn, drawnTexts, elementAroundText, elementWithText } from '../../tests/drawn.ts';
+import {
+  drawn,
+  drawnTexts,
+  elementAroundText,
+  elementWithText,
+  textColorOf,
+} from '../../tests/drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts';
 import { rowHeight } from './size.ts';
 
 interface SpaceFooterOptions {
   title: string;
-  progress?: { merged: number; total: number };
+  progress?: { merged: number; total: number; muted?: boolean };
   pull?: { link: DrawnElement; status: string; muted?: boolean };
   stack?: { work: 'conflict' | 'failing' | 'review' | 'restack' | 'merge'; pull: number | null };
   place?: { project: string; space?: string };
   links: DrawnElement[];
 }
 
-const palette = { border: '#1a1a1a', dim: '#2b2b3b', foreground: '#3c3c4c' } as const;
+const palette = {
+  border: '#1a1a1a',
+  dim: '#2b2b3b',
+  foreground: '#3c3c4c',
+  muted: '#5c5c6c',
+} as const;
 
 Object.assign(globalThis, { kojaModName: 'koja' });
 
@@ -147,6 +158,12 @@ describe('spaceFooter', () => {
 
   test('a space with no stack draws no progress', () => {
     expect(drawnTexts(footerOf())).toEqual(['Tau workflow sidebar', 'ME-1175', '·', '#504']);
+  });
+
+  test('a failed read draws the progress in muted ink', () => {
+    const footer = footerOf({ merged: 3, total: 8, muted: true });
+
+    expect(textColorOf(footer, '3/8 merged')).toBe(palette.muted);
   });
 
   test('a footer with no links draws only the title line', () => {

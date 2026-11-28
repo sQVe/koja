@@ -18,7 +18,7 @@ export interface SpaceFooterNeed {
 
 export interface SpaceFooterOptions {
   title: string;
-  progress?: { merged: number; total: number };
+  progress?: { merged: number; total: number; muted?: boolean };
   pull?: { link: Element; status: string; muted?: boolean };
   stack?: SpaceFooterNeed;
   place?: SpaceFooterPlace;
