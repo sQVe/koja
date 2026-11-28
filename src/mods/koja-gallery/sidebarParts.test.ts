@@ -72,3 +72,19 @@ describe('gallery fact line specimen', () => {
     expect(separatorsIn(part, 'fix-crash')).toBe(0);
   });
 });
+
+describe('gallery selected footer specimen', () => {
+  test('draws the own PR status above a distinct stack PR', () => {
+    const part = sampleNamed(
+      sidebarParts() as unknown as DrawnElement[],
+      'Selected-space footer with a stack, then with none',
+    );
+
+    const texts = drawnTexts(part);
+
+    expect(texts).toContain('#504');
+    expect(texts).toContain('· Checks passing');
+    expect(texts).toContain('Stack: #503 · CI failing');
+    expect(texts).toContain('ME-1175');
+  });
+});

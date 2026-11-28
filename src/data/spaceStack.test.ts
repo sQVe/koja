@@ -381,16 +381,61 @@ describe('worktreeStackFactsOf', () => {
   });
 
   test('gives the branch need for a worktree outside any stack', () => {
-    const facts = factsOf({
-      stack: [],
-      branch: 'me-1-one',
-      pulls: [pullFacts({ number: 11, headRefName: 'me-1-one', review: 'changesRequested' })],
-    });
+    const pull = pullFacts({ number: 11, headRefName: 'me-1-one', review: 'changesRequested' });
+
+    const facts = factsOf({ stack: [], branch: 'me-1-one', pulls: [pull] });
 
     expect(worktreeStackFactsOf(facts, worktree.key)).toEqual({
       stack: null,
       title: null,
       need: 'review',
+      ownPull: { number: 11, url: pull.url, pull },
     });
+  });
+
+  test('the own pull prefers the recorded number over a live fork', () => {
+    const fork = pullFacts({
+      number: 99,
+      headRefName: 'me-1-one',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const recorded = pullFacts({
+      number: 11,
+      headRefName: 'me-1-one',
+      checks: { kind: 'read', value: 'failing' },
+    });
+
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pulls: [fork, recorded],
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toEqual({
+      number: 11,
+      url: recorded.url,
+      pull: recorded,
+    });
+  });
+
+  test('the own pull falls back to the recorded number when no head branch matches', () => {
+    const recorded = pullFacts({ number: 11, headRefName: 'me-1-old' });
+
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pulls: [recorded],
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(11);
+  });
+
+  test('a stack branch with no pull has no own pull', () => {
+    const facts = factsOf({ stack: ['me-1-one'], branch: 'me-1-one' });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
   });
 });

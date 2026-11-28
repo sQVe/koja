@@ -1,4 +1,3 @@
-import type { SpaceStack } from '../../data/spaceStack.ts';
 import type { RowModel } from './listModel.ts';
 
 export interface SpaceLinks {
@@ -15,28 +14,18 @@ const ticketLinkOf = (model: RowModel): SpaceLinks['ticket'] => {
   return { id: model.ticket.id, url: model.ticket.url };
 };
 
-const checkedOutPullOf = (stack: SpaceStack): SpaceLinks['pull'] => {
-  const checkedOut = stack.pulls.find((pull) => pull.checkedOut);
-  const number = checkedOut?.number ?? null;
-  const url = checkedOut?.url ?? null;
-
-  if (number === null || url === null) {
-    return null;
-  }
-
-  return { number, url };
-};
-
 const pullLinkOf = (model: RowModel): SpaceLinks['pull'] => {
-  if (model.stack !== null) {
-    return checkedOutPullOf(model.stack);
-  }
+  const ownPull = model.ownPull;
 
-  if (model.pull === null) {
+  if (ownPull === null) {
     return null;
   }
 
-  return { number: model.pull.number, url: model.pull.url };
+  if (ownPull.url === null) {
+    return null;
+  }
+
+  return { number: ownPull.number, url: ownPull.url };
 };
 
 export const spaceLinksOf = (model: RowModel): SpaceLinks => ({

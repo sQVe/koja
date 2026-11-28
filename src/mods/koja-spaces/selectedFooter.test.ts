@@ -59,6 +59,7 @@ describe('selectedFooter', () => {
     }
 
     expect(openedUrls(footer, 'ME-1180')).toEqual(['https://linear.app/sqve/issue/ME-1180']);
+    expect(drawnTexts(footer)).toContain('koja');
   });
 
   test("a stack footer links the PR its card shows, not the branch's other pull", () => {
@@ -154,6 +155,7 @@ describe('selectedFooter', () => {
 
     expect(clickablesWithText(footer, '#11')).toEqual([]);
     expect(clickablesWithText(footer, '#99')).toEqual([]);
+    expect(drawnTexts(footer)).not.toContain('· Checks unknown');
   });
 
   test("a selected stack space's footer shows merged over total merged", () => {
@@ -231,6 +233,7 @@ describe('selectedFooter', () => {
 
     expect(texts).toContain('koja');
     expect(texts).not.toContain('name-w');
+    expect(texts.filter((text) => text === 'koja')).toHaveLength(1);
   });
 
   test('the footer links line leads with the project name', () => {
@@ -254,7 +257,14 @@ describe('selectedFooter', () => {
       throw new Error('The selected space draws no footer.');
     }
 
-    expect(drawnTexts(footer)).toEqual(['name-w', 'koja', '·', 'ME-1180', '·', '#505']);
+    expect(drawnTexts(footer)).toEqual([
+      'name-w',
+      '#505',
+      '· Checks unknown',
+      'koja',
+      '·',
+      'ME-1180',
+    ]);
   });
 
   test('the footer need line names the PR the shown need comes from', () => {
@@ -268,7 +278,81 @@ describe('selectedFooter', () => {
       throw new Error('The selected space draws no footer.');
     }
 
-    expect(drawnTexts(footer)).toContain('#503 · CI failing');
+    expect(drawnTexts(footer)).toContain('Stack: #503 · CI failing');
+  });
+
+  test('the footer names the own PR status above a need from a lower stack PR', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      url: 'https://example.invalid/koja/pull/505',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, need: 'failing', needPull: 503 })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual([
+      'name-w',
+      '#505',
+      '· Checks passing',
+      'Stack: #503 · CI failing',
+      'koja',
+    ]);
+
+    expect(textColorOf(footer, '· Checks passing')).toBe(themeColors.dim);
+    expect(textColorOf(footer, 'Stack: #503 · CI failing')).toBe(themeColors.dim);
+    expect(openedUrls(footer, '#505')).toEqual(['https://example.invalid/koja/pull/505']);
+  });
+
+  test('a need with no known PR draws no stack line', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, need: 'restack' })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).not.toContain('Restack needed');
+  });
+
+  test('a need raised by the own PR draws no stack line', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      checks: { kind: 'read', value: 'failing' },
+    });
+
+    const footer = selectedFooter(
+      liveState,
+      modelOf([rowModel({ id: 'w', pull, need: 'failing', needPull: 505 })]),
+      'w',
+    );
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    const texts = drawnTexts(footer);
+
+    expect(texts).toContain('· CI failing');
+    expect(texts.some((text) => text.startsWith('Stack:'))).toBe(false);
   });
 
   test('a failed PR read draws the need line and the PR number in muted ink', () => {
@@ -280,7 +364,15 @@ describe('selectedFooter', () => {
 
     const footer = selectedFooter(
       liveState,
-      modelOf([rowModel({ id: 'w', pull, need: 'failing', needPull: 503, failed: true })]),
+      modelOf([
+        rowModel({
+          id: 'w',
+          pull,
+          need: 'failing',
+          needPull: 503,
+          failed: true,
+        }),
+      ]),
       'w',
     );
 
@@ -288,7 +380,24 @@ describe('selectedFooter', () => {
       throw new Error('The selected space draws no footer.');
     }
 
-    expect(textColorOf(footer, '#503 · CI failing')).toBe(themeColors.muted);
     expect(textColorOf(footer, '#505')).toBe(themeColors.muted);
+    expect(textColorOf(footer, '· Checks unknown')).toBe(themeColors.muted);
+    expect(textColorOf(footer, 'Stack: #503 · CI failing')).toBe(themeColors.muted);
+  });
+
+  test('a linked worktree with a PR and no ticket keeps the project on the links line', () => {
+    const pull = pullFacts({
+      number: 505,
+      headRefName: 'me-505-top',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const footer = selectedFooter(liveState, modelOf([rowModel({ id: 'w', pull })]), 'w');
+
+    if (footer === null) {
+      throw new Error('The selected space draws no footer.');
+    }
+
+    expect(drawnTexts(footer)).toEqual(['name-w', '#505', '· Checks passing', 'koja']);
   });
 });

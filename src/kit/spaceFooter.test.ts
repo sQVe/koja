@@ -7,7 +7,8 @@ import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts
 interface SpaceFooterOptions {
   title: string;
   progress?: { merged: number; total: number };
-  need?: { work: 'conflict' | 'failing' | 'review' | 'restack' | 'merge'; pull: number | null };
+  pull?: { link: DrawnElement; status: string; muted?: boolean };
+  stack?: { work: 'conflict' | 'failing' | 'review' | 'restack' | 'merge'; pull: number | null };
   links: DrawnElement[];
 }
 
@@ -51,8 +52,16 @@ const footerOf = (progress?: SpaceFooterOptions['progress']): DrawnElement =>
 const needFooterOf = (pull: number | null): DrawnElement =>
   spaceFooter({
     title: 'Tau workflow sidebar',
-    need: { work: 'failing', pull },
+    stack: { work: 'failing', pull },
     links: [textElement('ME-1175'), textElement('#504')],
+  });
+
+const ownFooterOf = (): DrawnElement =>
+  spaceFooter({
+    title: 'Fixture PR 505',
+    pull: { link: textElement('#505'), status: 'Checks passing' },
+    stack: { work: 'failing', pull: 503 },
+    links: [textElement('qa-stack-top')],
   });
 
 describe('spaceFooter', () => {
@@ -90,7 +99,7 @@ describe('spaceFooter', () => {
 
     expect(drawnTexts(footer)).toEqual([
       'Tau workflow sidebar',
-      '#503 · CI failing',
+      'Stack: #503 · CI failing',
       'ME-1175',
       '·',
       '#504',
@@ -99,5 +108,15 @@ describe('spaceFooter', () => {
 
   test('a footer need with no known PR names the need alone', () => {
     expect(drawnTexts(needFooterOf(null))).toContain('CI failing');
+  });
+
+  test('a footer draws the own PR above the stack line and the links', () => {
+    expect(drawnTexts(ownFooterOf())).toEqual([
+      'Fixture PR 505',
+      '#505',
+      '· Checks passing',
+      'Stack: #503 · CI failing',
+      'qa-stack-top',
+    ]);
   });
 });

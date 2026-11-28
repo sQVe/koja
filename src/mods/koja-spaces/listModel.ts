@@ -5,15 +5,15 @@ import type { StackNeed } from '../../data/pullNeeds.ts';
 import { pullStackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
 import type { Facts, TicketFacts } from '../../data/snapshot.ts';
-import type { SpaceStack, WorktreeStackFacts } from '../../data/spaceStack.ts';
+import type { OwnPull, SpaceStack, WorktreeStackFacts } from '../../data/spaceStack.ts';
 import { worktreeStackFactsOf } from '../../data/spaceStack.ts';
 import type { KeptNeed } from './gitFacts.ts';
-import { needAt, pullFailedAt, pullFactsOf } from './gitFacts.ts';
+import { needAt, pullFailedAt } from './gitFacts.ts';
 import type { InboxGroup } from './inbox.ts';
 import { inboxGroups, inboxIds } from './inbox.ts';
 import type { Project } from './projects.ts';
 import { groupProjects, noFolds, shownRows, shownSpaces } from './projects.ts';
-import { pullOf } from './pulls.ts';
+import { ownPullStatus } from './pullStatus.ts';
 import { rowTitleOf, showsTitle } from './rows.ts';
 import type { SidebarView } from './sidebarView.ts';
 import type { FoldedKeys, GitInfo, ListedSpace } from './tree.ts';
@@ -28,6 +28,8 @@ export interface RowModel {
   need: StackNeed | null;
   // The stack PR that raises the shown need, when one is known.
   needPull: number | null;
+  ownPull: OwnPull | null;
+  ownStatus: string | null;
   stack: SpaceStack | null;
   // The row's PR facts come from a failed read.
   failed: boolean;
@@ -101,6 +103,18 @@ const needPullOf = (
   return pull !== null && pullStackNeed(pull, 'none') === need ? pull.number : null;
 };
 
+const ownPullFactsOf = (
+  stackFacts: WorktreeStackFacts | null,
+): { ownPull: OwnPull | null; pull: Pull | null; ownStatus: string | null } => {
+  const ownPull = stackFacts?.ownPull ?? null;
+
+  return {
+    ownPull,
+    pull: ownPull?.pull ?? null,
+    ownStatus: ownPull === null ? null : ownPullStatus(ownPull.pull),
+  };
+};
+
 const rowModelOf = (
   state: DataState,
   row: ListedSpace,
@@ -111,7 +125,7 @@ const rowModelOf = (
   const readable = readableRowOf(state, row);
   const stackFacts = readable === null ? null : stackFactsOf(readable);
   const ticket = ticketOf(readable);
-  const pull = pullOf(row.git, pullFactsOf(state));
+  const { ownPull, pull, ownStatus } = ownPullFactsOf(stackFacts);
   const ticketTitle = ticketTitleOf(ticket, stackFacts?.title ?? null);
 
   const title = headerTitle ?? rowTitleOf(row.space.named, row.space.name, pull, ticketTitle);
@@ -127,6 +141,8 @@ const rowModelOf = (
     ticketTitle,
     need,
     needPull: needPullOf(stack, pull, need),
+    ownPull,
+    ownStatus,
     stack,
     failed: readable !== null && pullFailedAt(state, readable.git),
   };

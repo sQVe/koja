@@ -19,7 +19,8 @@ export interface SpaceFooterNeed {
 export interface SpaceFooterOptions {
   title: string;
   progress?: { merged: number; total: number };
-  need?: SpaceFooterNeed;
+  pull?: { link: Element; status: string; muted?: boolean };
+  stack?: SpaceFooterNeed;
   links: Element[];
 }
 
@@ -59,13 +60,24 @@ const progressOf = (options: SpaceFooterOptions): Element[] => {
   return [stackProgress({ ...options.progress, label: 'merged' })];
 };
 
-const needOf = (options: SpaceFooterOptions): Element[] => {
-  if (options.need === undefined) {
+const pullOf = (options: SpaceFooterOptions): Element[] => {
+  if (options.pull === undefined) {
     return [];
   }
 
-  const text = workNeedText(options.need.work, options.need.pull);
-  const color = options.need.muted === true ? 'muted' : undefined;
+  const color = options.pull.muted === true ? 'muted' : undefined;
+  const status = roleText('detail', `· ${options.pull.status}`, color);
+
+  return [footerLine(options.pull.link, [status])];
+};
+
+const stackOf = (options: SpaceFooterOptions): Element[] => {
+  if (options.stack === undefined) {
+    return [];
+  }
+
+  const text = workNeedText(options.stack.work, options.stack.pull, { stack: true });
+  const color = options.stack.muted === true ? 'muted' : undefined;
 
   return [footerLine(roleText('detail', text, color))];
 };
@@ -80,7 +92,8 @@ export const spaceFooter = (options: SpaceFooterOptions): Element => {
     .min_w(0)
     .child(separatorRow)
     .child(titleLine)
-    .children(needOf(options));
+    .children(pullOf(options))
+    .children(stackOf(options));
 
   if (options.links.length === 0) {
     return footer;

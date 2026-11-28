@@ -31,10 +31,17 @@ interface WorktreeStack {
   repositoryKey: string;
 }
 
+export interface OwnPull {
+  number: number;
+  url: string | null;
+  pull: Pull | null;
+}
+
 export interface WorktreeStackFacts {
   stack: SpaceStack | null;
   title: string | null;
   need: StackNeed | null;
+  ownPull: OwnPull | null;
 }
 
 const stateOf = (pull: Pull | null): StackPull['state'] => {
@@ -71,27 +78,31 @@ const worktreeStackOf = (facts: Facts, worktree: WorktreeGit): WorktreeStack | n
 const pullOfNumber = (facts: Facts, repositoryKey: string, number: number): Pull | null =>
   facts.pulls[repositoryKey]?.pulls.find((candidate) => candidate.number === number) ?? null;
 
+const pullFor = (facts: Facts, repositoryKey: string, entry: StackBranch): Pull | null => {
+  const live = pullOfBranch(facts.pulls[repositoryKey] ?? null, entry.branch);
+  const recorded = entry.pullNumber;
+
+  // A live pull is found by head branch alone, and a fork can reuse the name. The recorded number
+  // wins when the live pull reports another one, so read that pull by number.
+  if (recorded !== null && live?.number !== recorded) {
+    return pullOfNumber(facts, repositoryKey, recorded);
+  }
+
+  return live;
+};
+
 const stackPullOf = (
   facts: Facts,
   repositoryKey: string,
   entry: StackBranch,
   branch: string | null,
 ): StackPull => {
-  const live = pullOfBranch(facts.pulls[repositoryKey] ?? null, entry.branch);
-  const recorded = entry.pullNumber;
-
-  // A live pull is found by head branch alone, and a fork can reuse the name. The recorded number
-  // wins when the live pull reports another one, so read that pull by number.
-  let pull = live;
-
-  if (recorded !== null && live?.number !== recorded) {
-    pull = pullOfNumber(facts, repositoryKey, recorded);
-  }
+  const pull = pullFor(facts, repositoryKey, entry);
 
   return {
     branch: entry.branch,
     ticket: ticketIdOf(entry.branch, ''),
-    number: pull?.number ?? recorded,
+    number: pull?.number ?? entry.pullNumber,
     url: pull?.url ?? null,
     title: pull?.title ?? null,
     state: stateOf(pull),
@@ -99,6 +110,26 @@ const stackPullOf = (
     restack: entry.restack,
     need: pullStackNeed(pull, entry.restack),
   };
+};
+
+const ownPullOf = (
+  facts: Facts,
+  repositoryKey: string,
+  branch: string | null,
+  stack: Stack | null,
+): OwnPull | null => {
+  const entry = stack?.branches.find((candidate) => candidate.branch === branch);
+
+  if (entry === undefined) {
+    const pull = pullOfBranch(facts.pulls[repositoryKey] ?? null, branch);
+
+    return pull === null ? null : { number: pull.number, url: pull.url, pull };
+  }
+
+  const pull = pullFor(facts, repositoryKey, entry);
+  const number = pull?.number ?? entry.pullNumber;
+
+  return number === null ? null : { number, url: pull?.url ?? null, pull };
 };
 
 const stackIn = (facts: Facts, found: WorktreeStack): SpaceStack => {
@@ -176,6 +207,7 @@ export const worktreeStackFactsOf = (
       stack: null,
       title: null,
       need: branchNeedOf(facts, worktree.repository.key, worktree.branch),
+      ownPull: ownPullOf(facts, worktree.repository.key, worktree.branch, null),
     };
   }
 
@@ -185,6 +217,7 @@ export const worktreeStackFactsOf = (
     stack,
     title: stackTitleIn(facts, found),
     need: mostBlockingNeed(stack.pulls.map((pull) => pull.need)),
+    ownPull: ownPullOf(facts, worktree.repository.key, worktree.branch, found.stack),
   };
 };
 

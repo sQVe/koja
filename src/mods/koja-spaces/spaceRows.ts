@@ -76,6 +76,9 @@ export interface HeaderState extends RowBaseState {
 const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): DropMark | undefined =>
   state.refused === id ? 'refused' : dragLine(state.drag, id, ids);
 
+const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
+  needPull !== null && needPull !== ownPull;
+
 const projectDetail = (projectName: string): Element =>
   detailText(projectName)
     .flex_shrink(spacing.medium)
@@ -164,7 +167,11 @@ export const row = (
   const workSlot =
     state.need === null
       ? emptyWorkSlot()
-      : workIcon(state.need, { pull: state.needPull, muted: state.failed });
+      : workIcon(state.need, {
+          pull: state.needPull,
+          muted: state.failed,
+          stack: stackNeedOf(state.needPull, pull?.number ?? null),
+        });
 
   end.push(workSlot);
 

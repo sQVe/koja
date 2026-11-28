@@ -21,7 +21,7 @@ import {
 } from '../../../kit/index.ts';
 import { stackCardFixture } from '../stackCardFixture.ts';
 import type { FakeProject, FakeSpace, RowLook } from './sidebarPartsData.ts';
-import { fakeProjects, selectedLinks } from './sidebarPartsData.ts';
+import { fakeProjects, selectedLinks, selectedPull, selectedStack } from './sidebarPartsData.ts';
 
 const views = [
   { id: 'projects', label: 'Projects' },
@@ -111,6 +111,8 @@ const selectedFooter = (selected: FakeSpace): Element =>
   spaceFooter({
     title: selected.title,
     ...(selected.stack === undefined ? {} : { progress: selected.stack }),
+    pull: { link: linkText(`#${selectedPull.number}`), status: selectedPull.status },
+    ...(selected.stack === undefined ? {} : { stack: selectedStack }),
     links: selectedLinks.map((link) => linkText(link)),
   });
 

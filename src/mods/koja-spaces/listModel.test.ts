@@ -238,6 +238,34 @@ describe('listModelOf', () => {
     expect(after.rows.get('w')?.need).toBe('failing');
   });
 
+  test('a row carries its own PR status in words', () => {
+    const state = stateOf(factsOf({ pulls: [failingPull] }));
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    expect(model.rows.get('w')?.ownStatus).toBe('CI failing');
+  });
+
+  test('a row without its own PR has no own status', () => {
+    const state = stateOf(factsOf());
+
+    const model = listModelOf({
+      state,
+      listed: [listedOf(state, spaceOf('w', 'idle'))],
+      folds: noFolds,
+      view: 'projects',
+      lastNeeds: new Map(),
+    });
+
+    expect(model.rows.get('w')?.ownStatus).toBeNull();
+  });
+
   test('the Inbox failed list names each failed repository once, in list order', () => {
     const state = stateOf({
       ...twoCheckoutFacts(),

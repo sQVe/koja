@@ -4,6 +4,7 @@ import type { DataState } from '../../data/consumer.ts';
 import { linkText, roleText, spaceFooter } from '../../kit/index.ts';
 import type { SpaceFooterNeed } from '../../kit/index.ts';
 import type { ThemeToken } from '../../kit/palette.ts';
+import type { SpaceFooterOptions } from '../../kit/spaceFooter.ts';
 import type { ListModel, RowModel } from './listModel.ts';
 import { stackProgressOf } from './progress.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -22,28 +23,44 @@ const ticketLinksOf = (ticket: SpaceLinks['ticket']): Element[] => {
   return [linkOf(ticket.id, ticket.url)];
 };
 
-const pullLinksOf = (pull: SpaceLinks['pull'], failed: boolean): Element[] => {
-  if (pull === null) {
-    return [];
+const ownLineOf = (rowModel: RowModel): SpaceFooterOptions['pull'] => {
+  const ownPull = rowModel.ownPull;
+
+  if (ownPull === null || rowModel.ownStatus === null) {
+    return undefined;
   }
 
-  const number = `#${pull.number}`;
+  if (ownPull.url === null) {
+    return undefined;
+  }
 
-  return [failed ? linkOf(number, pull.url, 'muted') : linkOf(number, pull.url)];
+  const number = `#${ownPull.number}`;
+  const link = rowModel.failed ? linkOf(number, ownPull.url, 'muted') : linkOf(number, ownPull.url);
+  const muted = rowModel.failed ? { muted: true } : {};
+
+  return { link, status: rowModel.ownStatus, ...muted };
 };
 
 // The links line leads with the project, which the footer's title does not name unless the space
-// is the project's main one.
-const projectLinksOf = (rowModel: RowModel, links: Element[]): Element[] => {
-  if (links.length === 0 || rowModel.project === rowModel.title) {
+// is the project's main one. A moved PR link still keeps the project on its own line.
+const projectLinksOf = (rowModel: RowModel, links: Element[], hasPull: boolean): Element[] => {
+  if (links.length === 0 && !hasPull) {
+    return links;
+  }
+
+  if (rowModel.project === rowModel.title) {
     return links;
   }
 
   return [roleText('detail', rowModel.project), ...links];
 };
 
-const needOf = (rowModel: RowModel): SpaceFooterNeed | undefined => {
-  if (rowModel.need === null) {
+const stackOf = (rowModel: RowModel, ownPull: number | null): SpaceFooterNeed | undefined => {
+  if (rowModel.need === null || rowModel.needPull === null) {
+    return undefined;
+  }
+
+  if (rowModel.needPull === ownPull) {
     return undefined;
   }
 
@@ -69,15 +86,14 @@ export const selectedFooter = (
 
   const progress = stackProgressOf(rowModel.stack);
   const links = spaceLinksOf(rowModel);
-  const need = needOf(rowModel);
+  const ownLine = ownLineOf(rowModel);
+  const stack = stackOf(rowModel, rowModel.ownPull?.number ?? null);
 
   return spaceFooter({
     title: rowModel.title,
     ...(progress === null ? {} : { progress }),
-    ...(need === undefined ? {} : { need }),
-    links: projectLinksOf(rowModel, [
-      ...ticketLinksOf(links.ticket),
-      ...pullLinksOf(links.pull, rowModel.failed),
-    ]),
+    ...(ownLine === undefined ? {} : { pull: ownLine }),
+    ...(stack === undefined ? {} : { stack }),
+    links: projectLinksOf(rowModel, ticketLinksOf(links.ticket), rowModel.ownPull !== null),
   });
 };

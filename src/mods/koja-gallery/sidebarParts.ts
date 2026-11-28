@@ -51,6 +51,10 @@ const sampleLayers: StackCardPull[] = [
 
 const sampleLink = { ticket: 'ME-1175', pull: 504 } as const;
 
+const samplePullStatus = 'Checks passing';
+
+const sampleStack = { work: 'failing' as const, pull: 503 };
+
 const pullLabel = (pull: number): string => `#${pull}`;
 
 const workNeeds: WorkNeed[] = ['conflict', 'failing', 'review', 'restack', 'merge'];
@@ -182,7 +186,9 @@ export const sidebarParts = (): Element[] => {
         spaceFooter({
           title: 'Tau workflow sidebar',
           progress: { merged: 3, total: 8 },
-          links: [linkText(sampleLink.ticket), linkText(pullLabel(sampleLink.pull))],
+          pull: { link: linkText(pullLabel(sampleLink.pull)), status: samplePullStatus },
+          stack: sampleStack,
+          links: [linkText(sampleLink.ticket)],
         }),
         spaceFooter({ title: 'Notes', links: [linkText('ME-1180')] }),
       ]),

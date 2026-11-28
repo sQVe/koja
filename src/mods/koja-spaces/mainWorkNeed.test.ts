@@ -104,7 +104,7 @@ describe('koja-spaces row work need', () => {
 
     const view = await loadView();
 
-    expect(drawnTooltips(rowEndOf(view, 'space-w'))).toEqual(['#701 · CI failing']);
+    expect(drawnTooltips(rowEndOf(view, 'space-w'))).toEqual(['Stack: #701 · CI failing']);
   });
 
   test('a failed PR read keeps the last need on the row', async () => {

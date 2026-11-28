@@ -65,4 +65,8 @@ export const fakeProjects: FakeProject[] = [
   },
 ];
 
-export const selectedLinks = ['ME-1090', '#41'];
+export const selectedLinks = ['ME-1090'];
+
+export const selectedPull = { number: 41, status: 'Checks passing' };
+
+export const selectedStack = { work: 'failing' as const, pull: 39 };
