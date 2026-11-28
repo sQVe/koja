@@ -239,7 +239,7 @@ export const row = (
   bindSpaceMenu(element, space, state.links, state.setCardClosed);
 
   element.on_hover((hovered, cx) => {
-    if (!hovered) {
+    if (!hovered && state.cardClosedFor === space.id) {
       state.setCardClosed(space.id, false, cx);
     }
   });
