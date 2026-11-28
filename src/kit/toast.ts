@@ -1,18 +1,19 @@
 import { h_flex, v_flex } from 'gpui-base';
 import type { Element } from 'gpui-kit';
-import { div, image, svg } from 'gpui-kit';
+import { div } from 'gpui-kit';
 
 import { withHover } from './hover.ts';
+import { iconSlot, pathIcon } from './icon.ts';
 import type { ThemeToken } from './palette.ts';
 import { popupSurface } from './popupSurface.ts';
-import { iconSize, spacing, toastSize } from './size.ts';
+import { spacing, toastSize } from './size.ts';
 import { indicator } from './statusMark.ts';
 import type { TextRole } from './textRole.ts';
 import { roleText, withTextRole } from './textRole.ts';
 import { colors } from './theme.ts';
 import type { ToastLevel } from './toast/toastLevel.ts';
 
-interface ToastIcon {
+export interface ToastIcon {
   path: string;
   tint: boolean;
 }
@@ -23,8 +24,8 @@ export interface ToastCardOptions {
   icon: ToastIcon | null;
   title: string;
   body: Element | string | null;
-  // False fills the overlay: a string body is shortened to one line and an Element body is drawn as given. True fits the card to its content.
-  fitHeight: boolean;
+  // A fill card fills the overlay: a string body is shortened to one line and an Element body is drawn as given. A fit card fits its content.
+  height: 'fit' | 'fill';
 }
 
 const levelTokens: Record<ToastLevel, ThemeToken> = {
@@ -35,23 +36,27 @@ const levelTokens: Record<ToastLevel, ThemeToken> = {
 };
 
 const firstLine = (text: string): string => {
-  const [line] = text.split(/\r?\n/);
+  const breakAt = text.indexOf('\n');
 
-  return line ?? text;
+  if (breakAt === -1) {
+    return text;
+  }
+
+  const line = text.slice(0, breakAt);
+
+  return line.endsWith('\r') ? line.slice(0, -1) : line;
 };
 
 const mark = (options: ToastCardOptions): Element => {
   if (options.icon !== null) {
-    const drawn = options.icon.tint ? svg(options.icon.path) : image(options.icon.path);
-
-    return drawn.size(iconSize.default).flex_none();
+    return iconSlot(pathIcon(options.icon.path, options.icon.tint));
   }
 
-  return indicator(levelTokens[options.level]);
+  return iconSlot(indicator(levelTokens[options.level]));
 };
 
-const textLine = (role: TextRole, text: string, fitHeight: boolean): Element => {
-  if (!fitHeight) {
+const textLine = (role: TextRole, text: string, height: ToastCardOptions['height']): Element => {
+  if (height === 'fill') {
     return roleText(role, firstLine(text));
   }
 
@@ -67,11 +72,11 @@ const bodyOf = (options: ToastCardOptions): Element | null => {
     return options.body;
   }
 
-  return textLine('detail', options.body, options.fitHeight);
+  return textLine('detail', options.body, options.height);
 };
 
 const contents = (options: ToastCardOptions): Element => {
-  const lines: Element[] = [textLine('title', options.title, options.fitHeight)];
+  const lines: Element[] = [textLine('title', options.title, options.height)];
   const body = bodyOf(options);
 
   if (body !== null) {
@@ -90,8 +95,8 @@ const row = (options: ToastCardOptions): Element =>
     .child(mark(options))
     .child(contents(options));
 
-const sized = (card: Element, fitHeight: boolean): Element =>
-  fitHeight
+const sized = (card: Element, height: ToastCardOptions['height']): Element =>
+  height === 'fit'
     ? card.w_full().min_h(toastSize.minHeight).flex_none().py(spacing.large)
     : card.size_full();
 
@@ -110,7 +115,7 @@ export const toastCommandBody = (command: string, actionElement: Element): Eleme
 export const toastCard = (options: ToastCardOptions): Element => {
   const palette = colors();
   const surface = popupSurface(options.id).justify_center().cursor_pointer().child(row(options));
-  const card = sized(surface, options.fitHeight);
+  const card = sized(surface, options.height);
 
   return withHover(card, false, (element) => element.bg(palette.hover));
 };
