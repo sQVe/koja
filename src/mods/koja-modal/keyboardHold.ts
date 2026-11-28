@@ -21,7 +21,8 @@ export interface KeyboardHold {
   close: () => void;
 }
 
-const ownOverlays = new Set(['koja-asks', 'koja-hints', 'koja-modal', 'toast']);
+// Names are the mod names Herdr reports for its overlays, so a renamed mod changes its entry here.
+const ownOverlays = new Set(['koja-asks', 'koja-hints', 'koja-modal', 'koja-toast']);
 
 const baseBackoffMilliseconds = 50;
 
