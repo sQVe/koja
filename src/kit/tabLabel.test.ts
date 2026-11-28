@@ -268,6 +268,15 @@ describe('tabLabel live agent titles', () => {
   test('rejects a live title that is a path', () => {
     expect(labelOf(unnamedTab, [liveAgentPane('p1', '~/code/koja')])).toBe('Claude Code');
     expect(labelOf(unnamedTab, [liveAgentPane('p1', 'C:\\code')])).toBe('Claude Code');
+    expect(labelOf(unnamedTab, [liveAgentPane('p1', '[ "~/code" ]')])).toBe('Claude Code');
+  });
+
+  test('keeps a live title that only mentions a path', () => {
+    const mentions = liveAgentPane('p1', 'review docs/readme');
+    const quotes = liveAgentPane('p1', 'opened C:\\code');
+
+    expect(labelOf(unnamedTab, [mentions])).toBe('review docs/readme');
+    expect(labelOf(unnamedTab, [quotes])).toBe('opened C:\\code');
   });
 
   test('rejects a live title that holds an at sign', () => {
