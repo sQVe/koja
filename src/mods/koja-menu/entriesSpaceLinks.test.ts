@@ -90,8 +90,7 @@ describe('space menu links', () => {
     expect(labelsOf({})).toEqual(['Rename', 'Close space']);
   });
 
-  test("the space menu's close item names the space", () => {
-    expect(actionOf({}, 'Close space').label).toBe('Close space');
+  test("the space menu's close item draws the close icon", () => {
     expect(actionOf({}, 'Close space').icon).toBe('x');
   });
 
