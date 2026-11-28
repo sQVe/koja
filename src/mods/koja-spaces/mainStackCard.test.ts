@@ -155,6 +155,22 @@ describe('koja-spaces stack card close', () => {
     expect(cardOf(view, 'w')).not.toBeNull();
   });
 
+  test('a right press and an exit on the same rendered row reopen its card', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+    const row = rowOf(view, 'w');
+
+    rightPress(row, context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+
+    hoverOut(row, context);
+
+    expect(cardOf(view, 'w')).not.toBeNull();
+  });
+
   test('leaving another row keeps the closed card closed', async () => {
     anotherOwner();
     useStackSpaces(true);

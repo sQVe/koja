@@ -6,6 +6,7 @@ import type { DataState } from '../../data/consumer.ts';
 import { readDataState } from '../../data/consumer.ts';
 import type { DragState } from '../../kit/drag.ts';
 import { dropAction, noDrag, setDragOver, startDrag } from '../../kit/drag.ts';
+import { answeredPlaces } from './gitFacts.ts';
 import type { Project } from './projects.ts';
 import { groupProjects, noFolds } from './projects.ts';
 import type { ProjectChildren } from './spaceDrop.ts';
@@ -14,6 +15,13 @@ import type { ReorderCallbacks, RowInteraction } from './spaceRows.ts';
 import type { ListedSpace } from './tree.ts';
 
 type SidebarDrag = { kind: 'space'; state: DragState } | { kind: 'project'; state: DragState };
+
+interface PendingDrop {
+  kind: 'space' | 'project';
+  source: string;
+  target: string;
+  machine: string | null;
+}
 
 export interface SidebarDragDeps {
   liveSpaces: (state: DataState) => ListedSpace[];
@@ -26,16 +34,31 @@ export interface SidebarDragHandle {
   dragFor: (kind: SidebarDrag['kind']) => DragState;
   spaceInteraction: () => RowInteraction;
   projectReorder: (project: Project, ids: readonly string[]) => ReorderCallbacks;
+  settle: (state: DataState) => void;
   endDrag: () => void;
 }
+
+const liveIds = (): string[] => spaces().map((space) => space.id);
 
 export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   let drag: SidebarDrag = { kind: 'space', state: noDrag };
 
   let refused: string | null = null;
 
+  let pendingDrop: PendingDrop | null = null;
+
   const dragFor = (kind: SidebarDrag['kind']): DragState =>
     drag.kind === kind ? drag.state : noDrag;
+
+  const membershipPending = (state: DataState, machine: string | null): boolean => {
+    const answered = answeredPlaces(state);
+
+    return deps.liveSpaces(state).some((row) => {
+      const waiting = row.git === null && !answered.has(row.place.key);
+
+      return (row.place.machine ?? null) === machine && waiting;
+    });
+  };
 
   const projectChildren = (state: DataState): ProjectChildren[] =>
     groupProjects(deps.liveSpaces(state), noFolds).map((project) =>
@@ -79,6 +102,28 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     return canDrop(projectChildren(state), sourceId, space.id);
   };
 
+  const applySpaceDrop = (state: DataState, source: string, target: string): void => {
+    const moves = dropMoves(liveIds(), projectChildren(state), source, target);
+
+    for (const move of moves) {
+      run('space.move', { id: move.id, index: move.index });
+    }
+  };
+
+  const applyProjectDrop = (state: DataState, source: string, target: string): void => {
+    const project = deps.projects(state).find((candidate) => candidate.key === target);
+
+    if (project === undefined) {
+      return;
+    }
+
+    const moves = projectMoves(state, source, project, liveIds());
+
+    for (const move of moves) {
+      run('space.move', { id: move.id, index: move.index });
+    }
+  };
+
   const endDrag = (): void => {
     drag = { kind: 'space', state: noDrag };
     refused = null;
@@ -99,17 +144,19 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     cx.notify();
   };
 
-  const drop = (space: SpaceInfo, ids: readonly string[], cx: Context): void => {
-    const action = dropAction(dragFor('space'), space.id, ids);
+  const drop = (space: SpaceInfo, _ids: readonly string[], cx: Context): void => {
+    const action = dropAction(dragFor('space'), space.id, liveIds());
 
     endDrag();
 
     if (action?.kind === 'move') {
       const state = readDataState(shared, Date.now());
-      const moves = dropMoves(ids, projectChildren(state), action.id, space.id);
+      const machine = space.machine ?? null;
 
-      for (const move of moves) {
-        run('space.move', { id: move.id, index: move.index });
+      if (membershipPending(state, machine)) {
+        pendingDrop = { kind: 'space', source: action.id, target: space.id, machine };
+      } else {
+        applySpaceDrop(state, action.id, space.id);
       }
     } else if (action?.kind === 'select') {
       deps.select(action.id);
@@ -135,15 +182,19 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     cx.notify();
   };
 
-  const dropProject = (project: Project, ids: readonly string[], cx: Context): void => {
+  const dropProject = (project: Project, _ids: readonly string[], cx: Context): void => {
     const state = readDataState(shared, Date.now());
     const action = dropAction(dragFor('project'), project.key, projectKeys(state));
 
     endDrag();
 
     if (action?.kind === 'move') {
-      for (const move of projectMoves(state, action.id, project, ids)) {
-        run('space.move', { id: move.id, index: move.index });
+      const machine = project.machine ?? null;
+
+      if (membershipPending(state, machine)) {
+        pendingDrop = { kind: 'project', source: action.id, target: project.key, machine };
+      } else {
+        applyProjectDrop(state, action.id, project.key);
       }
     } else if (action?.kind === 'select' && project.main !== null) {
       deps.select(project.main.space.id);
@@ -183,6 +234,22 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     },
   });
 
+  const settle = (state: DataState): void => {
+    const pending = pendingDrop;
+
+    if (pending === null || membershipPending(state, pending.machine)) {
+      return;
+    }
+
+    pendingDrop = null;
+
+    if (pending.kind === 'space') {
+      applySpaceDrop(state, pending.source, pending.target);
+    } else {
+      applyProjectDrop(state, pending.source, pending.target);
+    }
+  };
+
   return {
     get refused() {
       return refused;
@@ -190,6 +257,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     dragFor,
     spaceInteraction,
     projectReorder,
+    settle,
     endDrag,
   };
 };

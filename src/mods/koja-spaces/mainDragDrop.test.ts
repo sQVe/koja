@@ -523,23 +523,71 @@ describe('koja-spaces drag and drop', () => {
     expect(target.styles['cursor_not_allowed']).toBeUndefined();
   });
 
-  test('a project move carries a space the sidebar still hides', async () => {
+  test('a project drop waits for a new worktree to learn its project', async () => {
     useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1', 'gamma', 'gamma-1']);
 
     const view = await loadView();
 
     state.spaceList.splice(5, 0, space('alpha-2', false, '/code/alpha-2'));
 
-    dragAndDrop(view, 'alpha', 'gamma');
+    dragAndDrop(view, 'alpha', 'beta');
+
+    expect(moves()).toEqual([]);
+
+    const checkouts = ['alpha', 'alpha-1', 'alpha-2', 'beta', 'beta-1', 'gamma', 'gamma-1'].map(
+      (id) => {
+        const [project = id] = id.split('-');
+
+        return {
+          folder: `/code/${id}`,
+          commonDirectory: `/code/${project}/.git`,
+          linked: id.includes('-'),
+        };
+      },
+    );
+
+    showFacts(storedFacts(checkouts));
+    view.render();
 
     expect(orderAfterMoves()).toEqual([
       'beta',
       'beta-1',
-      'gamma',
-      'gamma-1',
       'alpha',
       'alpha-1',
       'alpha-2',
+      'gamma',
+      'gamma-1',
     ]);
+  });
+
+  test('a space drop uses the live order when a known space arrives after the render', async () => {
+    useSpaces(['alpha', 'alpha-1', 'alpha-3']);
+
+    const view = await loadView();
+    const source = rowOf(view, 'alpha-1');
+    const target = rowOf(view, 'alpha-3');
+
+    state.spaceList.splice(2, 0, space('alpha-2', false, '/code/alpha-2'));
+
+    showFacts(
+      storedFacts([
+        { folder: '/code/alpha', commonDirectory: '/code/alpha/.git', linked: false },
+        { folder: '/code/alpha-1', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/alpha-2', commonDirectory: '/code/alpha/.git', linked: true },
+        { folder: '/code/alpha-3', commonDirectory: '/code/alpha/.git', linked: true },
+      ]),
+    );
+
+    for (const handler of handlersOf(source, 'on_mouse_down:left')) {
+      handler({}, context);
+    }
+
+    moveOver(target);
+
+    for (const handler of handlersOf(target, 'on_mouse_up:left')) {
+      handler({}, context);
+    }
+
+    expect(orderAfterMoves()).toEqual(['alpha', 'alpha-2', 'alpha-3', 'alpha-1']);
   });
 });

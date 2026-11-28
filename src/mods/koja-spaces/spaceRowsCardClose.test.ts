@@ -133,7 +133,7 @@ const rowOf = (state: RowStateLike, id: string): DrawnElement =>
   loaded.row(listedSpace(id), ['a', 'b'], state, null, null, null);
 
 describe('row card close', () => {
-  test('the pointer leaving another row leaves the closed card closed', () => {
+  test('the pointer leaving a row reports its own hover-out', () => {
     const closed: unknown[] = [];
 
     const state = stateWith('b', (id, isClosed) => {
@@ -142,7 +142,7 @@ describe('row card close', () => {
 
     hoverOut(rowOf(state, 'a'), {});
 
-    expect(closed).toEqual([]);
+    expect(closed).toEqual([['a', false]]);
   });
 
   test('the pointer leaving the closed row reopens its card', () => {
