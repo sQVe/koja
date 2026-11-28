@@ -20,6 +20,7 @@ import {
 import type { Ask } from '../../data/asks.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
+import { askCardSize } from '../../kit/size.ts';
 import type { AskRow } from './card.ts';
 import type { CardActions } from './view.ts';
 
@@ -118,6 +119,23 @@ const rows: AskRow[] = [
   { ask, age: '2m' },
   { ask: secondAsk, age: '5m' },
 ];
+
+// A wrapped line's box is full width only when its text is not shifted right by a margin.
+const isShiftedFullBox = (box: DrawnElement): boolean =>
+  box.styles['w_full'] !== undefined && box.styles['ml'] !== undefined;
+
+const leftInsetOf = (box: DrawnElement): unknown => box.styles['pl']?.[0] ?? box.styles['ml']?.[0];
+
+const lineBoxes = (element: DrawnElement, texts: readonly string[]): DrawnElement[] =>
+  texts.map((text) => {
+    const box = elementWithText(element, text);
+
+    if (box === null) {
+      throw new Error(`The element draws no ${text} line.`);
+    }
+
+    return box;
+  });
 
 // The drawn fake records the hover callback without running it, so run it on a fresh element.
 const hoverFill = (part: DrawnElement): string[] => {
@@ -234,6 +252,28 @@ describe('listElement', () => {
     }
 
     expect(calls).toEqual(['dismissList']);
+  });
+});
+
+describe('wrapped lines', () => {
+  test('draws the card question and command inside the width the height model uses', () => {
+    const card = cardElement(ask, null, null, actions);
+    const boxes = lineBoxes(card, ['Allow this command?', 'bun run sandbox up']);
+
+    for (const box of boxes) {
+      expect(isShiftedFullBox(box)).toBe(false);
+      expect(leftInsetOf(box)).toBe(askCardSize.textInset);
+    }
+  });
+
+  test('draws a row detail and command inside the width the height model uses', () => {
+    const list = listElement(rows, actions);
+    const boxes = lineBoxes(list, ['Claude Code · Allow this command?', 'bun run sandbox up']);
+
+    for (const box of boxes) {
+      expect(isShiftedFullBox(box)).toBe(false);
+      expect(leftInsetOf(box)).toBe(askCardSize.textInset);
+    }
   });
 });
 

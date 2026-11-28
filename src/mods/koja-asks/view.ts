@@ -82,7 +82,7 @@ const wrappedLine = (text: string): Element => {
     .w_full()
     .min_w(0)
     .flex_none()
-    .ml(textInset)
+    .pl(textInset)
     .whitespace_normal()
     .line_height(`${bodyLineHeight}px`);
 
@@ -94,7 +94,7 @@ const commandLine = (command: string): Element => {
     .w_full()
     .min_w(0)
     .flex_none()
-    .ml(textInset)
+    .pl(textInset)
     .whitespace_normal()
     .line_height(`${terminalLineHeight}px`)
     .font_family(terminalFont());
@@ -232,7 +232,7 @@ const rowDetailLine = (row: AskRow): Element => {
     .w_full()
     .min_w(0)
     .flex_none()
-    .ml(textInset)
+    .pl(textInset)
     .whitespace_normal()
     .line_height(`${bodyLineHeight}px`);
 
