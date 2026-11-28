@@ -13,7 +13,7 @@ import {
 } from '../../kit/index.ts';
 import { sample, surfaceSample } from './sample.ts';
 
-type ToastSpecimen = Omit<ToastCardOptions, 'fitHeight'>;
+type ToastSpecimen = Omit<ToastCardOptions, 'height'>;
 
 const messages: Record<ToastLevel, { title: string; body: string }> = {
   info: { title: 'Update available', body: 'Restart to install the new version.' },
@@ -23,7 +23,7 @@ const messages: Record<ToastLevel, { title: string; body: string }> = {
 };
 
 const toastSample = (label: string, card: ToastSpecimen): Element =>
-  sample(label, surfaceSample('chrome', toastCard({ ...card, fitHeight: true })));
+  sample(label, surfaceSample('chrome', toastCard({ ...card, height: 'fit' })));
 
 const levelSample = (level: ToastLevel): Element => {
   const message = messages[level];
@@ -69,7 +69,7 @@ const fixedSample = (): Element => {
     icon: null,
     title: message.title,
     body: twoLineBody,
-    fitHeight: false,
+    height: 'fill',
   });
 
   const frame = div().w(toastSize.width).h(toastSize.windowHeight).child(card);

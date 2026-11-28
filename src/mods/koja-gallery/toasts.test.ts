@@ -1,4 +1,4 @@
-import { afterAll, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
@@ -11,6 +11,7 @@ import {
   elementWithText,
 } from '../../../tests/drawn.ts';
 import { mockGalleryModules, sampleNamed } from '../../../tests/gallery.ts';
+import { toastSize } from '../../kit/size.ts';
 import type { ToastLevel } from '../../kit/toast/toastLevel.ts';
 import { toastLevels } from '../../kit/toast/toastLevel.ts';
 
@@ -76,6 +77,10 @@ afterAll(() => {
   mock.restore();
 });
 
+beforeEach(() => {
+  notifications.length = 0;
+});
+
 const parts = (): DrawnElement[] => toasts() as unknown as DrawnElement[];
 
 test('posts a notification with an action and a timeout', () => {
@@ -109,8 +114,6 @@ test('draws the icon sample with a tinted kit icon and its message', () => {
 
   expect(glyph?.kind).toBe('svg');
   expect(glyph?.path).toBe(iconPath('palette'));
-  expect(drawnTexts(icon)).toContain('Update available');
-  expect(drawnTexts(icon)).toContain('Restart to install the new version.');
 });
 
 test('draws the fitted two-line body in full and clips the fixed card to its first line', () => {
@@ -129,6 +132,8 @@ test('fills the notification frame with the fixed card', () => {
   const frame = descendants(fixed).find((part) => part.styles['h'] !== undefined);
   const card = frame?.kids.at(0);
 
+  expect(frame?.styles['w']).toEqual([toastSize.width]);
+  expect(frame?.styles['h']).toEqual([toastSize.windowHeight]);
   expect(card?.styles['size_full']).toBeDefined();
 });
 

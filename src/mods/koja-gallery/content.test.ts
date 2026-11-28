@@ -2,7 +2,7 @@ import { afterAll, describe, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import { click, clickablesWithText, drawnTexts, spinning } from '../../../tests/drawn.ts';
-import { mockGalleryModules } from '../../../tests/gallery.ts';
+import { mockGalleryModules, sampleNamed } from '../../../tests/gallery.ts';
 
 interface SampleOptions {
   folded?: ReadonlySet<string>;
@@ -35,16 +35,6 @@ const samples = (options: SampleOptions = {}): DrawnElement[] => {
   return drawnParts as unknown as DrawnElement[];
 };
 
-const sampleNamed = (label: string, options: SampleOptions = {}): DrawnElement => {
-  const found = samples(options).find((sample) => drawnTexts(sample).includes(label));
-
-  if (found === undefined) {
-    throw new Error(`The gallery has no sample named ${label}.`);
-  }
-
-  return found;
-};
-
 const headerOf = (sample: DrawnElement, name: string): DrawnElement => {
   const [header] = clickablesWithText(sample, name);
 
@@ -57,8 +47,8 @@ const headerOf = (sample: DrawnElement, name: string): DrawnElement => {
 
 describe('gallery content samples', () => {
   test('the stale Checks sample keeps its rows, note, and still marks', () => {
-    const stale = sampleNamed('Checks section with stale rows');
-    const live = sampleNamed('Checks section with live rows');
+    const stale = sampleNamed(samples(), 'Checks section with stale rows');
+    const live = sampleNamed(samples(), 'Checks section with live rows');
 
     const staleTexts = drawnTexts(stale);
     const liveTexts = drawnTexts(live);
@@ -77,7 +67,7 @@ describe('gallery content samples', () => {
   });
 
   test('the stale Checks sample reads fresh again once the part is retried', () => {
-    const retried = sampleNamed('Checks section with stale rows', { checksRetried: true });
+    const retried = sampleNamed(samples({ checksRetried: true }), 'Checks section with stale rows');
     const texts = drawnTexts(retried);
 
     expect(clickablesWithText(retried, 'Retry')).toEqual([]);
@@ -87,9 +77,10 @@ describe('gallery content samples', () => {
   });
 
   test('a folded section keeps its header and drops its rows', () => {
-    const folded = sampleNamed('Checks section with stale rows', {
-      folded: new Set(['Checks with stale rows']),
-    });
+    const folded = sampleNamed(
+      samples({ folded: new Set(['Checks with stale rows']) }),
+      'Checks section with stale rows',
+    );
 
     const texts = drawnTexts(folded);
 
@@ -101,11 +92,14 @@ describe('gallery content samples', () => {
   test('a section header reports its fold to the gallery', () => {
     const toggled: string[] = [];
 
-    const sample = sampleNamed('Checks section with stale rows', {
-      onToggle: (name) => {
-        toggled.push(name);
-      },
-    });
+    const sample = sampleNamed(
+      samples({
+        onToggle: (name) => {
+          toggled.push(name);
+        },
+      }),
+      'Checks section with stale rows',
+    );
 
     click(headerOf(sample, 'Checks'));
 
@@ -115,11 +109,14 @@ describe('gallery content samples', () => {
   test('the part note reports its retry to the gallery', () => {
     let retries = 0;
 
-    const sample = sampleNamed('Checks section with stale rows', {
-      onRetryChecks: () => {
-        retries += 1;
-      },
-    });
+    const sample = sampleNamed(
+      samples({
+        onRetryChecks: () => {
+          retries += 1;
+        },
+      }),
+      'Checks section with stale rows',
+    );
 
     const [retry] = clickablesWithText(sample, 'Retry');
 

@@ -10,6 +10,7 @@ import {
   elementWithIcon,
 } from '../../../tests/drawn.ts';
 import {
+  drawnElementsFake,
   gpuiBaseFake,
   gpuiKitFake,
   herdrFake,
@@ -45,6 +46,7 @@ const palette = {
 } as const;
 
 let calls: Call[] = [];
+let currentView: { close: () => void } | null = null;
 let toastProps: Record<string, unknown> = {};
 let clipboard: string | null = null;
 let stopCount = 0;
@@ -78,13 +80,7 @@ await mock.module('gpui-base', () =>
   gpuiBaseFake({ h_flex: () => drawn(), v_flex: () => drawn() }),
 );
 
-await mock.module('gpui-kit', () =>
-  gpuiKitFake({
-    div: () => drawn(),
-    image: (path: string) => drawn(path, 'image'),
-    svg: (path: string) => drawn(path, 'svg'),
-  }),
-);
+await mock.module('gpui-kit', () => gpuiKitFake(drawnElementsFake()));
 
 await mock.module('herdr', () =>
   herdrFake({
@@ -92,6 +88,7 @@ await mock.module('herdr', () =>
     checking: () => checkingValue,
     closeOverlay: (id: string | null) => {
       calls.push({ close: id });
+      currentView?.close();
 
       return null;
     },
@@ -161,6 +158,7 @@ const runTimer = (): void => {
 const loadView = async (): Promise<{
   init: (props: unknown, cx: unknown) => void;
   render: (cx: unknown) => DrawnElement;
+  close: () => void;
 }> => {
   const modulePath = './main.ts';
 
@@ -168,10 +166,15 @@ const loadView = async (): Promise<{
     default: new () => {
       init: (props: unknown, cx: unknown) => void;
       render: (cx: unknown) => DrawnElement;
+      close: () => void;
     };
   };
 
-  return new loaded.default();
+  const view = new loaded.default();
+
+  currentView = view;
+
+  return view;
 };
 
 afterAll(() => {
@@ -180,6 +183,7 @@ afterAll(() => {
 
 beforeEach(() => {
   calls = [];
+  currentView = null;
   clipboard = null;
   stopCount = 0;
   notifyCount = 0;
@@ -222,6 +226,16 @@ describe('toast', () => {
     click(view.render(renderContext));
 
     expect(calls).toEqual([{ close: 'o3' }]);
+  });
+
+  test('records one close when the host closes the toast on a timeout', async () => {
+    const view = await loadView();
+
+    view.init(undefined, renderContext);
+    view.close();
+
+    expect(overlayCloseCount()).toBe(1);
+    expect(calls).toEqual([]);
   });
 
   test('colors the mark for the notification level', async () => {
@@ -314,6 +328,23 @@ describe('toast', () => {
     expect(stopCount).toBe(1);
     expect(notifyCount).toBe(1);
     expect(calls).toEqual([]);
+  });
+
+  test('drops the notification title on a login body', async () => {
+    toastProps = {
+      title: 'New space failed',
+      body: 'devbox needs login; run hc machine login devbox',
+      overlay: 'o3',
+    };
+
+    const view = await loadView();
+
+    view.init(undefined, renderContext);
+
+    const texts = drawnTexts(view.render(renderContext));
+
+    expect(texts).toContain('devbox needs a login: run');
+    expect(texts).not.toContain('New space failed');
   });
 
   const blockedTerminal = {

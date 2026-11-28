@@ -13,6 +13,7 @@ import {
   toastCard,
   toastCommandBody,
 } from '../../kit/index.ts';
+import type { ToastIcon } from '../../kit/toast.ts';
 import { hidesAsk } from './hideAsk.ts';
 import type { ToastContent, ToastProps } from './toastProps.ts';
 import { readToastProps } from './toastProps.ts';
@@ -60,7 +61,6 @@ export default class Toast extends View {
   private activate(): void {
     const { action, overlay } = this.toast;
 
-    recordOverlayClose();
     closeOverlay(overlay);
 
     if (action !== null) {
@@ -86,6 +86,7 @@ export default class Toast extends View {
   }
 
   private parts(content: ToastContent): ToastParts {
+    // Herdr's own toast replaces the title on a login body, so carrying it would diverge from it.
     if (content.kind === 'login') {
       return { title: `${content.machine} needs a login: run`, body: this.loginBody(content) };
     }
@@ -128,9 +129,9 @@ export default class Toast extends View {
       return div();
     }
 
-    const { content, fitHeight, icon, level } = this.toast;
+    const { content, height, icon, level } = this.toast;
     const parts = this.parts(content);
-    const cardIcon = icon === null ? null : { path: icon, tint: false };
+    const cardIcon: ToastIcon | null = icon === null ? null : { path: icon, tint: false };
 
     return toastCard({
       id: toastId,
@@ -138,9 +139,13 @@ export default class Toast extends View {
       icon: cardIcon,
       title: parts.title,
       body: parts.body,
-      fitHeight,
+      height,
     }).on_click(() => {
       this.activate();
     });
+  }
+
+  override close(): void {
+    recordOverlayClose();
   }
 }

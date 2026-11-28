@@ -11,7 +11,13 @@ import {
   elementWithIcon,
   elementWithText,
 } from '../../tests/drawn.ts';
-import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts';
+import {
+  drawnElementsFake,
+  gpuiBaseFake,
+  gpuiKitFake,
+  herdrFake,
+} from '../../tests/moduleFakes.ts';
+import { iconSize } from './size.ts';
 import type { ToastCardOptions } from './toast.ts';
 
 const palette = {
@@ -28,13 +34,7 @@ await mock.module('gpui-base', () =>
   gpuiBaseFake({ h_flex: () => drawn(), v_flex: () => drawn() }),
 );
 
-await mock.module('gpui-kit', () =>
-  gpuiKitFake({
-    div: () => drawn(),
-    image: (path: string) => drawn(path, 'image'),
-    svg: (path: string) => drawn(path, 'svg'),
-  }),
-);
+await mock.module('gpui-kit', () => gpuiKitFake(drawnElementsFake()));
 
 await mock.module('herdr', () => herdrFake({ theme: () => palette }));
 
@@ -57,7 +57,7 @@ const options: ToastCardOptions = {
   icon: null,
   title: 'Update available',
   body: 'Restart to install the new version.',
-  fitHeight: true,
+  height: 'fit',
 };
 
 const twoLineBody = 'The first line of the body.\nThe second line of the body.';
@@ -68,6 +68,9 @@ const hasBackground = (card: DrawnElement, color: string): boolean =>
 const hasStyle = (card: DrawnElement, style: string): boolean =>
   descendants(card).some((part) => part.styles[style] !== undefined);
 
+const slotHolding = (card: DrawnElement, mark: DrawnElement | null): DrawnElement | null =>
+  mark === null ? null : (descendants(card).find((part) => part.kids.includes(mark)) ?? null);
+
 test('shows the icon instead of the level dot', () => {
   const withIcon = toastCard({ ...options, icon: { path: '/x.png', tint: false } });
   const withDot = toastCard(options);
@@ -76,6 +79,21 @@ test('shows the icon instead of the level dot', () => {
   expect(hasBackground(withIcon, palette.accent)).toBe(false);
   expect(drawnIcons(withDot)).toEqual([]);
   expect(hasBackground(withDot, palette.accent)).toBe(true);
+});
+
+test('holds the mark in one fixed slot for the dot and the icon', () => {
+  const iconCard = toastCard({ ...options, icon: { path: '/x.png', tint: false } });
+  const dotCard = toastCard(options);
+  const icon = elementWithIcon(iconCard, 'x.png');
+
+  const dot =
+    descendants(dotCard).find((part) => part.backgroundColors.includes(palette.accent)) ?? null;
+
+  const iconMarkSlot = slotHolding(iconCard, icon);
+  const dotMarkSlot = slotHolding(dotCard, dot);
+
+  expect(iconMarkSlot?.styles['size']).toEqual([iconSize.large]);
+  expect(dotMarkSlot?.styles['size']).toEqual([iconSize.large]);
 });
 
 test('draws a tinted icon with svg and an untinted icon with image', () => {
@@ -88,13 +106,13 @@ test('draws a tinted icon with svg and an untinted icon with image', () => {
 });
 
 test('draws both body lines when the card fits its height', () => {
-  const card = toastCard({ ...options, body: twoLineBody, fitHeight: true });
+  const card = toastCard({ ...options, body: twoLineBody, height: 'fit' });
 
   expect(drawnTexts(card)).toContain(twoLineBody);
 });
 
 test('draws only the first body line when the card fills the overlay', () => {
-  const card = toastCard({ ...options, body: twoLineBody, fitHeight: false });
+  const card = toastCard({ ...options, body: twoLineBody, height: 'fill' });
   const texts = drawnTexts(card);
 
   expect(texts).toContain('The first line of the body.');
@@ -103,7 +121,7 @@ test('draws only the first body line when the card fills the overlay', () => {
 
 test('cuts a CRLF body at the line break without the carriage return', () => {
   const body = 'The first line.\r\nThe second line.';
-  const card = toastCard({ ...options, body, fitHeight: false });
+  const card = toastCard({ ...options, body, height: 'fill' });
   const texts = drawnTexts(card);
 
   expect(texts).toContain('The first line.');
@@ -111,8 +129,8 @@ test('cuts a CRLF body at the line break without the carriage return', () => {
 });
 
 test('truncates the title and body only when the card fills the overlay', () => {
-  const fitted = toastCard({ ...options, body: twoLineBody, fitHeight: true });
-  const fixed = toastCard({ ...options, body: twoLineBody, fitHeight: false });
+  const fitted = toastCard({ ...options, body: twoLineBody, height: 'fit' });
+  const fixed = toastCard({ ...options, body: twoLineBody, height: 'fill' });
 
   const fittedTitle = elementWithText(fitted, options.title);
   const fittedBody = elementWithText(fitted, twoLineBody);
@@ -126,8 +144,8 @@ test('truncates the title and body only when the card fills the overlay', () => 
 });
 
 test('fills the overlay for a fixed card and fits a fitted card to its content', () => {
-  const fitted = toastCard({ ...options, fitHeight: true });
-  const fixed = toastCard({ ...options, fitHeight: false });
+  const fitted = toastCard({ ...options, height: 'fit' });
+  const fixed = toastCard({ ...options, height: 'fill' });
 
   expect(hasStyle(fitted, 'size_full')).toBe(false);
   expect(hasStyle(fitted, 'py')).toBe(true);

@@ -76,7 +76,11 @@ describe('toastProps', () => {
     const body = '  needs login; run hc machine login  ';
     const toast = readToastProps({ title: 'Agent blocked', body });
 
-    expect(toast.content).toEqual({ kind: 'plain', title: 'Agent blocked', body });
+    expect(toast.content).toEqual({
+      kind: 'plain',
+      title: 'Agent blocked',
+      body: 'needs login; run hc machine login',
+    });
   });
 
   test('reads a login body padded with whitespace as a login toast', () => {
@@ -119,9 +123,15 @@ describe('toastProps', () => {
     expect(toast.content).toEqual({ kind: 'plain', title: '', body: null });
   });
 
+  test('reads a whitespace-only body as absent', () => {
+    const toast = readToastProps({ body: ' \n\t ' });
+
+    expect(toast.content).toEqual({ kind: 'plain', title: '', body: null });
+  });
+
   test('reads fitHeight only when it is true', () => {
-    expect(readToastProps({ fitHeight: true }).fitHeight).toBe(true);
-    expect(readToastProps({ fitHeight: 'true' }).fitHeight).toBe(false);
+    expect(readToastProps({ fitHeight: true }).height).toBe('fit');
+    expect(readToastProps({ fitHeight: 'true' }).height).toBe('fill');
   });
 
   test('keeps the title of a plain toast', () => {
