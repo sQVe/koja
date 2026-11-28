@@ -107,7 +107,6 @@ const directRow = (scene: DrawnElement, title: string): DrawnElement => {
 
 const footerRows = (scene: DrawnElement): DrawnElement[] => elementsWithId(scene, 'jump-footer');
 
-// Each scene draws the jump footer once, with the key and words the ask card shows.
 const expectJumpFooter = (scene: DrawnElement): void => {
   const rows = footerRows(scene);
 

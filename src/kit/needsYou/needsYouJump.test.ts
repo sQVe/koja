@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
+import { writeSpaceOrder } from '../spaceOrder.ts';
 import type { JumpPane, JumpSpace, JumpTarget } from './needsYouJump.ts';
-import { needsYouTarget } from './needsYouJump.ts';
+import { needsYouTarget, needsYouTargetInSidebarOrder } from './needsYouJump.ts';
 
 const spaces: JumpSpace[] = [
   { id: 'a', tabs: [{ id: 'a-1' }] },
@@ -98,6 +99,45 @@ describe('needsYouTarget without a pane to go to', () => {
 
     expect(target(1, 'b-blocked', onlyFocused)).toBeNull();
     expect(target(-1, 'b-blocked', onlyFocused)).toBeNull();
+  });
+});
+
+const memoryStore = () => {
+  const values: Record<string, unknown> = {};
+
+  return {
+    get: (key: string): unknown => values[key],
+    set: (key: string, value: unknown): void => {
+      values[key] = value;
+    },
+  };
+};
+
+describe('needsYouTargetInSidebarOrder', () => {
+  test('walks the published sidebar order instead of the live space list', () => {
+    const store = memoryStore();
+
+    writeSpaceOrder(store.set, { shown: ['b'], hidden: ['a'], roots: [] });
+
+    const found = needsYouTargetInSidebarOrder(1, {
+      get: store.get,
+      spaces,
+      panes,
+      focusedPane: null,
+    });
+
+    expect(found).toEqual(inB);
+  });
+
+  test('walks the live spaces when no order is published', () => {
+    const found = needsYouTargetInSidebarOrder(1, {
+      get: memoryStore().get,
+      spaces,
+      panes,
+      focusedPane: null,
+    });
+
+    expect(found).toEqual(inA);
   });
 });
 

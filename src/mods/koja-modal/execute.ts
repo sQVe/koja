@@ -1,10 +1,10 @@
 import { recordOf, stringOf } from '../../kit/fields.ts';
+import type { JumpPane, JumpSpace } from '../../kit/needsYou/needsYouJump.ts';
+import { needsYouTargetInSidebarOrder } from '../../kit/needsYou/needsYouJump.ts';
 import type { NormalAction, NormalIntent } from '../../kit/normalKeys.ts';
 import { runSpaceCommand } from '../../kit/space/spaceSelection.ts';
 import type { SpaceSelectionDeps } from '../../kit/space/spaceSelection.ts';
-import { readSpaceOrder, rootStepCommand, visibleSpaceIds } from '../../kit/spaceOrder.ts';
-import type { JumpPane, JumpSpace } from './needsYouJump.ts';
-import { needsYouTarget } from './needsYouJump.ts';
+import { readSpaceOrder, rootStepCommand } from '../../kit/spaceOrder.ts';
 
 export type PaneLike = JumpPane;
 
@@ -220,12 +220,9 @@ const selectionDeps = (deps: ExecutorDeps): SpaceSelectionDeps => ({
 const focusNeedsYou = (step: 1 | -1, deps: ExecutorDeps): void => {
   const current = deps.focused();
   const spaces = deps.spaces();
-  const order = readSpaceOrder(deps.store.get);
-  const liveIds = spaces.map((space) => space.id);
 
-  const target = needsYouTarget({
-    step,
-    visibleSpaces: visibleSpaceIds({ order, liveIds }),
+  const target = needsYouTargetInSidebarOrder(step, {
+    get: deps.store.get,
     spaces,
     panes: deps.panes(),
     focusedPane: current?.pane ?? null,

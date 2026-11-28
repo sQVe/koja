@@ -1,7 +1,8 @@
 import type { Ask } from '../../data/asks.ts';
 import { listOf, numberOf, recordOf, stringOf } from '../../kit/fields.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
-import { needsYouHint } from '../../kit/needsYou.ts';
+import type { JumpTarget } from '../../kit/needsYou/needsYouJump.ts';
+import { nextNeedsYouKey } from '../../kit/normalKeys.ts';
 import { askCardSize, controlSize, keycapSize, spacing, textSize } from '../../kit/size.ts';
 
 export interface CardMore {
@@ -53,6 +54,12 @@ export interface CardGeometry {
   at: { x: number; y: number } | null;
 }
 
+export interface CardHintFacts {
+  target: JumpTarget | null;
+  askPane: string;
+  spaceName: string | null;
+}
+
 const {
   maximumWidth,
   paneClearance,
@@ -88,14 +95,35 @@ export const rowDetail = (row: AskRow): string => `${row.ask.agent} · ${row.ask
 
 export const rowMeta = (row: AskRow): string => `${row.ask.project} · ${row.age}`;
 
-export const cardHintOf = (normalMode: boolean): NeedsYouHint | null =>
-  normalMode ? needsYouHint : null;
+export const cardHintOf = (facts: CardHintFacts): NeedsYouHint | null => {
+  const target = facts.target;
 
-export const cardTextOf = (ask: Ask, more: CardMore | null, normalMode: boolean): CardText => ({
+  if (target === null) {
+    return null;
+  }
+
+  const keys = nextNeedsYouKey.keys;
+
+  if (target.pane === facts.askPane) {
+    return { keys, text: 'Go to this ask' };
+  }
+
+  if (facts.spaceName === null) {
+    return null;
+  }
+
+  return { keys, text: `Go to ${facts.spaceName}` };
+};
+
+export const cardTextOf = (
+  ask: Ask,
+  more: CardMore | null,
+  hint: NeedsYouHint | null,
+): CardText => ({
   question: ask.question,
   command: ask.command,
   more: more === null ? null : moreText(more),
-  hint: cardHintOf(normalMode),
+  hint,
 });
 
 const wrapLineCount = (text: string, width: number, glyph: number): number => {

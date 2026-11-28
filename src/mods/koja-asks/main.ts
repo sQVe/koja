@@ -1,6 +1,6 @@
 import type { AsyncContext, Element } from 'gpui-kit';
 import { div, View } from 'gpui-kit';
-import type { OverlaySpec } from 'herdr';
+import type { OverlaySpec, PaneInfo, SpaceInfo } from 'herdr';
 import {
   agents,
   appHome,
@@ -38,6 +38,8 @@ import {
   stringOf,
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
+import type { NeedsYouHint } from '../../kit/needsYou.ts';
+import { needsYouTargetInSidebarOrder } from '../../kit/needsYou/needsYouJump.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 import type { AskAges } from './askAges.ts';
 import { askAgeOf, trackAskAges } from './askAges.ts';
@@ -68,13 +70,14 @@ interface CardProps {
   ask: Ask;
   more: CardMore | null;
   rows: readonly AskRow[] | null;
-  normalMode: boolean;
+  hint: NeedsYouHint | null;
+  width: number;
 }
 
 interface CardContent {
   more: CardMore | null;
   rows: readonly AskRow[] | null;
-  normalMode: boolean;
+  hint: NeedsYouHint | null;
   geometry: CardGeometry;
   signature: string;
 }
@@ -89,6 +92,17 @@ interface Snapshot {
   ages: AskAges;
   listOpen: boolean;
   open: OpenCard | null;
+  spaces: SpaceInfo[];
+  panes: PaneInfo[];
+  focusedPane: string | null;
+}
+
+interface CardContentFacts {
+  ask: Ask;
+  more: CardMore | null;
+  rows: readonly AskRow[] | null;
+  sources: CardGeometrySources;
+  hint: NeedsYouHint | null;
 }
 
 const soundedKey = 'koja-asks.sounded';
@@ -174,18 +188,38 @@ const readRows = (value: unknown): AskRow[] | null => {
   return rows.length === 0 ? null : rows;
 };
 
+const readHint = (value: unknown): NeedsYouHint | null => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const record = recordOf(value);
+  const keys = stringListOf(record['keys']);
+  const text = stringOf(record['text']);
+
+  if (keys.length === 0 || text === null) {
+    return null;
+  }
+
+  return { keys, text };
+};
+
 const readCardProps = (value: unknown): CardProps | null => {
   const record = recordOf(value);
   const ask = readAsk(record['ask']);
+  const width = numberOf(record['width']);
 
-  return ask === null
-    ? null
-    : {
-        ask,
-        more: readMore(record['more']),
-        rows: readRows(record['rows']),
-        normalMode: record['normalMode'] === true,
-      };
+  if (ask === null || width === null) {
+    return null;
+  }
+
+  return {
+    ask,
+    more: readMore(record['more']),
+    rows: readRows(record['rows']),
+    hint: readHint(record['hint']),
+    width,
+  };
 };
 
 const openStateOf = (value: unknown): OpenCard | null => {
@@ -241,15 +275,10 @@ const windowSize = async (): Promise<CardWindow | null> => {
   return { ...bounds, zoom: zoom > 0 ? zoom : 1 };
 };
 
-const contentOf = (
-  ask: Ask,
-  more: CardMore | null,
-  rows: readonly AskRow[] | null,
-  sources: CardGeometrySources,
-  normalMode: boolean,
-): CardContent => {
-  const hinted = rows === null && normalMode;
-  const text = cardTextOf(ask, more, hinted);
+const contentOf = (facts: CardContentFacts): CardContent => {
+  const { ask, more, rows, sources } = facts;
+  const hint = rows === null ? facts.hint : null;
+  const text = cardTextOf(ask, more, hint);
 
   const heightAt =
     rows === null
@@ -261,7 +290,7 @@ const contentOf = (
   return {
     more,
     rows,
-    normalMode: hinted,
+    hint,
     geometry,
     signature: cardSignature(ask, { text, rows }, geometry),
   };
@@ -304,13 +333,13 @@ export default class KojaAsks extends View {
       return div().id('koja-asks-host').size(0);
     }
 
-    const { ask, more, rows, normalMode } = this.card;
+    const { ask, more, rows, hint, width } = this.card;
 
     if (rows !== null) {
       return listElement(rows, this.actions());
     }
 
-    return cardElement(ask, more, cardHintOf(normalMode), this.actions());
+    return cardElement(ask, more, hint, this.actions(), width);
   }
 
   private actions(): CardActions {
@@ -404,7 +433,8 @@ export default class KojaAsks extends View {
   }
 
   private snapshot(): Snapshot {
-    const view = askViewOf(focused(), currentWindow());
+    const focus = focused();
+    const view = askViewOf(focus, currentWindow());
 
     const spaceList = spaces();
     const paneList = panes();
@@ -425,6 +455,9 @@ export default class KojaAsks extends View {
       ages: this.trackAges(live),
       listOpen: shared(listKey) === true,
       open: openStateOf(shared(openKey)),
+      spaces: spaceList,
+      panes: paneList,
+      focusedPane: focus?.pane ?? null,
     };
   }
 
@@ -477,6 +510,22 @@ export default class KojaAsks extends View {
     }
   }
 
+  private jumpHintOf(ask: Ask, snapshot: Snapshot): NeedsYouHint | null {
+    const target = needsYouTargetInSidebarOrder(1, {
+      get: shared,
+      spaces: snapshot.spaces,
+      panes: snapshot.panes,
+      focusedPane: snapshot.focusedPane,
+    });
+
+    const space =
+      target === null
+        ? undefined
+        : snapshot.spaces.find((candidate) => candidate.id === target.space);
+
+    return cardHintOf({ target, askPane: ask.paneId, spaceName: space?.name ?? null });
+  }
+
   private async tick(): Promise<void> {
     if (this.busy) {
       return;
@@ -511,15 +560,23 @@ export default class KojaAsks extends View {
       const unhandled = cardAsks(current.live, current.view, current.handled);
       const listOpen = this.syncListFlag(current, unhandled.length);
       const shown = unhandled[0];
+      const rows = shown !== undefined && listOpen ? this.rowsOf(unhandled, current.ages) : null;
 
       const normalMode = inNormalMode(shared);
 
-      if (shown !== undefined) {
-        const rows = listOpen ? this.rowsOf(unhandled, current.ages) : null;
+      const hint =
+        normalMode && shown !== undefined && rows === null ? this.jumpHintOf(shown, current) : null;
 
+      if (shown !== undefined) {
         contents.set(
           shown.identity,
-          contentOf(shown, moreOf(unhandled, shown), rows, sources, normalMode),
+          contentOf({
+            ask: shown,
+            more: moreOf(unhandled, shown),
+            rows,
+            sources,
+            hint,
+          }),
         );
       }
 
@@ -549,7 +606,13 @@ export default class KojaAsks extends View {
       frame: 'none',
       width: content.geometry.width,
       height: content.geometry.height,
-      props: { ask, more: content.more, rows: content.rows, normalMode: content.normalMode },
+      props: {
+        ask,
+        more: content.more,
+        rows: content.rows,
+        hint: content.hint,
+        width: content.geometry.width,
+      },
     };
 
     if (content.geometry.at !== null) {

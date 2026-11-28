@@ -128,6 +128,12 @@ let spacesValue: Record<string, unknown>[] = [
   { id: 's2', folder: '/code/tau', tabs: [] },
 ];
 
+let panesValue: Record<string, unknown>[] = [];
+let focusedPane: string | null = null;
+let focusReads = 0;
+let spaceReads = 0;
+let paneReads = 0;
+
 Object.assign(globalThis, { kojaModName: 'koja-asks' });
 
 await mock.module('gpui-base', () =>
@@ -147,12 +153,21 @@ await mock.module('herdr', () =>
 
       return null;
     },
-    focused: () => ({ tab: focusedTab }),
+    focused: () => {
+      focusReads += 1;
+
+      return { tab: focusedTab, pane: focusedPane };
+    },
     layout: () => layout,
     openOverlay: (spec: Record<string, unknown>) => {
       opened.push(spec);
 
       return 'overlay-1';
+    },
+    panes: () => {
+      paneReads += 1;
+
+      return panesValue;
     },
     playSound: (sound: string) => {
       sounds.push(sound);
@@ -177,7 +192,11 @@ await mock.module('herdr', () =>
     },
     settings: () => ({}),
     shared: (key: string) => values[key],
-    spaces: () => spacesValue,
+    spaces: () => {
+      spaceReads += 1;
+
+      return spacesValue;
+    },
     terminals: () => terminalsValue,
     theme: () => palette,
     window: () => ({ active: true, platform: 'linux' }),
@@ -322,6 +341,12 @@ beforeEach(() => {
     { id: 's1', folder: '/code/koja', tabs: [] },
     { id: 's2', folder: '/code/tau', tabs: [] },
   ];
+
+  panesValue = [];
+  focusedPane = null;
+  focusReads = 0;
+  spaceReads = 0;
+  paneReads = 0;
 });
 
 afterAll(() => {
@@ -347,7 +372,7 @@ describe('the ask host', () => {
           question: 'Allow this command?',
           command: 'bun run sandbox up',
         },
-        normalMode: false,
+        hint: null,
       },
     });
 
@@ -355,18 +380,39 @@ describe('the ask host', () => {
   });
 
   test('reopens the card taller with the jump hint when normal mode starts', async () => {
+    spacesValue = [
+      { id: 's1', name: 'Build window shell', folder: '/code/koja', tabs: [{ id: 'k1' }] },
+      { id: 's2', name: 'Hill-climb', folder: '/code/tau', tabs: [{ id: 'k3' }] },
+    ];
+
+    panesValue = [
+      { pane: 'p1', tab: 'k1', status: 'idle' },
+      { pane: 'p2', tab: 'k3', status: 'blocked' },
+    ];
+
+    focusedPane = 'p1';
+
     await runHost();
 
     const insertHeight = Number(opened[0]?.['height']);
 
     expect(insertHeight).toBeGreaterThan(0);
+    expect(opened[0]?.props).toMatchObject({ hint: null });
 
     values['koja-modal'] = true;
+
+    const beforeHint = { focus: focusReads, spaces: spaceReads, panes: paneReads };
+
     await tick();
 
     expect(opened).toHaveLength(2);
     expect(closed).toEqual(['overlay-1']);
-    expect(opened[1]?.props).toMatchObject({ normalMode: true });
+
+    expect(opened[1]?.props).toMatchObject({ hint: { keys: [')'], text: 'Go to Hill-climb' } });
+
+    expect(focusReads - beforeHint.focus).toBe(2);
+    expect(spaceReads - beforeHint.spaces).toBe(2);
+    expect(paneReads - beforeHint.panes).toBe(2);
 
     const normalHeight = Number(opened[1]?.['height']);
 
@@ -603,6 +649,8 @@ describe('the ask host', () => {
 
     await runHost();
 
+    // A tick reads focus once per snapshot, and once more only when it walks panes for the hint.
+    const insertFocusReads = focusReads;
     const insertHeight = opened[0]?.['height'];
     const insertOpen = values['koja-asks.open'];
 
@@ -612,6 +660,8 @@ describe('the ask host', () => {
 
     await tick();
 
+    expect(insertFocusReads).toBe(2);
+    expect(focusReads - insertFocusReads).toBe(2);
     expect(opened).toHaveLength(0);
     expect(closed).toHaveLength(0);
     expect(values['koja-asks.open']).toEqual(insertOpen);
@@ -660,7 +710,9 @@ describe('the ask host', () => {
 
 describe('the ask card', () => {
   const initCard = (normalMode = false): { render: () => DrawnElement } => {
-    propsValue = { ask, more: null, rows: null, normalMode, overlay: 'overlay-1' };
+    const hint = normalMode ? { keys: [')'], text: 'Go to this ask' } : null;
+
+    propsValue = { ask, more: null, rows: null, hint, width: 420, overlay: 'overlay-1' };
 
     const view = new loaded.default();
 
@@ -692,7 +744,13 @@ describe('the ask card', () => {
   });
 
   test('the more line asks the host to open the list', () => {
-    propsValue = { ask, more: { count: 1, space: 'Hill-climb' }, rows: null, overlay: 'overlay-1' };
+    propsValue = {
+      ask,
+      more: { count: 1, space: 'Hill-climb' },
+      rows: null,
+      width: 420,
+      overlay: 'overlay-1',
+    };
 
     const view = new loaded.default();
 
@@ -741,7 +799,7 @@ describe('the ask card', () => {
 
 describe('the ask list', () => {
   const initList = (): { render: () => DrawnElement } => {
-    propsValue = { ask: secondAsk, more: null, rows, overlay: 'overlay-1' };
+    propsValue = { ask: secondAsk, more: null, rows, width: 420, overlay: 'overlay-1' };
 
     const view = new loaded.default();
 
