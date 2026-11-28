@@ -56,9 +56,7 @@ const tabLead = (tabPanes: PaneInfo[]): PaneInfo | undefined =>
   tabPanes.find((pane) => pane.program.agent) ?? tabPanes[0];
 
 const namesThePlace = (title: string, pane: PaneInfo): boolean =>
-  title === pane.terminal ||
-  title === pane.program.name ||
-  title.toLowerCase() === pane.program.key;
+  title === pane.terminal || title.toLowerCase() === pane.program.key;
 
 const holdsWord = (title: string): boolean => /[\p{L}\p{N}]/u.test(title);
 
