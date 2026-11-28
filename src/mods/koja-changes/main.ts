@@ -12,7 +12,16 @@ import { canCommit, canQueueCommit, hasText } from './commit.ts';
 import type { CommitRequest } from './commit.ts';
 import { DiffPreview } from './diffPreview.ts';
 import type { DueState, DueWorld, ReadRequest } from './due.ts';
-import { emptyDue, markDirty, readDue, readRequest, skipDue, tickDue, afterScan } from './due.ts';
+import {
+  afterScan,
+  answersRequest,
+  emptyDue,
+  markDirty,
+  readDue,
+  readRequest,
+  skipDue,
+  tickDue,
+} from './due.ts';
 import { changeSnapshot, commitAll, readRepository, statusCommand } from './git.ts';
 import type { ChangesSnapshot } from './git.ts';
 import { location, locationKey } from './location.ts';
@@ -401,6 +410,12 @@ export default class Changes extends View {
 
     if (scan.status.code !== 0) {
       throw new Error(statusFailure(scan.status));
+    }
+
+    // A scan that started before this request asked cannot answer it. Its result stays unpublished,
+    // so the panel keeps its loading state and the catch-up read fetches the repository again.
+    if (request.urgent && !answersRequest(scan, request)) {
+      return;
     }
 
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);

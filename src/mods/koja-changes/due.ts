@@ -108,8 +108,12 @@ export const readRequest = (
   };
 };
 
+// A scan answers a request only when it started at or after the millisecond the request asked for.
+export const answersRequest = (scan: ScanTiming, request: ReadRequest): boolean =>
+  scan.started >= request.after;
+
 export const afterScan = (due: DueState, scan: ScanTiming, request: ReadRequest): DueState => {
-  const unanswered = request.urgent && request.after > scan.started;
+  const unanswered = request.urgent && !answersRequest(scan, request);
   const dirtyAt = due.dirtyAt > scan.started ? due.dirtyAt : 0;
 
   return {

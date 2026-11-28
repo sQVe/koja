@@ -65,6 +65,18 @@ const slowScanFactor = 5;
 
 const scanKey = (root: string, on: string | null): string => JSON.stringify([on, root]);
 
+const failureOf = (error: unknown): Error => {
+  if (error instanceof Error) {
+    return error;
+  }
+
+  if (typeof error === 'string') {
+    return new Error(error);
+  }
+
+  return new Error('the scan task failed');
+};
+
 const isPending = (scan: ScanEntry): boolean => scan.timing.pollAt === null && !scan.task.is_done();
 
 const reusable = (scan: ScanEntry | null, request: ReadRequest, now: number): boolean => {
@@ -248,11 +260,7 @@ export const repoStatus = async (read: ScanRead): Promise<RepoScan | null> => {
   }
 
   if (scan.timing.failed) {
-    if (scan.timing.error instanceof Error) {
-      throw scan.timing.error;
-    }
-
-    throw new Error('the scan task failed');
+    throw failureOf(scan.timing.error);
   }
 
   return repoStatus(read);

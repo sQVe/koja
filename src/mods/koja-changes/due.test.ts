@@ -4,6 +4,7 @@ import { pick, seededRandom } from '../../../tests/seeded.ts';
 import type { DueState, DueWorld, ReadRequest } from './due.ts';
 import {
   afterScan,
+  answersRequest,
   emptyDue,
   markDirty,
   pollMilliseconds,
@@ -163,6 +164,15 @@ describe('afterScan', () => {
     const next = afterScan(due({ catchUp: true }), timing, asked({ urgent: true }));
 
     expect(next.catchUp).toBe(true);
+  });
+});
+
+describe('answersRequest', () => {
+  test('a scan that started before the request asked cannot answer it', () => {
+    const timing = { started: 900, pollAt: 1900, watchAt: 900 };
+
+    expect(answersRequest(timing, asked({ after: 901, urgent: true }))).toBe(false);
+    expect(answersRequest(timing, asked({ after: 900, urgent: true }))).toBe(true);
   });
 });
 
