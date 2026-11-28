@@ -238,6 +238,32 @@ describe('listModelOf', () => {
     expect(after.rows.get('w')?.need).toBe('failing');
   });
 
+  test('the Inbox failed list names each failed repository once, in list order', () => {
+    const state = stateOf({
+      ...twoCheckoutFacts(),
+      pulls: { [repository.key]: { pulls: [], failed: true } },
+    });
+
+    const listed = [
+      listedOf(state, spaceOf('w', 'idle', fixFolder)),
+      listedOf(state, spaceOf('m', 'idle')),
+    ];
+
+    const model = listModelOf({
+      state,
+      listed,
+      folds: noFolds,
+      view: 'inbox',
+      lastNeeds: new Map(),
+    });
+
+    if (model.view !== 'inbox') {
+      throw new Error('The Inbox view draws a Projects model.');
+    }
+
+    expect(model.failed.map((git) => git.root)).toEqual([fixFolder]);
+  });
+
   test('a folded project hides its spaces in Projects but not in the Inbox', () => {
     const state = stateOf(twoCheckoutFacts());
 

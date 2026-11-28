@@ -2,7 +2,15 @@ import { afterAll, describe, expect, mock, test } from 'bun:test';
 
 import type { SpaceInfo, Status } from 'herdr';
 
-import { descendants, drawn, drawnTexts, drawnTree } from '../../../../tests/drawn.ts';
+import {
+  click,
+  clickablesWithText,
+  descendants,
+  drawn,
+  drawnIcons,
+  drawnTexts,
+  drawnTree,
+} from '../../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../../tests/drawn.ts';
 import {
   gpuiBaseFake,
@@ -10,16 +18,18 @@ import {
   herdrFake,
   realKitIndexFake,
 } from '../../../../tests/moduleFakes.ts';
-import { placeOf } from '../../../data/gitIdentity.ts';
+import { placeOf, repositoryOf } from '../../../data/gitIdentity.ts';
 import type { StackNeed } from '../../../data/pullNeeds.ts';
 import type { InboxGroup } from '../inbox.ts';
 import { inboxGroups } from '../inbox.ts';
 import type { ShownRow } from '../projects.ts';
-import type { ListedSpace } from '../tree.ts';
+import type { GitInfo, ListedSpace } from '../tree.ts';
 
 interface InboxRowsHostLike {
   groups: InboxGroup[];
   loading: boolean;
+  failed: GitInfo[];
+  retry: (git: GitInfo) => void;
   draw: (row: ListedSpace, project: string) => unknown;
 }
 
@@ -41,7 +51,7 @@ await mock.module('gpui-kit', () =>
 
 await mock.module('herdr', () => herdrFake({ theme: () => themeColors }));
 
-const kitParts = ['sectionHeader', 'size', 'stateLine', 'text', 'textRole', 'theme'];
+const kitParts = ['button', 'sectionHeader', 'size', 'stateLine', 'text', 'textRole', 'theme'];
 
 const kitFake = await realKitIndexFake(kitParts);
 
@@ -90,9 +100,19 @@ const drawRow = (row: ListedSpace, project: string): DrawnElement => {
   return element;
 };
 
+const gitOf = (name: string): GitInfo => ({
+  branch: null,
+  worktreeKey: name,
+  repo: repositoryOf(null, `/code/${name}/.git`),
+  root: `/code/${name}`,
+  linked: false,
+});
+
 const hostOf = (overrides: Partial<InboxRowsHostLike>): InboxRowsHostLike => ({
   groups: [],
   loading: false,
+  failed: [],
+  retry: () => undefined,
   draw: drawRow,
   ...overrides,
 });
@@ -127,6 +147,42 @@ describe('inboxRows', () => {
     expect(drawnTexts(rows[0] as DrawnElement)).toContain('PR needs you');
     expect(drawnTexts(rows[0] as DrawnElement)).toContain('1');
     expect(drawnTexts(rows[1] as DrawnElement)).toContain('space-pull-one');
+  });
+
+  test('a failed PR read draws one line above the first group', () => {
+    const groups = groupsOf([listed('ask', 'blocked'), listed('quiet', 'done')]);
+    const rows = rowsOf({ groups, failed: [gitOf('koja')] });
+    const lines = drawnTexts(drawnTree(rows)).filter((text) => text === 'Could not read PRs');
+
+    expect(drawnTexts(rows[0] as DrawnElement)).toContain('Could not read PRs');
+    expect(drawnIcons(rows[0] as DrawnElement)).toEqual(['circle-alert.svg']);
+    expect(drawnTexts(rows[1] as DrawnElement)).toContain('Agent asks');
+    expect(lines).toHaveLength(1);
+  });
+
+  test('one Retry asks for every failed repository', () => {
+    const groups = groupsOf([listed('ask', 'blocked')]);
+    const retried: string[] = [];
+
+    const tree = drawnTree(
+      rowsOf({
+        groups,
+        failed: [gitOf('koja'), gitOf('tikk')],
+        retry: (git) => {
+          retried.push(git.root);
+        },
+      }),
+    );
+
+    click(clickablesWithText(tree, 'Retry')[0] as DrawnElement);
+
+    expect(retried).toEqual(['/code/koja', '/code/tikk']);
+  });
+
+  test('a read that did not fail draws no line', () => {
+    const groups = groupsOf([listed('ask', 'blocked')]);
+
+    expect(drawnTexts(drawnTree(rowsOf({ groups })))).not.toContain('Could not read PRs');
   });
 
   test('draws the group count in the dim detail color', () => {

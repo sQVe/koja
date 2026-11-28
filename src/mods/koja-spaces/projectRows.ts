@@ -1,9 +1,10 @@
 import type { Context, Element } from 'gpui-kit';
 
 import type { DropMark } from '../../kit/index.ts';
-import { projectHeader, stateLine, toggleButton } from '../../kit/index.ts';
+import { projectHeader } from '../../kit/index.ts';
 import { groupedList } from './groupedList.ts';
 import type { Project } from './projects.ts';
+import { pullErrorRow, pullErrorText } from './pullError.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
 export interface ProjectRowsHost {
@@ -20,16 +21,10 @@ export interface ProjectRowsHost {
   onHover: (id: string, hovered: boolean, cx: Context) => void;
 }
 
-const pullErrorText = 'Could not read PRs';
-
-const pullErrorRow = (git: GitInfo, host: ProjectRowsHost): Element => {
-  const retry = toggleButton({ label: 'Retry', active: false }).on_click((_event, cx) => {
-    cx.stop_propagation();
+const failedPullRow = (git: GitInfo, host: ProjectRowsHost): Element =>
+  pullErrorRow(pullErrorText, (cx) => {
     host.retryPull(git, cx);
   });
-
-  return stateLine({ kind: 'error', text: pullErrorText, action: retry });
-};
 
 const foldHeader = (project: Project, host: ProjectRowsHost): Element => {
   const id = `project-${project.key}`;
@@ -64,7 +59,7 @@ const projectBlock = (project: Project, host: ProjectRowsHost): Element[] => {
   const { git } = project;
 
   if (git !== null && host.pullFailed(git)) {
-    elements.push(pullErrorRow(git, host));
+    elements.push(failedPullRow(git, host));
   }
 
   return [...elements, ...project.spaces.map((row) => host.draw(row))];

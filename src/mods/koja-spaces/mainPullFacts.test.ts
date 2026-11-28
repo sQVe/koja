@@ -21,6 +21,7 @@ import { repositoryOf } from '../../data/gitIdentity.ts';
 import type { PullRetryRequest } from '../../data/pullRetry/pullRetry.ts';
 import { pullRetryOutcomesKey, pullRetryRequestsKey } from '../../data/pullRetry/pullRetry.ts';
 import type { RepositoryPulls } from '../../data/snapshot.ts';
+import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
 
@@ -116,6 +117,27 @@ describe('koja-spaces pull facts', () => {
     const view = await loadView();
 
     expect(drawnTexts(view.render())).toContain('Could not read PRs');
+  });
+
+  test('shows one Could not read PRs line in Inbox for a failed repository', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [], failed: true });
+    state.store.set(sidebarViewKey, 'inbox');
+
+    const view = await loadView();
+    const lines = drawnTexts(view.render()).filter((text) => text === 'Could not read PRs');
+
+    expect(lines).toHaveLength(1);
+  });
+
+  test('Inbox draws no failed read line when the PR read worked', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [fixturePull], failed: false });
+    state.store.set(sidebarViewKey, 'inbox');
+
+    const view = await loadView();
+
+    expect(drawnTexts(view.render())).not.toContain('Could not read PRs');
   });
 
   test("Retry writes one request with this copy's consumer and the repository key", async () => {

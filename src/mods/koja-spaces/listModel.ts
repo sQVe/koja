@@ -7,7 +7,7 @@ import type { Facts, TicketFacts } from '../../data/snapshot.ts';
 import type { SpaceStack, WorktreeStackFacts } from '../../data/spaceStack.ts';
 import { worktreeStackFactsOf } from '../../data/spaceStack.ts';
 import type { KeptNeed } from './gitFacts.ts';
-import { needAt, pullFactsOf } from './gitFacts.ts';
+import { needAt, pullFailedAt, pullFactsOf } from './gitFacts.ts';
 import type { InboxGroup } from './inbox.ts';
 import { inboxGroups, inboxIds } from './inbox.ts';
 import type { Project } from './projects.ts';
@@ -30,7 +30,13 @@ export interface RowModel {
 
 export type ListModel =
   | { view: 'projects'; projects: Project[]; rows: ReadonlyMap<string, RowModel>; ids: string[] }
-  | { view: 'inbox'; groups: InboxGroup[]; rows: ReadonlyMap<string, RowModel>; ids: string[] };
+  | {
+      view: 'inbox';
+      groups: InboxGroup[];
+      failed: GitInfo[];
+      rows: ReadonlyMap<string, RowModel>;
+      ids: string[];
+    };
 
 interface ReadableRow {
   facts: Facts;
@@ -112,6 +118,28 @@ const headerTitlesOf = (projects: Project[]): Map<string, string> => {
 const needOf = (rows: ReadonlyMap<string, RowModel>, row: ListedSpace): StackNeed | null =>
   rows.get(row.space.id)?.need ?? null;
 
+// One Retry covers the whole list, so it holds each repository once, in list order.
+const failedRepositories = (state: DataState, listed: ListedSpace[]): GitInfo[] => {
+  const failed: GitInfo[] = [];
+  const seen = new Set<string>();
+
+  for (const row of listed) {
+    const git = row.git;
+
+    if (git === null || seen.has(git.repo.key)) {
+      continue;
+    }
+
+    seen.add(git.repo.key);
+
+    if (pullFailedAt(state, git)) {
+      failed.push(git);
+    }
+  }
+
+  return failed;
+};
+
 export const listModelOf = (input: {
   state: DataState;
   listed: ListedSpace[];
@@ -133,8 +161,9 @@ export const listModelOf = (input: {
 
   if (view === 'inbox') {
     const groups = inboxGroups(shown, (row) => needOf(rows, row));
+    const failed = failedRepositories(state, listed);
 
-    return { view, groups, rows, ids: inboxIds(groups) };
+    return { view, groups, failed, rows, ids: inboxIds(groups) };
   }
 
   const projects = groupProjects(listed, folds);

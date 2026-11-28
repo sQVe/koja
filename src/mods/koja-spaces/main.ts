@@ -568,6 +568,8 @@ export default class Spaces extends View {
       const elements = inboxRows({
         groups: model.groups,
         loading: this.isWaiting(),
+        failed: model.failed,
+        retry: this.retryPull,
         draw: (row) => keepRow(row, this.draw(modelOf(row), ids, cursor, now)),
       });
 
