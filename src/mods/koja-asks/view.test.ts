@@ -4,6 +4,7 @@ import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
   click,
   clickablesWithText,
+  descendants,
   drawn,
   drawnIcons,
   drawnTexts,
@@ -22,6 +23,7 @@ import type { NeedsYouHint } from '../../kit/needsYou.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
 import { askCardSize } from '../../kit/size.ts';
 import type { AskRow } from './card.ts';
+import { rowMeta } from './card.ts';
 import type { CardActions } from './view.ts';
 
 type HoverLook = (box: DrawnElement) => DrawnElement;
@@ -126,6 +128,25 @@ const isShiftedFullBox = (box: DrawnElement): boolean =>
 
 const leftInsetOf = (box: DrawnElement): unknown => box.styles['pl']?.[0] ?? box.styles['ml']?.[0];
 
+const kidLabel = (kid: DrawnElement): string => drawnIcons(kid).at(-1) ?? kid.texts.join('');
+
+// The innermost row that holds the label and the icon as its direct children.
+const rowWith = (element: DrawnElement, label: string, iconName: string): DrawnElement => {
+  const holders = descendants(element).filter(
+    (part) =>
+      part.kids.some((kid) => drawnTexts(kid).includes(label)) &&
+      part.kids.some((kid) => drawnIcons(kid).includes(iconName)),
+  );
+
+  const row = holders.at(-1);
+
+  if (row === undefined) {
+    throw new Error(`No row holds ${label} and ${iconName}.`);
+  }
+
+  return row;
+};
+
 const lineBoxes = (element: DrawnElement, texts: readonly string[]): DrawnElement[] =>
   texts.map((text) => {
     const box = elementWithText(element, text);
@@ -178,6 +199,19 @@ beforeEach(() => {
 });
 
 describe('listElement', () => {
+  test('ends every row title line with the go-to cue after the meta', () => {
+    const list = listElement(rows, actions);
+
+    for (const row of rows) {
+      const rowTitle = rowWith(list, row.ask.spaceName, 'message-circle-question.svg');
+      const labels = rowTitle.kids.map(kidLabel);
+      const chevron = labels.indexOf('chevron-right.svg');
+
+      expect(chevron).toBe(labels.length - 1);
+      expect(labels.indexOf(rowMeta(row))).toBeLessThan(chevron);
+    }
+  });
+
   test('draws the count and every ask with its space, project, age, agent, question, and command', () => {
     const list = listElement(rows, actions);
 
@@ -195,7 +229,9 @@ describe('listElement', () => {
     expect(drawnIcons(list)).toEqual([
       'x.svg',
       'message-circle-question.svg',
+      'chevron-right.svg',
       'message-circle-question.svg',
+      'chevron-right.svg',
     ]);
   });
 
@@ -278,6 +314,14 @@ describe('wrapped lines', () => {
 });
 
 describe('cardElement', () => {
+  test('shows the go-to cue in the title row at rest, before the dismiss control', () => {
+    const card = cardElement(ask, null, null, actions);
+    const labels = rowWith(card, ask.agent, 'x.svg').kids.map(kidLabel);
+
+    expect(labels.indexOf('chevron-right.svg')).toBeGreaterThan(labels.indexOf(ask.agent));
+    expect(labels.indexOf('chevron-right.svg')).toBeLessThan(labels.indexOf('x.svg'));
+  });
+
   test('draws the space, the agent, the question, and the command', () => {
     const card = cardElement(ask, null, null, actions);
 
@@ -288,7 +332,7 @@ describe('cardElement', () => {
       'bun run sandbox up',
     ]);
 
-    expect(drawnIcons(card)).toEqual(['message-circle-question.svg', 'x.svg']);
+    expect(drawnIcons(card)).toEqual(['message-circle-question.svg', 'chevron-right.svg', 'x.svg']);
   });
 
   test('draws a question ask without a command line', () => {

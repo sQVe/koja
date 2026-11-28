@@ -58,6 +58,9 @@ const closeButton = (id: string, label: string, onPress: () => void): Element =>
 const askMark = (): Element =>
   icon('message-circle-question', 'small').text_color(colors().blocked);
 
+// The cue that says a surface leads somewhere.
+const goToCue = (): Element => icon('chevron-right', 'small').text_color(colors().muted);
+
 const titleRow = (ask: Ask, actions: CardActions): Element => {
   const mark = askMark();
   const spaceLabel = roleText('title', ask.spaceName).flex_none();
@@ -70,6 +73,7 @@ const titleRow = (ask: Ask, actions: CardActions): Element => {
     .child(mark)
     .child(spaceLabel)
     .child(agentLabel)
+    .child(goToCue())
     .child(
       closeButton('koja-ask-dismiss', 'Dismiss the ask', () => {
         actions.dismiss();
@@ -111,7 +115,7 @@ const moreLine = (more: CardMore, actions: CardActions): Element => {
     .truncate();
 
   const text = withTextRole(box, 'detail', 'muted').child(moreText(more));
-  const chevron = icon('chevron-right', 'small').text_color(colors().muted);
+  const chevron = goToCue();
 
   return h_flex()
     .id('koja-ask-more')
@@ -224,7 +228,8 @@ const rowTitleLine = (row: AskRow): Element => {
     .items_center()
     .child(mark)
     .child(spaceLabel)
-    .child(meta);
+    .child(meta)
+    .child(goToCue());
 };
 
 const rowDetailLine = (row: AskRow): Element => {
