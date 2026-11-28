@@ -78,13 +78,12 @@ describe('stackCardOf', () => {
       stackPull({ branch: 'me-1-low', number: 503 }),
       stackPull({ branch: 'me-2-mid', number: 504, state: 'merged' }),
       stackPull({ branch: 'me-3-top', number: 505, checkedOut: true }),
-      stackPull({ branch: 'me-4-higher', number: 506, state: 'merged' }),
     ]);
 
     const card = cardOf(stack);
 
-    expect(card?.merged).toEqual([504, 506]);
-    expect(card?.pulls.map((pull) => pull.number)).toEqual([503, 505]);
+    expect(card?.pulls.map((pull) => pull.number)).toEqual([503, 504, 505]);
+    expect(card?.pulls.map((pull) => pull.merged)).toEqual([false, true, false]);
   });
 
   test('a pull with no read title shows its branch', () => {

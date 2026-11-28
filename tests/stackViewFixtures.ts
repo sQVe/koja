@@ -31,7 +31,7 @@ const stackPulls = () => [
     headRefName: 'me-1-low',
     checks: { kind: 'read', value: 'failing' },
   }),
-  pullFacts({ number: 504, headRefName: 'me-2-mid', state: 'MERGED' }),
+  pullFacts({ number: 504, headRefName: 'me-2-mid', state: 'MERGED', title: 'Fixture PR 504' }),
   readyPull({ number: 505, headRefName: 'me-3-top' }),
 ];
 

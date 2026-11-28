@@ -30,9 +30,23 @@ interface HeaderLook {
 }
 
 const sampleLayers: StackCardPull[] = [
-  { number: 504, ticket: null, title: 'Two-line rows', checkedOut: false, end: null },
-  { number: 507, ticket: null, title: 'Stack panel', checkedOut: false, end: 'merge' },
-  { number: 509, ticket: null, title: 'Narrow rail', checkedOut: false, end: 'review' },
+  { number: 504, ticket: null, title: 'Two-line rows', checkedOut: false, merged: true, end: null },
+  {
+    number: 507,
+    ticket: null,
+    title: 'Stack panel',
+    checkedOut: false,
+    merged: false,
+    end: 'merge',
+  },
+  {
+    number: 509,
+    ticket: null,
+    title: 'Narrow rail',
+    checkedOut: false,
+    merged: false,
+    end: 'review',
+  },
 ];
 
 const sampleLink = { ticket: 'ME-1175', pull: 504 } as const;
@@ -178,7 +192,6 @@ export const sidebarParts = (): Element[] => {
       stackCard({
         title: 'Tau workflow sidebar',
         project: 'koja',
-        merged: [],
         pulls: sampleLayers,
         total: 8,
       }),

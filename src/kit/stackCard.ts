@@ -17,13 +17,13 @@ export interface StackCardPull {
   ticket: string | null;
   title: string;
   checkedOut: boolean;
+  merged: boolean;
   end: WorkNeed | 'draft' | 'closed' | null;
 }
 
 export interface StackCardModel {
   title: string;
   project: string;
-  merged: number[];
   pulls: StackCardPull[];
   total: number;
 }
@@ -50,8 +50,17 @@ const ticketLabel = (ticket: string | null): Element =>
     ? div().w(hoverCardSize.ticketColumn)
     : roleText('detail', ticket).w(hoverCardSize.ticketColumn);
 
-const layerMark = (pull: StackCardPull): Element =>
-  pull.checkedOut ? icon('git-branch', 'small') : statusMark(null);
+const layerMark = (pull: StackCardPull): Element => {
+  if (pull.checkedOut) {
+    return icon('git-branch', 'small');
+  }
+
+  if (pull.merged) {
+    return icon('check', 'small').text_color(colors().dim);
+  }
+
+  return statusMark(null);
+};
 
 const isQuietEnd = (end: StackCardPull['end']): end is 'draft' | 'closed' =>
   end === 'draft' || end === 'closed';
@@ -68,51 +77,38 @@ const layerEnd = (pull: StackCardPull): Element => {
   return workIcon(pull.end);
 };
 
-const isMuted = (pull: StackCardPull): boolean => isQuietEnd(pull.end);
+const isMuted = (pull: StackCardPull): boolean => pull.merged || isQuietEnd(pull.end);
 
-const layerLabel = (pull: StackCardPull): Element => {
+// The ticket column takes its width from every row, so it draws only when a row has a ticket.
+const layerLabel = (pull: StackCardPull, withTicket: boolean): Element => {
   const title = div().flex_1().min_w(0).truncate().child(pull.title);
+  const label = lineLayout().child(pullNumber(pull.number));
 
-  return lineLayout().child(pullNumber(pull.number)).child(ticketLabel(pull.ticket)).child(title);
+  if (withTicket) {
+    label.child(ticketLabel(pull.ticket));
+  }
+
+  return label.child(title);
 };
 
-const layerRow = (pull: StackCardPull): Element =>
+const layerRow = (pull: StackCardPull, withTicket: boolean): Element =>
   listRow({
     size: 'small',
     inset: false,
     state: 'normal',
     muted: isMuted(pull),
     start: layerMark(pull),
-    label: layerLabel(pull),
+    label: layerLabel(pull, withTicket),
     end: [layerEnd(pull)],
   });
 
-const mergedLabel = (merged: number[]): string =>
-  `${merged.length} merged · ${merged.map((number) => `#${number}`).join(' · ')}`;
-
-const mergedRow = (merged: number[]): Element => {
-  const checkIcon = icon('check', 'small').text_color(colors().dim);
-
-  return listRow({
-    size: 'small',
-    inset: false,
-    state: 'normal',
-    start: checkIcon,
-    label: roleText('detail', mergedLabel(merged), 'muted'),
-    end: [emptyWorkSlot()],
-  });
-};
-
-const drawsMergedLine = (model: StackCardModel): boolean => model.merged.length > 0;
+const drawsTicketColumn = (model: StackCardModel): boolean =>
+  model.pulls.some((pull) => pull.ticket !== null);
 
 const bodyRows = (model: StackCardModel): Element[] => {
-  const rows: Element[] = [];
+  const withTicket = drawsTicketColumn(model);
 
-  if (drawsMergedLine(model)) {
-    rows.push(mergedRow(model.merged));
-  }
-
-  return [...rows, ...model.pulls.map((pull) => layerRow(pull))];
+  return model.pulls.map((pull) => layerRow(pull, withTicket));
 };
 
 export const stackCardHeight = (model: StackCardModel): number =>
