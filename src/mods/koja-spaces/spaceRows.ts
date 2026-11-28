@@ -124,7 +124,7 @@ const projectAndAgeOf = (
 const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
   state.card === null ? { labelTooltip: state.title } : {};
 
-const needPullEndOf = (state: RowState): Element[] => {
+const needPullEndOf = (state: RowState, ownPull: number | null): Element[] => {
   if (state.need === null || state.needPull === null) {
     return [];
   }
@@ -133,6 +133,10 @@ const needPullEndOf = (state: RowState): Element[] => {
 
   if (state.failed) {
     return [detailText(`Last known: ${number}`, colors().muted)];
+  }
+
+  if (stackNeedOf(state.needPull, ownPull)) {
+    return [detailText(`Stack ${number}`)];
   }
 
   return [detailText(number)];
@@ -218,7 +222,7 @@ export const row = (
         });
 
   end.push(workSlot);
-  end.push(...needPullEndOf(state));
+  end.push(...needPullEndOf(state, pull?.number ?? null));
 
   const rowState = space.active ? 'selected' : 'normal';
 

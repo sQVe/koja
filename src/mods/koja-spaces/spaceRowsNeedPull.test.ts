@@ -16,8 +16,10 @@ import {
   herdrFake,
   realKitIndexFake,
 } from '../../../tests/moduleFakes.ts';
+import { pullFacts } from '../../../tests/pullFacts.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
+import type { Pull } from '../../data/pulls.ts';
 import { controlSize } from '../../kit/size.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
@@ -82,7 +84,7 @@ const loaded = (await import('./spaceRows.ts')) as unknown as {
     row: ListedSpace,
     ids: readonly string[],
     state: RowStateLike,
-    pull: null,
+    pull: Pull | null,
     ticketTitle: null,
     projectName: string | null,
   ) => DrawnElement;
@@ -117,14 +119,16 @@ const listedSpace = (status: Status | null): ListedSpace => {
   return { space, git, status, place: placeOf(null, '/code/koja') };
 };
 
-const stateWith = (failed: boolean, age: string | null = null): RowStateLike => ({
+const ownPull = pullFacts({ number: 505, headRefName: 'feature-login' });
+
+const stateWith = (failed: boolean, age: string | null = null, needPull = 503): RowStateLike => ({
   drag: { source: null, over: null },
   refused: null,
   cursor: null,
   age,
   title: 'login',
   need: 'failing',
-  needPull: 503,
+  needPull,
   failed,
   progress: null,
   card: null,
@@ -134,22 +138,29 @@ const stateWith = (failed: boolean, age: string | null = null): RowStateLike => 
   interaction: { kind: 'select', select: () => undefined },
 });
 
-const rowOf = (failed: boolean): DrawnElement =>
-  loaded.row(listedSpace('idle'), ['a'], stateWith(failed), null, null, null);
+const rowOf = (failed: boolean, needPull = 503): DrawnElement =>
+  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, null, needPull), ownPull, null, null);
 
 const rowWithProjectOf = (failed: boolean, age: string | null = null): DrawnElement =>
-  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, age), null, null, 'koja');
+  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, age), ownPull, null, 'koja');
 
 const titleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
 
 describe('row PR facts', () => {
   test('a row with a need names the raising PR after its work mark', () => {
-    const end = rowOf(false).kids.at(-1) as DrawnElement;
+    const end = rowOf(false, 505).kids.at(-1) as DrawnElement;
 
-    expect(drawnTexts(end)).toEqual(['#503']);
-    expect(textColorOf(end, '#503')).toBe(themeColors.dim);
+    expect(drawnTexts(end)).toEqual(['#505']);
+    expect(textColorOf(end, '#505')).toBe(themeColors.dim);
     expect(elementWithIcon(end, 'circle-x.svg')).toBeNull();
+  });
+
+  test("a row whose need comes from another PR says the number is the stack's", () => {
+    const end = rowOf(false, 503).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['Stack #503']);
+    expect(textColorOf(end, 'Stack #503')).toBe(themeColors.dim);
   });
 
   test('a row whose facts come from a failed read marks the raising PR as last known', () => {
