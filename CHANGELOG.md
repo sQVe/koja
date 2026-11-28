@@ -1,5 +1,13 @@
 # koja
 
+## 0.10.1
+
+### Patch Changes
+
+- [#169](https://github.com/sQVe/koja/pull/169)
+  [`bd2644e`](https://github.com/sQVe/koja/commit/bd2644e02ff7593ff410cfc0a7da6a7b7d8760f5) Thanks
+  [@sQVe](https://github.com/sQVe)! - Keep the quotes an agent puts around the work in a tab label.
+
 ## 0.10.0
 
 ### Minor Changes
