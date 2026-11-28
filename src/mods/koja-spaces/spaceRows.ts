@@ -132,7 +132,7 @@ const needPullEndOf = (state: RowState, ownPull: number | null): Element[] => {
   const number = `#${state.needPull}`;
 
   if (state.failed) {
-    return [detailText(`Last known: ${number}`, colors().muted)];
+    return [detailText('Last known', colors().muted)];
   }
 
   if (stackNeedOf(state.needPull, ownPull)) {

@@ -166,8 +166,8 @@ describe('row PR facts', () => {
   test('a row whose facts come from a failed read marks the raising PR as last known', () => {
     const end = rowOf(true).kids.at(-1) as DrawnElement;
 
-    expect(drawnTexts(end)).toEqual(['Last known: #503']);
-    expect(textColorOf(end, 'Last known: #503')).toBe(themeColors.muted);
+    expect(drawnTexts(end)).toEqual(['Last known']);
+    expect(textColorOf(end, 'Last known')).toBe(themeColors.muted);
   });
 
   test('a failed row drops its title floor, and a row whose read worked keeps it', () => {
