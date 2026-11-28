@@ -76,6 +76,12 @@ describe('wheelTurn', () => {
     expect(wheelTurn(first.gesture, pixels(60), 1100).step).toBe('prev');
   });
 
+  test('holds the gesture on an event that arrives exactly on the pause', () => {
+    const after = wheelTurn(noWheelGesture, pixels(20), 1000);
+
+    expect(wheelTurn(after.gesture, pixels(20), 1250).step).toBeNull();
+  });
+
   test('starts a new gesture after a pause, so 20 px switches again', () => {
     const after = turned(noWheelGesture, [pixels(20), pixels(60)], 1000);
 
@@ -257,9 +263,11 @@ describe('wheelTurn over generated event sequences', () => {
         now += gap;
 
         const turn = wheelTurn(gesture, event, now);
-        const paused = now - gesture.eventAt > pauseMilliseconds;
 
-        if (paused) {
+        const restarts =
+          event.touch_phase === 'started' || now - gesture.eventAt > pauseMilliseconds;
+
+        if (restarts) {
           expect(turn).toEqual(wheelTurn(noWheelGesture, event, now));
         }
 
