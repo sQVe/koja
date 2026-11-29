@@ -130,6 +130,24 @@ const leftInsetOf = (box: DrawnElement): unknown => box.styles['pl']?.[0] ?? box
 
 const kidLabel = (kid: DrawnElement): string => drawnIcons(kid).at(-1) ?? kid.texts.join('');
 
+const cueWordIn = (row: DrawnElement): DrawnElement | undefined => {
+  const chevron = row.kids.findIndex((kid) => drawnIcons(kid).includes('chevron-right.svg'));
+
+  return row.kids[chevron - 1];
+};
+
+// Every drawn text but the cue's own word, so a content case can check the rest without pinning it.
+const textsWithoutCue = (
+  element: DrawnElement,
+  cueWords: readonly (DrawnElement | undefined)[],
+): string[] => {
+  const skipped = new Set(cueWords);
+
+  return descendants(element)
+    .filter((part) => !skipped.has(part))
+    .flatMap((part) => part.texts);
+};
+
 // The innermost row that holds the label and the icon as its direct children.
 const rowWith = (element: DrawnElement, label: string, iconName: string): DrawnElement => {
   const holders = descendants(element).filter(
@@ -241,14 +259,19 @@ describe('listElement', () => {
       const chevron = labels.indexOf('chevron-right.svg');
 
       expect(chevron).toBe(labels.length - 1);
-      expect(labels.indexOf(rowMeta(row))).toBeLessThan(chevron);
+      expect(labels.indexOf(rowMeta(row))).toBeLessThan(chevron - 1);
+      expect(rowTitle.kids[chevron - 1]?.texts).toHaveLength(1);
     }
   });
 
   test('draws the count and every ask with its space, project, age, agent, question, and command', () => {
     const list = listElement(rows, actions);
 
-    expect(drawnTexts(list)).toEqual([
+    const cues = rows.map((row) =>
+      cueWordIn(rowWith(list, row.ask.spaceName, 'chevron-right.svg')),
+    );
+
+    expect(textsWithoutCue(list, cues)).toEqual([
       '2 asks in other spaces',
       'Dismiss all',
       'Build window shell',
@@ -371,10 +394,13 @@ describe('wrapped lines', () => {
 describe('cardElement', () => {
   test('shows the go-to cue in the title row at rest, before the dismiss control', () => {
     const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
-    const labels = rowWith(card, ask.agent, 'x.svg').kids.map(kidLabel);
+    const row = rowWith(card, ask.agent, 'x.svg');
+    const labels = row.kids.map(kidLabel);
+    const chevron = labels.indexOf('chevron-right.svg');
 
-    expect(labels.indexOf('chevron-right.svg')).toBeGreaterThan(labels.indexOf(ask.agent));
-    expect(labels.indexOf('chevron-right.svg')).toBeLessThan(labels.indexOf('x.svg'));
+    expect(chevron).toBeGreaterThan(labels.indexOf(ask.agent));
+    expect(chevron).toBeLessThan(labels.indexOf('x.svg'));
+    expect(row.kids[chevron - 1]?.texts).toHaveLength(1);
   });
 
   test('hides the go-to cue below the title row width so the dismiss control keeps its slot', () => {
@@ -391,6 +417,7 @@ describe('cardElement', () => {
 
     expect(narrowLabels).not.toContain('chevron-right.svg');
     expect(narrowLabels).toContain('x.svg');
+    expect(narrow.kids.filter((kid) => kid.texts.length > 0)).toHaveLength(2);
     expect(wideLabels).toContain('chevron-right.svg');
   });
 
@@ -410,8 +437,9 @@ describe('cardElement', () => {
 
   test('draws the space, the agent, the question, and the command', () => {
     const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
+    const cue = cueWordIn(rowWith(card, ask.agent, 'chevron-right.svg'));
 
-    expect(drawnTexts(card)).toEqual([
+    expect(textsWithoutCue(card, [cue])).toEqual([
       'Build window shell',
       'Claude Code',
       'Allow this command?',
@@ -423,13 +451,19 @@ describe('cardElement', () => {
 
   test('draws a question ask without a command line', () => {
     const card = cardElement(questionAsk, null, null, actions, askCardSize.maximumWidth);
+    const cue = cueWordIn(rowWith(card, questionAsk.agent, 'chevron-right.svg'));
 
-    expect(drawnTexts(card)).toEqual(['Build window shell', 'Claude Code', 'Which judge model?']);
+    expect(textsWithoutCue(card, [cue])).toEqual([
+      'Build window shell',
+      'Claude Code',
+      'Which judge model?',
+    ]);
   });
 
   test('draws the jump key and its hint under the question', () => {
     const card = cardElement(ask, null, needsYouHint, actions, askCardSize.maximumWidth);
-    const texts = drawnTexts(card);
+    const cue = cueWordIn(rowWith(card, ask.agent, 'chevron-right.svg'));
+    const texts = textsWithoutCue(card, [cue]);
 
     expect(texts).toEqual([
       'Build window shell',
