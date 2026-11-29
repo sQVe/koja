@@ -12,7 +12,6 @@ interface OrderStore {
 export interface OrderPublisher {
   plan: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
   flush: () => void;
-  published: () => SpaceOrder | null;
   clear: () => void;
 }
 
@@ -31,8 +30,6 @@ const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
 export const createOrderPublisher = ({ get, set }: OrderStore): OrderPublisher => {
   let pending: SpaceOrder | null = null;
 
-  let written: SpaceOrder | null = null;
-
   const plan = (projects: Project[], liveIds: readonly string[]): SpaceOrder => {
     const shown = shownSpaces(projects).map((row) => row.space.id);
     const roots = rootSpaceIds(projects);
@@ -50,27 +47,23 @@ export const createOrderPublisher = ({ get, set }: OrderStore): OrderPublisher =
     }
 
     const stored = readSpaceOrder(get);
-    const unchanged = written !== null && sameOrder(next, written);
+    const unchanged = stored !== null && sameOrder(next, stored);
 
-    if (unchanged && stored !== null) {
+    if (unchanged) {
       pending = null;
 
       return;
     }
 
     writeSpaceOrder(set, next);
-
-    written = next;
     pending = null;
   };
 
   return {
     plan,
     flush,
-    published: () => written,
     clear: () => {
       pending = null;
-      written = null;
       clearSpaceOrder(set);
     },
   };

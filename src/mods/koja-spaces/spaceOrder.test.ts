@@ -203,13 +203,13 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const order = createOrderPublisher(store);
 
-    expect(order.published()).toBeNull();
+    expect(readSpaceOrder(store.get)).toBeNull();
 
     order.plan(projectsOf(repoList()), allIds(repoList()));
     order.flush();
     order.clear();
 
-    expect(order.published()).toBeNull();
+    expect(readSpaceOrder(store.get)).toBeNull();
   });
 
   test('reports the order the last publish wrote', () => {
@@ -220,7 +220,6 @@ describe('sidebar order publishing', () => {
 
     order.flush();
 
-    expect(order.published()).toEqual(planned);
     expect(readSpaceOrder(store.get)).toEqual(planned);
   });
 
@@ -231,9 +230,13 @@ describe('sidebar order publishing', () => {
     const planned = order.plan(projectsOf(repoList()), allIds(repoList()));
 
     writeSpaceOrder(store.set, planned);
+
+    const writesBeforeFlush = store.writes.length;
+
     order.flush();
 
-    expect(order.published()).toEqual(planned);
+    expect(store.writes).toHaveLength(writesBeforeFlush);
+    expect(readSpaceOrder(store.get)).toEqual(planned);
   });
 
   test('clears the published order when the sidebar closes', () => {
@@ -302,10 +305,20 @@ describe('sidebar order publishing', () => {
   });
 
   test('does not report an order as published when the write throws', () => {
+    const store = memoryStore();
+
+    let firstWriteFails = true;
+
     const order = createOrderPublisher({
-      get: () => null,
-      set: () => {
-        throw new Error('write failed');
+      get: store.get,
+      set: (key: string, value: unknown): void => {
+        if (firstWriteFails) {
+          firstWriteFails = false;
+
+          throw new Error('write failed');
+        }
+
+        store.set(key, value);
       },
     });
 
@@ -315,7 +328,15 @@ describe('sidebar order publishing', () => {
       order.flush();
     }).toThrow('write failed');
 
-    expect(order.published()).toBeNull();
+    expect(readSpaceOrder(store.get)).toBeNull();
+
+    order.flush();
+
+    expect(readSpaceOrder(store.get)).toEqual({
+      shown: ['notes', 'koja', 'first-worktree', 'second-worktree'],
+      hidden: [],
+      roots: ['notes', 'koja'],
+    });
   });
 
   test('a second flush writes nothing', () => {
