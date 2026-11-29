@@ -22,6 +22,7 @@ const storage = new Map<string, string>();
 let sharedValues: Record<string, unknown> = {};
 let shownTabs: Record<string, unknown>[] = [{ id: 'tab-1', active: true }];
 let tabOptions: TabOptions[] = [];
+let caps: string[] = [];
 
 Object.assign(globalThis, {
   localStorage: {
@@ -61,6 +62,7 @@ await mock.module('../../kit/index.ts', () =>
     keycap: (key: string) => {
       const cap = drawn();
 
+      caps.push(key);
       cap.texts.push(key);
 
       return cap;
@@ -97,9 +99,13 @@ beforeEach(() => {
   sharedValues = {};
   shownTabs = [{ id: 'tab-1', active: true }];
   tabOptions = [];
+  caps = [];
 });
 
 const rendered = (): DrawnElement => new loaded.default().render();
+
+// The strip draws the start spacer, the tab scroller, then the controls row.
+const controlsRow = (root: DrawnElement): DrawnElement => root.kids.at(-1) ?? drawn();
 
 const hintTexts = (): (string[] | null)[] =>
   tabOptions.map((options) => (options.hint === undefined ? null : drawnTexts(options.hint)));
@@ -143,12 +149,17 @@ describe('the key help cap', () => {
 
     const cap = descendants(rendered()).find((part) => part.texts.includes('?'));
 
+    expect(caps).toEqual(['?']);
     expect(cap?.tooltipText).toBe('Key help');
   });
 
-  test('draws no hint in the controls row in insert mode', () => {
+  test('draws no help key in insert mode', () => {
     shownTabs = [];
 
-    expect(drawnTexts(rendered())).toEqual([]);
+    const root = rendered();
+    const cap = descendants(root).find((part) => part.texts.includes('?'));
+
+    expect(cap).toBeUndefined();
+    expect(drawnTexts(controlsRow(root))).toEqual([]);
   });
 });
