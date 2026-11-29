@@ -381,8 +381,8 @@ export default class Tabs extends View {
   }
 
   // Key help is a global normal key, so no part card holds it.
-  private helpHint(): Element[] {
-    return inNormalMode(shared) ? [keycap('?').tooltip('Key help')] : [];
+  private helpHint(normalMode: boolean): Element[] {
+    return normalMode ? [keycap('?').tooltip('Key help')] : [];
   }
 
   private controls(enabled: string[], root: LayoutNode): Element {
@@ -421,7 +421,7 @@ export default class Tabs extends View {
       .pl(spacing.small)
       .pr(spacing.xsmall)
       .items_center()
-      .children(this.helpHint())
+      .children(this.helpHint(normalMode))
       .child(newButton)
       .children(panelButtons)
       .child(modeMark);
