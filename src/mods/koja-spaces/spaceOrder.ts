@@ -1,8 +1,13 @@
 import { sameItems } from '../../data/fields.ts';
 import type { SpaceOrder } from '../../kit/spaceOrder.ts';
-import { clearSpaceOrder, writeSpaceOrder } from '../../kit/spaceOrder.ts';
+import { clearSpaceOrder, readSpaceOrder, writeSpaceOrder } from '../../kit/spaceOrder.ts';
 import type { Project } from './projects.ts';
 import { rootSpaceIds, shownSpaces } from './projects.ts';
+
+interface OrderStore {
+  get: (key: string) => unknown;
+  set: (key: string, value: unknown) => void;
+}
 
 export interface OrderPublisher {
   plan: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
@@ -23,9 +28,7 @@ const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
   sameItems(left.roots, right.roots);
 
 // Herdr re-renders every mod on each shared write, so an unchanged order must not be written again.
-export const createOrderPublisher = (
-  set: (key: string, value: unknown) => void,
-): OrderPublisher => {
+export const createOrderPublisher = ({ get, set }: OrderStore): OrderPublisher => {
   let pending: SpaceOrder | null = null;
 
   let written: SpaceOrder | null = null;
@@ -46,7 +49,9 @@ export const createOrderPublisher = (
       return;
     }
 
-    if (written !== null && sameOrder(next, written)) {
+    const stored = readSpaceOrder(get);
+
+    if (stored !== null && sameOrder(next, stored)) {
       pending = null;
 
       return;

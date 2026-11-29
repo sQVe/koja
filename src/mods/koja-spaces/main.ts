@@ -91,7 +91,7 @@ export default class Spaces extends View {
 
   private readonly foldedProjects = foldedSet(projectsFoldedKey, storage);
 
-  private readonly order = createOrderPublisher(setShared);
+  private readonly order = createOrderPublisher({ get: shared, set: setShared });
 
   private waitTimes: WaitTimes = readWaitTimes(storage.get(waitTimesKey));
 
@@ -162,7 +162,7 @@ export default class Spaces extends View {
 
     const listed = this.listedSpaces(state);
     const ids = liveSpaceIds();
-    const order = this.planOrder(state);
+    const order = this.planOrder(listed);
 
     this.followClose(order);
     this.followMark(isSidebarMarked());
@@ -361,7 +361,7 @@ export default class Spaces extends View {
     const result = this.advance(state);
 
     this.visibility = result;
-    this.planOrder(state);
+    this.planOrder(this.listedSpaces(state));
 
     this.order.flush();
     this.followClose(this.order.published());
@@ -391,8 +391,7 @@ export default class Spaces extends View {
     return this.liveListedSpaces(state).filter((row) => this.visibility.shown.has(row.space.id));
   }
 
-  private planOrder(state: DataState): SpaceOrder {
-    const listed = this.listedSpaces(state);
+  private planOrder(listed: ListedSpace[]): SpaceOrder {
     const projects = groupProjects(listed, this.foldedProjects);
 
     return this.order.plan(projects, liveSpaceIds());
