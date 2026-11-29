@@ -19,7 +19,7 @@ import {
   withTextRole,
 } from '../../kit/index.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
-import { iconSize } from '../../kit/size.ts';
+import { detailGlyph, iconSize } from '../../kit/size.ts';
 import type { AskRow, CardMore } from './card.ts';
 import { listTitle, moreText, rowDetail, rowMeta } from './card.ts';
 
@@ -47,12 +47,22 @@ const stopPress = (_event: unknown, cx: { stop_propagation: () => void }): void 
   cx.stop_propagation();
 };
 
-const titleRowGaps = 4;
+const titleRowGaps = 5;
 
-// The title row's fixed parts: the card's inset, the mark, the go-to cue, the dismiss control, and
-// the gaps between them. A narrower card drops the cue so the dismiss control keeps its slot.
+const goToCueText = 'Go to';
+
+// The cue word is drawn in the detail role, so its fixed width uses that role's glyph advance.
+const goToCueWordWidth = goToCueText.length * detailGlyph;
+
+// The title row's fixed parts: the card's inset, the mark, the go-to cue's word and chevron, the
+// dismiss control, and the gaps between them. A narrower card drops the cue so the dismiss control
+// keeps its slot.
 const cardCompactWidth =
-  askCardSize.cardInset + 2 * iconSize.small + controlSize.button + titleRowGaps * spacing.small;
+  askCardSize.cardInset +
+  2 * iconSize.small +
+  goToCueWordWidth +
+  controlSize.button +
+  titleRowGaps * spacing.small;
 
 const closeButton = (id: string, label: string, onPress: () => void): Element =>
   iconButton({ name: 'x' })
@@ -69,6 +79,11 @@ const askMark = (): Element =>
 
 const goToCue = (): Element => icon('chevron-right', 'small').text_color(colors().muted);
 
+const goToCueParts = (): Element[] => [
+  roleText('detail', goToCueText, 'muted').flex_none(),
+  goToCue(),
+];
+
 const titleRow = (ask: Ask, actions: CardActions, compact: boolean): Element => {
   const mark = askMark();
   const spaceLabel = roleText('title', ask.spaceName).flex_shrink(1);
@@ -83,7 +98,7 @@ const titleRow = (ask: Ask, actions: CardActions, compact: boolean): Element => 
     .child(agentLabel);
 
   if (!compact) {
-    row.child(goToCue());
+    row.children(goToCueParts());
   }
 
   return row.child(
@@ -259,7 +274,7 @@ const rowTitleLine = (row: AskRow): Element => {
     .child(mark)
     .child(spaceLabel)
     .child(meta)
-    .child(goToCue());
+    .children(goToCueParts());
 };
 
 const rowDetailLine = (row: AskRow): Element => {
