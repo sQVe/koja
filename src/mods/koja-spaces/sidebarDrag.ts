@@ -82,12 +82,15 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     state: DataState,
     source: string | null,
     project: Project,
-  ): { allowed: boolean; unread: boolean } => {
+  ): { allowed: boolean; reason: string | null } => {
     const sourceProject = source === null ? undefined : liveProject(state, source);
     const sameMachine = sourceProject !== undefined && sourceProject.machine === project.machine;
     const unread = dragUnread(state, source, project.key);
 
-    return { allowed: sameMachine && !unread, unread };
+    return {
+      allowed: sameMachine && !unread,
+      reason: sameMachine && unread ? readingTooltip : null,
+    };
   };
 
   const projectChildren = (state: DataState): ProjectChildren[] =>
@@ -197,9 +200,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
       return { over: target.key, refused: null, reason: null };
     }
 
-    const reason = verdict.unread ? readingTooltip : null;
-
-    return { over: null, refused: target.key, reason };
+    return { over: null, refused: target.key, reason: verdict.reason };
   };
 
   // A project's key changes from its place to its repository when the facts arrive. Both the
@@ -240,11 +241,11 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     const verdict =
       drag.kind === 'project'
         ? projectDropVerdict(state, source, hovered)
-        : { allowed: false, unread: false };
+        : { allowed: false, reason: null };
 
     drag = { ...drag, state: setDragOver(drag.state, hovered.key, verdict.allowed) };
     refused = verdict.allowed ? null : hovered.key;
-    refusedReason = verdict.unread ? readingTooltip : null;
+    refusedReason = verdict.reason;
     cx.notify();
   };
 

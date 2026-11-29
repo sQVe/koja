@@ -37,11 +37,16 @@ afterAll(() => {
 const reading = 'Still reading Git facts. Drop again in a moment.';
 
 // The facts hold only the spaces whose reads answered; a space named in `unread` is skipped.
-const useSpaces = (ids: string[], unread: readonly string[] = []): void => {
+const useSpaces = (
+  ids: string[],
+  unread: readonly string[] = [],
+  remoteProjects: readonly string[] = [],
+): void => {
   const checkouts: Checkout[] = [];
 
   for (const id of ids) {
     const [project = id] = id.split('-');
+    const machine = remoteProjects.includes(project) ? 'remote' : null;
 
     if (unread.includes(id)) {
       continue;
@@ -49,6 +54,7 @@ const useSpaces = (ids: string[], unread: readonly string[] = []): void => {
 
     checkouts.push({
       folder: `/code/${id}`,
+      machine,
       commonDirectory: `/code/${project}/.git`,
       linked: id.includes('-'),
     });
@@ -56,7 +62,12 @@ const useSpaces = (ids: string[], unread: readonly string[] = []): void => {
 
   showFacts(storedFacts(checkouts));
 
-  state.spaceList = ids.map((id) => space(id, false, `/code/${id}`));
+  state.spaceList = ids.map((id) => {
+    const [project = id] = id.split('-');
+    const machine = remoteProjects.includes(project) ? 'remote' : null;
+
+    return space(id, false, `/code/${id}`, machine);
+  });
 };
 
 describe('koja-spaces drag and drop while a project reads', () => {
@@ -216,6 +227,20 @@ describe('koja-spaces drag and drop while a project reads', () => {
     }
 
     expect(moves()).toEqual([]);
+  });
+
+  test('a cross-machine refusal shows no reason while its target still reads', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1'], ['beta']);
+
+    const view = await loadView();
+
+    dragOver(view, 'alpha', 'beta');
+
+    const target = rowOf(view, 'beta');
+
+    expect(target.styles['cursor_not_allowed']).toBeDefined();
+    expect(showsDropLine(target)).toBe(false);
+    expect(drawnTooltips(target)).toEqual(['beta']);
   });
 
   test('a refused fold header names the reason until its facts arrive', async () => {
