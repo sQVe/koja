@@ -297,6 +297,7 @@ await mock.module('herdr', () =>
 await mock.module('../../kit/index.ts', () =>
   kitIndexFake({
     colors: () => ({}),
+    currentWindow: () => ({ visible: windowVisible }),
     diffSize: { minimumWidth: 300, characterWidth: 7, widthPadding: 50 },
     terminalFontSize: () => 13,
     withTextRole: (element: unknown) => element,
@@ -788,6 +789,7 @@ describe('Changes view', () => {
     const readsBefore = statusReads;
     const numstatBefore = numstatCommands().length;
 
+    cwd = '/tmp';
     failIdentity = 'fatal: not a git repository';
     view.refresh(context, true);
     await settle();
@@ -796,6 +798,7 @@ describe('Changes view', () => {
     expect(statusReads).toBe(readsBefore);
     expect(numstatCommands()).toHaveLength(numstatBefore);
     expect(renderedList?.line?.kind).toBe('error');
+    expect(renderedList?.files).toEqual([]);
   });
 
   test('fails with the status error and reads no counts when status fails', async () => {
@@ -933,7 +936,7 @@ describe('Changes view', () => {
     statusGate?.();
     await settle();
 
-    clock.now += 120000;
+    clock.now += 500;
     timerHandler?.(context);
     await settle();
     view.render(context);
@@ -963,7 +966,7 @@ describe('Changes view', () => {
     statusGate?.();
     await settle();
 
-    clock.now += 120000;
+    clock.now += 500;
     timerHandler?.(context);
     await settle();
     view.render(context);
@@ -994,7 +997,7 @@ describe('Changes view', () => {
     statusGate?.();
     await settle();
 
-    clock.now += 120000;
+    clock.now += 500;
     timerHandler?.(context);
     await settle();
     view.render(context);
@@ -1071,15 +1074,19 @@ describe('Changes view', () => {
   });
 
   test('a watch event whose read cannot start asks for a redraw of its error line', async () => {
-    await boot();
+    const view = await boot();
 
     const before = notifications;
+    const paths = (renderedList?.files ?? []).map((file) => file.path);
 
     failNextSpawn = true;
     watchers[0]?.resolve(['/repo/a.ts']);
     await settle();
+    view.render(context);
 
     expect(notifications).toBeGreaterThan(before);
+    expect(renderedList?.line?.kind).toBe('error');
+    expect(renderedList?.files.map((file) => file.path)).toEqual(paths);
   });
 
   test('a commit whose task cannot start clears busy and keeps Commit available', async () => {
@@ -1322,7 +1329,12 @@ describe('Changes view', () => {
     const reads = statusReads;
 
     windowVisible = false;
+    clock.now += 1000;
+    timerHandler?.(context);
     await settle();
+
+    expect(statusReads).toBe(reads);
+
     windowVisible = true;
     clock.now += 1000;
     timerHandler?.(context);
