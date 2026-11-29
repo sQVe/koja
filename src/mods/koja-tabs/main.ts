@@ -6,7 +6,7 @@ import { openOverlay, panes, run, setShared, settings, shared, spaces, terminals
 
 import type { DragState } from '../../kit/drag.ts';
 import { noDrag, startDrag } from '../../kit/drag.ts';
-import type { IconName } from '../../kit/index.ts';
+import type { IconName, ModePillOptions } from '../../kit/index.ts';
 import {
   askFirst,
   colors,
@@ -418,7 +418,7 @@ export default class Tabs extends View {
     const visiblePanels = panels.filter((panel) => enabled.includes(panel.id));
     const panelButtons = visiblePanels.map((panel) => this.panelButton(panel, root));
 
-    const mode: { label: string; tone: 'blocked' | 'ansi2' } = normalMode
+    const mode: ModePillOptions = normalMode
       ? { label: 'Normal', tone: 'blocked' }
       : { label: 'Insert', tone: 'ansi2' };
 
