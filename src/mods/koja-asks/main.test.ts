@@ -599,6 +599,19 @@ describe('the ask host', () => {
 
     expect(opened).toHaveLength(3);
     expect(opened[2]?.props).toMatchObject({ mark: ask.identity });
+
+    // The mark re-reads the landing pane from the focus, so another focus marks the newer ask.
+    panesValue = [
+      { pane: 'p1', tab: 'k1', status: 'blocked' },
+      { pane: 'p2', tab: 'k3', status: 'blocked' },
+    ];
+
+    focusedPane = 'p1';
+
+    await tick();
+
+    expect(opened).toHaveLength(4);
+    expect(opened[3]?.props).toMatchObject({ mark: secondAsk.identity });
   });
 
   test('lists a third unseen ask and skips a handled one', async () => {
