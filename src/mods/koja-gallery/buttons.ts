@@ -52,6 +52,6 @@ export const buttons = (): Element[] => {
     sample('Icon buttons: normal, hovered, small, small hovered', iconButtons),
     sample('Icon toggles: active, inactive, inactive hovered', iconToggles),
     sample('Toggle buttons: active, normal, hovered, quiet', toggleButtons),
-    sample('Mode pill', modePills),
+    sample('Mode pills: normal, insert', modePills),
   ];
 };
