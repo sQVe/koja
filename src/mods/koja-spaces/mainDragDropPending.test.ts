@@ -36,7 +36,7 @@ const reading = 'Still reading Git facts. Drop again in a moment.';
 
 describe('koja-spaces drag and drop while a project reads', () => {
   test('a drop on a project still reading its facts runs no move', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['beta', 'beta-1'] });
 
     const view = await loadView();
     const before = orderAfterMoves();
@@ -55,7 +55,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('the same drop reorders once the facts arrive', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['beta', 'beta-1'] });
 
     const view = await loadView();
 
@@ -67,7 +67,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a drop whose source project is still reading runs no move', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['alpha', 'alpha-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['alpha', 'alpha-1'] });
 
     const view = await loadView();
     const before = orderAfterMoves();
@@ -105,7 +105,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a drop from a still-reading source is refused among three projects', async () => {
-    useSpaces(['alpha', 'beta', 'gamma'], ['beta']);
+    useSpaces(['alpha', 'beta', 'gamma'], { unread: ['beta'] });
 
     const view = await loadView();
     const before = orderAfterMoves();
@@ -124,7 +124,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a refused header accepts the drop once its facts arrive without a pointer move', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['beta', 'beta-1'] });
 
     const view = await loadView();
 
@@ -147,7 +147,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a drag whose source facts arrive before any hover still reorders', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['alpha', 'alpha-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['alpha', 'alpha-1'] });
 
     const view = await loadView();
 
@@ -172,13 +172,15 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a refused read header keeps the reason while its source still reads', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['alpha', 'alpha-1', 'beta', 'beta-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], {
+      unread: ['alpha', 'alpha-1', 'beta', 'beta-1'],
+    });
 
     const view = await loadView();
 
     dragOver(view, 'alpha', 'beta');
 
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['alpha', 'alpha-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['alpha', 'alpha-1'] });
 
     const target = rowOf(view, 'beta');
 
@@ -194,7 +196,10 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a cross-machine refusal shows no reason while its target still reads', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1'], ['beta']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], {
+      unread: ['beta', 'beta-1'],
+      remoteProjects: ['beta'],
+    });
 
     const view = await loadView();
 
@@ -208,7 +213,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
   });
 
   test('a refused fold header names the reason until its facts arrive', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { unread: ['beta', 'beta-1'] });
 
     const view = await loadView();
 

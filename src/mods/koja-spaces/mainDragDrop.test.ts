@@ -136,7 +136,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('fold headers on different machines refuse drops', async () => {
-    useSpaces(['alpha-1', 'alpha-2', 'beta-1'], [], ['beta']);
+    useSpaces(['alpha-1', 'alpha-2', 'beta-1'], { remoteProjects: ['beta'] });
 
     const view = await loadView();
 
@@ -271,7 +271,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('headers on different machines refuse drops', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], [], ['beta']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], { remoteProjects: ['beta'] });
 
     const view = await loadView();
 
@@ -375,6 +375,19 @@ describe('koja-spaces drag and drop', () => {
     expect(target.styles['cursor_not_allowed']).toBeDefined();
   });
 
+  test('a project drag over a row keeps that row refused after a draw', async () => {
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1']);
+
+    const view = await loadView();
+
+    dragOver(view, 'alpha', 'beta-1');
+
+    const target = rowOf(view, 'beta-1');
+
+    expect(showsDropLine(target)).toBe(false);
+    expect(target.styles['cursor_not_allowed']).toBeDefined();
+  });
+
   test('a drag over the main space header shows no drop line and a not-allowed cursor', async () => {
     useSpaces(['alpha', 'alpha-1', 'alpha-2']);
 
@@ -423,7 +436,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('a new project drag forgets the target the last drag refused', async () => {
-    useSpaces(['alpha', 'beta-1', 'gamma-1'], [], ['beta', 'gamma']);
+    useSpaces(['alpha', 'beta-1', 'gamma-1'], { remoteProjects: ['beta', 'gamma'] });
 
     const view = await loadView();
 

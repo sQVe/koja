@@ -66,6 +66,11 @@ interface SpaceFixture {
   linked: boolean;
 }
 
+interface UseSpacesOptions {
+  unread?: readonly string[];
+  remoteProjects?: readonly string[];
+}
+
 export const themeColors = {
   accent: '#0a0a0a',
   foreground: '#111111',
@@ -265,21 +270,19 @@ export const showFacts = (facts: Facts): void => {
 };
 
 const spaceFixture = (id: string, remoteProjects: readonly string[]): SpaceFixture => {
-  const [project = id] = id.split('-');
+  const [project = id, worktree] = id.split('-');
 
   return {
     project,
     machine: remoteProjects.includes(project) ? 'remote' : null,
-    linked: id.includes('-'),
+    linked: worktree !== undefined,
   };
 };
 
 // The facts hold only the spaces whose reads answered; a space named in `unread` is skipped.
-export const useSpaces = (
-  ids: string[],
-  unread: readonly string[] = [],
-  remoteProjects: readonly string[] = [],
-): void => {
+export const useSpaces = (ids: string[], options: UseSpacesOptions = {}): void => {
+  const unread = options.unread ?? [];
+  const remoteProjects = options.remoteProjects ?? [];
   const fixtures = ids.map((id) => ({ id, ...spaceFixture(id, remoteProjects) }));
   const checkouts: Checkout[] = [];
 
