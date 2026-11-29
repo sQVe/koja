@@ -30,6 +30,7 @@ let themes: { name: string; label: string; light: boolean }[] = [];
 let runCalls: { command: string; args: Record<string, unknown> }[] = [];
 let dialogCalls: { action: string; space: string | null }[] = [];
 let groveCalls: { action: string; space: string | null }[] = [];
+const watchCalls: { spaceId: string; watch: { pull: number; action: string } | null }[] = [];
 
 const host: MenuHost = {
   run: (command, args) => {
@@ -40,6 +41,9 @@ const host: MenuHost = {
   },
   openGroveDialog: (action, space) => {
     groveCalls.push({ action, space });
+  },
+  setWatch: (spaceId, watch) => {
+    watchCalls.push({ spaceId, watch });
   },
   terminals: () => terminalList,
   panes: () => paneList,
@@ -258,6 +262,7 @@ describe('menu commands', () => {
       folder: null,
       ticket: null,
       pull: null,
+      watch: null,
       overflow: false,
       zoomed: false,
     });

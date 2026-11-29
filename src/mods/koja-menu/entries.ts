@@ -6,6 +6,8 @@ import { numberOf, recordOf, stringOf } from '../../kit/fields.ts';
 import type { IconName } from '../../kit/iconNames.ts';
 import { paneActions } from '../../kit/paneHeaderMenuModel.ts';
 import type { PaneHeaderMenuFieldOptions } from '../../kit/paneHeaderMenuModel.ts';
+import type { SpaceWatch, WatchAction } from '../../kit/space/watches.ts';
+import { watchActionLabels, watchActions } from '../../kit/space/watches.ts';
 import type { ThemeChoice } from '../../kit/themes.ts';
 import type { GroveAction, WorktreeAction } from '../../kit/worktree.ts';
 
@@ -38,6 +40,7 @@ export interface MenuProps {
   folder?: string | null;
   ticket?: MenuTicketLink | null;
   pull?: MenuPullLink | null;
+  watch?: WatchAction | null;
   overflow?: boolean;
   zoomed?: boolean;
 }
@@ -71,6 +74,7 @@ export interface MenuHost {
   run: (command: string, args: Record<string, unknown>) => void;
   openWorktreeDialog: (action: WorktreeAction, space: string | null) => void;
   openGroveDialog: (action: GroveAction, space: string | null) => void;
+  setWatch: (spaceId: string, watch: SpaceWatch | null) => void;
   terminals: () => unknown[];
   panes: () => { pane: string }[];
   themes: () => ThemeChoice[];
@@ -155,6 +159,7 @@ export const readMenuProps = (value: unknown): MenuProps => {
     folder: stringOf(props['folder']),
     ticket: ticketLinkOf(props['ticket']),
     pull: pullLinkOf(props['pull']),
+    watch: null,
     overflow: props['overflow'] === true,
     zoomed: props['zoomed'] === true,
   };
@@ -365,7 +370,39 @@ const actionEntry = (label: string, icon: IconName, action: (cx: Context) => voi
   action,
 });
 
-const linkEntries = (menu: MenuProps): MenuEntry[] => {
+const watchEntries = (host: MenuHost, menu: MenuProps): MenuAction[] => {
+  const pull = menu.pull;
+  const spaceId = menu.target.id;
+
+  if (pull === null || pull === undefined || spaceId === null) {
+    return [];
+  }
+
+  return watchActions.map((action): MenuAction => {
+    const chosen = menu.watch === action;
+
+    const entry: MenuAction = {
+      kind: 'action',
+      label: `${watchActionLabels[action]} when ready`,
+      icon: 'eye',
+      shortcuts: [],
+      group: false,
+      action: () => {
+        const watch = chosen ? null : { pull: pull.number, action };
+
+        host.setWatch(spaceId, watch);
+      },
+    };
+
+    if (chosen) {
+      entry.state = 'on';
+    }
+
+    return entry;
+  });
+};
+
+const linkEntries = (host: MenuHost, menu: MenuProps): MenuEntry[] => {
   const rows: MenuAction[] = [];
 
   if (menu.ticket !== null && menu.ticket !== undefined) {
@@ -386,6 +423,8 @@ const linkEntries = (menu: MenuProps): MenuEntry[] => {
         cx.open_url(url);
       }),
     );
+
+    rows.push(...watchEntries(host, menu));
   }
 
   if (menu.branch !== null && menu.branch !== undefined) {
@@ -409,8 +448,7 @@ const linkEntries = (menu: MenuProps): MenuEntry[] => {
 
 const spaceEntries = (host: MenuHost, menu: MenuProps, checkout: Checkout): MenuEntry[] => [
   commandEntry(host, 'Rename', 'square-pen', 'space.rename', { id: menu.target.id }),
-  // The PR watch entry goes after `Open PR on GitHub` and before `Copy branch name`.
-  ...linkEntries(menu),
+  ...linkEntries(host, menu),
   ...worktreeItems(host, menu.target, checkout),
   commandEntry(host, 'Close space', 'x', 'space.close', { id: menu.target.id }, true),
 ];

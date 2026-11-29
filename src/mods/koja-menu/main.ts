@@ -1,7 +1,7 @@
 import { h_flex, v_flex } from 'gpui-base';
 import type { AsyncContext, Context, Element, FocusHandle, KeyEvent } from 'gpui-kit';
 import { View } from 'gpui-kit';
-import { checking, exec, panes, props, shared, spaces, terminals } from 'herdr';
+import { checking, exec, panes, props, setShared, shared, spaces, terminals } from 'herdr';
 
 import { readGitIdentity } from '../../data/gitIdentity.ts';
 import {
@@ -29,6 +29,13 @@ import {
   toggleButton,
   withTextRole,
 } from '../../kit/index.ts';
+import type { SpaceWatch } from '../../kit/space/watches.ts';
+import {
+  readSpaceWatches,
+  watchAt,
+  withWatch,
+  writeSpaceWatches,
+} from '../../kit/space/watches.ts';
 import type { Checkout, MenuEntry, MenuHost, MenuProps } from './entries.ts';
 import {
   checkoutOf,
@@ -43,6 +50,11 @@ const menuHost: MenuHost = {
   run: askFirst,
   openWorktreeDialog,
   openGroveDialog,
+  setWatch: (spaceId: string, watch: SpaceWatch | null) => {
+    const watches = readSpaceWatches(shared);
+
+    writeSpaceWatches({ get: shared, set: setShared }, withWatch(watches, spaceId, watch));
+  },
   terminals,
   panes,
   themes: themeChoices,
@@ -65,11 +77,11 @@ export default class Menu extends View {
     this.normalMode = shared('koja-modal') === true;
     this.handle = cx.focus_handle();
     this.handle.focus();
-    this.lookAtCheckout(readMenuProps(props()), cx);
+    this.lookAtCheckout(this.menuProps(), cx);
   }
 
   override render(): Element {
-    const menuProps = readMenuProps(props());
+    const menuProps = this.menuProps();
     const items = menuEntries(menuProps, this.checkout, menuHost);
 
     const details = menuProps.kind === 'pane' ? paneHeaderMenuDetails(menuDetails(menuProps)) : [];
@@ -85,6 +97,14 @@ export default class Menu extends View {
       .children(items.map((_item, index) => this.row(items, index, selected)));
 
     return this.handle === null ? menu : menu.track_focus(this.handle);
+  }
+
+  private menuProps(): MenuProps {
+    const menu = readMenuProps(props());
+    const spaceId = menu.target.id;
+    const watch = spaceId === null ? null : watchAt(readSpaceWatches(shared), spaceId);
+
+    return { ...menu, watch: watch === null ? null : watch.action };
   }
 
   private title(menu: MenuProps): Element[] {
