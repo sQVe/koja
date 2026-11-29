@@ -1,5 +1,23 @@
 # koja
 
+## 0.10.3
+
+### Patch Changes
+
+- [#187](https://github.com/sQVe/koja/pull/187)
+  [`8cc557a`](https://github.com/sQVe/koja/commit/8cc557a98a60d5724308ef55e4b0e8c27e77160b) Thanks
+  [@sQVe](https://github.com/sQVe)! - A sidebar fold stays when two windows fold different projects,
+  and a space whose id looks like an object key still shows. A non-Git project folded before this
+  release opens once on the first draw after upgrading.
+
+  A sidebar drag reads the live space order when it drops, so a project drop selects the project's
+  current main space. The sidebar no longer writes the space order while it draws.
+
+- [#184](https://github.com/sQVe/koja/pull/184)
+  [`390cca7`](https://github.com/sQVe/koja/commit/390cca726bbc82c8b47d03131bec9c8198e916d6) Thanks
+  [@sQVe](https://github.com/sQVe)! - Keep the message a failed changes read reports when the panel
+  has no snapshot yet, and name the snapshot's HEAD flag for what it reports.
+
 ## 0.10.2
 
 ### Patch Changes
