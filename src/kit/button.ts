@@ -6,7 +6,7 @@ import { withHover } from './hover.ts';
 import { icon } from './icon.ts';
 import type { IconName } from './iconNames.ts';
 import { buttonKeycap } from './keycap.ts';
-import type { Color } from './palette.ts';
+import type { Color, ThemeToken } from './palette.ts';
 import { clearOf } from './palette.ts';
 import { controlSize, radius, spacing, textSize } from './size.ts';
 import { colors } from './theme.ts';
@@ -44,6 +44,7 @@ export interface IconToggleOptions extends HoverOptions {
 
 export interface ModePillOptions {
   label: string;
+  tone: ThemeToken;
 }
 
 export const iconButton = (options: IconButtonOptions): Element => {
@@ -182,7 +183,7 @@ export const iconToggle = (options: IconToggleOptions): Element => {
   );
 };
 
-// The mode pill is a status label, not a control: it shows only while normal mode is on.
+// The mode pill is a status label, not a control: it names the input mode.
 export const modePill = (options: ModePillOptions): Element => {
   const palette = colors();
 
@@ -195,7 +196,7 @@ export const modePill = (options: ModePillOptions): Element => {
     .border(spacing.hairline)
     .border_color(palette.selected)
     .text_size(textSize.small)
-    .text_color(palette.accent)
+    .text_color(palette[options.tone])
     .child(options.label);
 };
 

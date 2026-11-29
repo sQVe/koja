@@ -44,7 +44,7 @@ export const buttons = (): Element[] => {
   const modePills = h_flex()
     .gap(spacing.medium)
     .items_center()
-    .child(modePill({ label: 'Normal' }));
+    .child(modePill({ label: 'Normal', tone: 'blocked' }));
 
   return [
     sample('Small 16 px button beside the 22 px button', sizes),
