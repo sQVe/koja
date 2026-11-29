@@ -8,6 +8,7 @@ import {
   herdrFake,
   realKitIndexFake,
 } from '../../../tests/moduleFakes.ts';
+import { spaceWatchesKey } from '../../kit/space/watches.ts';
 
 Object.assign(globalThis, { kojaModName: 'koja-menu' });
 
@@ -35,6 +36,8 @@ let paneList: unknown[] = [];
 let terminalList: unknown[] = [];
 
 let sharedNormalMode = false;
+
+let sharedValues: Record<string, unknown> = {};
 
 let askedCommands: { command: string; args: Record<string, unknown> }[] = [];
 
@@ -100,7 +103,8 @@ await mock.module('herdr', () =>
     },
     panes: () => paneList,
     props: () => menuProps,
-    shared: (key: string) => (key === 'koja-modal' && sharedNormalMode ? true : undefined),
+    shared: (key: string) =>
+      key === 'koja-modal' ? sharedNormalMode || undefined : sharedValues[key],
     spaces: () => [{ id: 'space-1', folder: spaceFolderValue, machine: null, tabs: [] }],
     terminals: () => terminalList,
   }),
@@ -183,6 +187,7 @@ beforeEach(() => {
   paneList = [];
   terminalList = [];
   sharedNormalMode = false;
+  sharedValues = {};
   askedCommands = [];
   openedUrls = [];
   copiedTexts = [];
@@ -288,6 +293,32 @@ describe('space menu', () => {
     keyDown(view.render(), { key: 'enter' }, context);
 
     expect(copiedTexts).toEqual(['me-1182-space-menu-links']);
+  });
+
+  test("marks only the watched pull's row as on", async () => {
+    sharedValues[spaceWatchesKey] = {
+      version: 1,
+      watches: { 'space-1': { pull: 505, action: 'merge' } },
+    };
+
+    menuProps = {
+      tab: 'space',
+      target: { id: 'space-1' },
+      pull: { number: 505, url: 'https://example.invalid/koja/pull/505' },
+    };
+
+    const watched = drawnTexts((await openMenu()).render());
+
+    expect(watched).toContain('on');
+    expect(watched.filter((text) => text === 'on')).toHaveLength(1);
+
+    menuProps = {
+      tab: 'space',
+      target: { id: 'space-1' },
+      pull: { number: 504, url: 'https://example.invalid/koja/pull/504' },
+    };
+
+    expect(drawnTexts((await openMenu()).render())).not.toContain('on');
   });
 
   test('replaces the error line with the worktree rows when Retry succeeds', async () => {
