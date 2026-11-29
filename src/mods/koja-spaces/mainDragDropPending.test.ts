@@ -1,14 +1,16 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import type { DrawnElement } from '../../../tests/drawn.ts';
 import { drawnTooltips } from '../../../tests/drawn.ts';
 import {
   context,
+  dragAndDrop,
+  dragOver,
   handlersOf,
   moveOver,
   moves,
   orderAfterMoves,
   rowOf,
+  showsDropLine,
 } from '../../../tests/kojaSpacesDrag.ts';
 import {
   loadView,
@@ -19,9 +21,8 @@ import {
   space,
   state,
   storedFacts,
-  themeColors,
 } from '../../../tests/kojaSpacesView.ts';
-import type { Checkout, FakeView } from '../../../tests/kojaSpacesView.ts';
+import type { Checkout } from '../../../tests/kojaSpacesView.ts';
 
 await setupKojaSpaces();
 
@@ -57,25 +58,6 @@ const useSpaces = (ids: string[], unread: readonly string[] = []): void => {
 
   state.spaceList = ids.map((id) => space(id, false, `/code/${id}`));
 };
-
-const dragOver = (view: FakeView, source: string, target: string): void => {
-  for (const handler of handlersOf(rowOf(view, source), 'on_mouse_down:left')) {
-    handler({}, context);
-  }
-
-  moveOver(rowOf(view, target));
-};
-
-const dragAndDrop = (view: FakeView, source: string, target: string): void => {
-  dragOver(view, source, target);
-
-  for (const handler of handlersOf(rowOf(view, target), 'on_mouse_up:left')) {
-    handler({}, context);
-  }
-};
-
-const showsDropLine = (element: DrawnElement): boolean =>
-  element.kids.some((kid) => kid.backgroundColors.includes(themeColors.accent));
 
 describe('koja-spaces drag and drop while a project reads', () => {
   test('a drop on a project still reading its facts runs no move', async () => {

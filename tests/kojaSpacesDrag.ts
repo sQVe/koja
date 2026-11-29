@@ -1,6 +1,6 @@
 import { drawnTexts, elementsWithMouseHandlers } from './drawn.ts';
 import type { DrawnElement } from './drawn.ts';
-import { pressable, state } from './kojaSpacesView.ts';
+import { pressable, state, themeColors } from './kojaSpacesView.ts';
 import type { FakeView, MouseHandler } from './kojaSpacesView.ts';
 
 interface SpaceMove extends Record<string, unknown> {
@@ -34,6 +34,25 @@ export const moveOver = (element: DrawnElement): void => {
 
   handler?.({}, context);
 };
+
+export const dragOver = (view: FakeView, source: string, target: string): void => {
+  for (const handler of handlersOf(rowOf(view, source), 'on_mouse_down:left')) {
+    handler({}, context);
+  }
+
+  moveOver(rowOf(view, target));
+};
+
+export const dragAndDrop = (view: FakeView, source: string, target: string): void => {
+  dragOver(view, source, target);
+
+  for (const handler of handlersOf(rowOf(view, target), 'on_mouse_up:left')) {
+    handler({}, context);
+  }
+};
+
+export const showsDropLine = (element: DrawnElement): boolean =>
+  element.kids.some((kid) => kid.backgroundColors.includes(themeColors.accent));
 
 export const moves = (): SpaceMove[] =>
   state.runCalls
