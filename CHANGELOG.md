@@ -1,5 +1,121 @@
 # koja
 
+## 0.10.2
+
+### Patch Changes
+
+- [#180](https://github.com/sQVe/koja/pull/180)
+  [`8b34779`](https://github.com/sQVe/koja/commit/8b34779ec081f98c3aba81ad04c195c7fe13d96a) Thanks
+  [@sQVe](https://github.com/sQVe)! - The mock scene tests no longer replace the attention brief
+  scene with a stub for the whole test process, so a plain `bun test` reports the same result as
+  `bun run test`.
+
+- [#179](https://github.com/sQVe/koja/pull/179)
+  [`63649f2`](https://github.com/sQVe/koja/commit/63649f23cecc620f7ac1f4954cb6aca5524cb5ba) Thanks
+  [@sQVe](https://github.com/sQVe)! - Normal mode takes the keyboard back while a notification
+  shows, so its keys work as soon as the palette closes instead of waiting for the toast to go.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - A sidebar space or project drop reads the live space order at
+  drop time, so a space that just arrived or that the sidebar still hides moves with its project. A
+  drag start also clears a stale refusal.
+
+- [#177](https://github.com/sQVe/koja/pull/177)
+  [`36d2e2f`](https://github.com/sQVe/koja/commit/36d2e2f53b7866f507feab4a4c894554434bac94) Thanks
+  [@sQVe](https://github.com/sQVe)! - A sub-agent that finishes a turn while nobody looks at it now
+  draws the finished check on its tab and space, like an agent in a pane does. The check clears once
+  the agent is looked at. A finished turn nobody has seen is read from the core's turn count and its
+  shared `herdr.seen` label, so a background agent's finished work no longer disappears from the
+  sidebar, the tab strip, and the picker.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - Four sidebar fixes from the first judge round: an Inbox row
+  keeps its title ahead of the project name, the stack card's merged line holds its count and pull
+  numbers in the label and no text in the status column, Inbox shows one `Could not read PRs` line
+  with Retry above its groups, and a space or tab menu's close item names what it closes.
+
+- [#181](https://github.com/sQVe/koja/pull/181)
+  [`7f6b94a`](https://github.com/sQVe/koja/commit/7f6b94aa5f3993afeb525a8d15617ac16c103298) Thanks
+  [@sQVe](https://github.com/sQVe)! - Give the wheel gesture's property test its own restart rule,
+  so a changed pause or touch start fails it, and pin the tab label's path guard with titles that
+  only mention a path.
+
+- [#172](https://github.com/sQVe/koja/pull/172)
+  [`508849e`](https://github.com/sQVe/koja/commit/508849e4123a9673173bc2319aaf86487b9faeed) Thanks
+  [@sQVe](https://github.com/sQVe)! - The ask card wraps long questions and commands inside its
+  width, shrinks long space and project labels so its cue and dismiss control keep their room, and
+  names the list's dismiss control `Dismiss all`. Its jump hint now names where `)` lands: this ask,
+  or the space of the next pane that needs you. A click on the hint stays on the hint instead of
+  jumping to the displayed ask, and the list's dismiss label shrinks instead of overflowing a narrow
+  card. A card narrower than its title row's fixed parts drops the decorative go-to cue before the
+  dismiss control leaves its slot, and the hint row shows a default cursor so it does not offer the
+  card's click. The hint resolves from the same space and pane snapshot as the card, so a tick reads
+  the host once.
+
+- [#176](https://github.com/sQVe/koja/pull/176)
+  [`b3a785d`](https://github.com/sQVe/koja/commit/b3a785d6403890059df9d680c08f046bd0deea8a) Thanks
+  [@sQVe](https://github.com/sQVe)! - Pin the tab strip's reveal branches with tests, and share the
+  wheel gesture's restart rule and pause boundary with its tests.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - Two stack card fixes from the second judge round. The card
+  draws a merged pull as its own row in stack order, with its title, a dim check and an empty status
+  column, and its ticket column draws only when a pull has a ticket. A right press on a sidebar row
+  closes that row's stack card before its space menu opens, so the two overlays never overlap.
+
+- [#173](https://github.com/sQVe/koja/pull/173)
+  [`6024d36`](https://github.com/sQVe/koja/commit/6024d36c888ff339fab4b468b80023cb5be2ce8c) Thanks
+  [@sQVe](https://github.com/sQVe)! - Fix the toast review findings: trim the body, count every
+  close, and hold the mark in one slot.
+
+- [#178](https://github.com/sQVe/koja/pull/178)
+  [`a4f6274`](https://github.com/sQVe/koja/commit/a4f6274715890ab5cc54742310bfc8619802f5cc) Thanks
+  [@sQVe](https://github.com/sQVe)! - Share one `git status` scan per repository across panels and
+  visits, and give the changes panel's read timing property tests.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - Three sidebar fixes from the fourth judge round. A row's work
+  mark now names the PR that raises its need, and a failed read marks that PR and the footer's stack
+  line as `Last known:` in muted ink. The failed read line draws `Retry` as an outline button
+  instead of plain text.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - Five sidebar fixes from the third judge round. The footer says
+  which PR a status belongs to: the space's own PR draws
+  `[#505](https://github.com/sqve/koja/issues/505) · Checks passing` on its own line, and a need
+  from a lower stack PR draws `Stack: [#503](https://github.com/sqve/koja/issues/503) · CI failing`
+  below it, in the footer and in the row's mark tooltip. A failed PR read says so in words,
+  `Could not read PRs. Showing the last known facts.`, names the failed projects in Inbox, and
+  starts the footer's line with `Last known:`. The footer title wraps to two lines and its place
+  line reads `<project> / <space> · <ticket>` with the full text as a tooltip. The stack card footer
+  shows `1/3 merged` instead of `3 PRs`. A row with a stack card draws no title tooltip, and a cut
+  project name carries its full text.
+
+- [#171](https://github.com/sQVe/koja/pull/171)
+  [`1a5ca79`](https://github.com/sQVe/koja/commit/1a5ca797f911431da299fd4b13077c233eb04a1e) Thanks
+  [@sQVe](https://github.com/sQVe)! - Normal mode loses far fewer keys into the pane's input while
+  you hold `h` or `l`: it asks for the keyboard back in the same step as the pane move, instead of
+  waiting for a later frame.
+
+- [#183](https://github.com/sQVe/koja/pull/183)
+  [`d7b08fc`](https://github.com/sQVe/koja/commit/d7b08fc6c947762c51f8804bb2591692a94316fe) Thanks
+  [@sQVe](https://github.com/sQVe)! - Pin the tab label's live title cleaning with a run of status
+  marks, a blinking mark that sits inside the title, and a trailing space.
+
+- [#175](https://github.com/sQVe/koja/pull/175)
+  [`ff70049`](https://github.com/sQVe/koja/commit/ff7004996dd0e908ac9b5dbab357a6ff983569e2) Thanks
+  [@sQVe](https://github.com/sQVe)! - Five sidebar fixes from the third judge round. The review mark
+  reads `Review feedback`. A space's footer names the PR that raises its need, leads its links line
+  with the project name, and a cut row title carries its full text as a tooltip. A project whose PR
+  read failed draws its work mark, count and PR numbers in muted ink, and its `Could not read PRs`
+  line starts at the header's text in Projects and in Inbox. A space menu opens at the sidebar's
+  right edge, at the pointer's height.
+
 ## 0.10.1
 
 ### Patch Changes
