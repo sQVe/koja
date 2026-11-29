@@ -35,7 +35,6 @@ describe('the mode pill in the tab bar', () => {
 
     expect(pills).toHaveLength(1);
     expect(pills[0]?.texts).toContain('Insert');
-    expect(pills[0]?.borderColors).toContain(themeColors.selected);
     expect(textColorOf(root, 'Insert')).toBe(themeColors.ansi2);
   });
 
@@ -47,7 +46,6 @@ describe('the mode pill in the tab bar', () => {
 
     expect(pills).toHaveLength(1);
     expect(pills[0]?.texts).toContain('Normal');
-    expect(pills[0]?.borderColors).toContain(themeColors.selected);
     expect(textColorOf(root, 'Normal')).toBe(themeColors.blocked);
   });
 });

@@ -54,6 +54,7 @@ const palette = {
   muted: '#4c4c5c',
   popover: '#5d5d6d',
   raised: '#6e6e7e',
+  selected: '#8f8f9f',
   solid: '#7f7f8f',
   solid_foreground: '#90909f',
 } as const;
@@ -121,9 +122,12 @@ describe('modePill', () => {
     const insert = modePill({ label: 'Insert', tone: 'ansi2' });
     const normal = modePill({ label: 'Normal', tone: 'blocked' });
 
+    expect(insert.styles['child']).toBe('Insert');
+    expect(normal.styles['child']).toBe('Normal');
     expect(insert.styles['text_color']).toBe(palette.ansi2);
     expect(normal.styles['text_color']).toBe(palette.blocked);
-    expect(insert.styles['text_color']).not.toBe(normal.styles['text_color']);
+    expect(insert.styles['border_color']).toBe(palette.selected);
+    expect(normal.styles['border_color']).toBe(palette.selected);
   });
 });
 
