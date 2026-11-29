@@ -13,17 +13,12 @@ import {
 } from '../src/kit/palette.ts';
 import { roleColorTokens } from '../src/kit/rolePalette.ts';
 import { isRawStyleExempt, modsDirectory, typeScriptFiles } from './sourceFiles.ts';
+import { paletteFromTheme, readTheme } from './themeFixture.ts';
 
 interface SourceLine {
   path: string;
   line: number;
   text: string;
-}
-
-interface ThemeFile {
-  ansi: string[];
-  background?: string;
-  colors: Record<string, string>;
 }
 
 interface Fill {
@@ -45,7 +40,6 @@ interface ContrastResult {
 }
 
 const kitDirectory = 'src/kit';
-const themePath = 'config/themes/catppuccin-latte-muted.json';
 
 const hardCodedColorPattern = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i;
 
@@ -122,20 +116,6 @@ const styleLinesMatching = async (pattern: RegExp): Promise<string[]> => {
   const lines = await linesMatching(modsDirectory, pattern);
 
   return lines.filter((line) => !isRawStyleExempt(line));
-};
-
-const paletteFromTheme = (theme: ThemeFile): Record<string, string> => {
-  const palette: Record<string, string> = { ...theme.colors };
-
-  if (theme.background !== undefined) {
-    palette['background'] = theme.background;
-  }
-
-  theme.ansi.forEach((color, index) => {
-    palette[`ansi${index}`] = color;
-  });
-
-  return palette;
 };
 
 const hexChannels = (color: string): [number, number, number] => {
@@ -553,7 +533,7 @@ describe('the UI language', () => {
   });
 
   test('the real theme passes every checked contrast pair', async () => {
-    const theme = JSON.parse(await readFile(themePath, 'utf8')) as ThemeFile;
+    const theme = await readTheme();
     const palette = paletteFromTheme(theme);
     const pairs = contrastPairs(palette);
 
@@ -566,7 +546,7 @@ describe('the UI language', () => {
   });
 
   test('every checked contrast pair names its text and surface once', async () => {
-    const theme = JSON.parse(await readFile(themePath, 'utf8')) as ThemeFile;
+    const theme = await readTheme();
     const keys = contrastPairs(paletteFromTheme(theme)).map(pairKey);
 
     expect(new Set(keys).size).toBe(keys.length);

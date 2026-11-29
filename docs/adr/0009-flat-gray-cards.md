@@ -1,4 +1,4 @@
-# ADR 0009: A two-tone base with rounded cards and foreground focus
+# ADR 0009: A two-tone base with rounded cards and accent focus
 
 **Date**: 2026-11-03\
 **Status**: Accepted\
@@ -18,7 +18,7 @@ records the visual rules that those sources produce.
 
 ## Decision
 
-Koja uses two tones for the window, with rounded cards on top of the frame and a `foreground` border
+Koja uses two tones for the window, with rounded cards on top of the frame and an `accent` border
 for focus. The frame, sidebar, and tab bar share the frame color `#d0d3d9` (`chrome` and `canvas`).
 The panes, the side panel, and the terminals share the pane body color `#dfe1e5` (`background` and
 `surface`). Both tones come from `catppuccin-latte-muted`, Koja's one theme.
@@ -79,10 +79,12 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
   `#b6bbc4`, and they round with the kit's one radius, 6 px.
 - Pane titles use the detail role, 11 px Regular. The focused pane's title is `foreground` and its
   icon `muted`; an unfocused pane's title is `muted` and its icon `dim`.
-- Focus also shows as the 1 px `foreground` border. Herdr cannot dim or tint an unfocused terminal,
-  so the border is the only mark of pane focus that reaches the terminal, and the focused header
-  draws no fill. Koja adds no other mark of pane focus. The list cursor of a marked section is a
-  separate mark; see [Selection and hover](#selection-and-hover).
+- Focus also shows as the 1 px `accent` border, the color the kit draws every other focus mark in.
+  It keeps 6.76:1 against the pane and 5.90:1 against the frame, so it reads as a non-text edge on
+  both. Herdr cannot dim or tint an unfocused terminal, so the border is the only mark of pane focus
+  that reaches the terminal, and the focused header draws no fill. Koja adds no other mark of pane
+  focus. The list cursor of a marked section is a separate mark; see
+  [Selection and hover](#selection-and-hover).
 - In normal mode, Koja's overlay holds the keyboard, so Herdr draws no focus border. The focused
   pane's header then draws an `accent` tint at alpha `18`, with its title and icon in `accent`. The
   tint stays this light so the title and folder keep 4.5:1 contrast. Insert mode keeps the look
@@ -230,7 +232,7 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
 - Koja's overlay card is the surface an overlay arranges its rows on: the `popover` fill, one step
   lighter than the pane fill, a 1 px `border` outline, the pane radius, 6 px padding, and no shadow.
   The outline keeps the mid gray in both modes, so an overlay edge never reads as the insert-mode
-  focus border or the normal-mode indigo.
+  focus border or the normal-mode tint.
 - The confirm and prompt dialogs are a 360 px overlay card with one 13 px text size. A destructive
   ask puts the `triangle-alert` icon in `blocked` before the title, and the body lines up with the
   title text. Their height follows their content, so a long title never pushes the buttons out of
