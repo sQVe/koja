@@ -209,6 +209,8 @@ export const startDataHost = (cx: Context): DataHost => {
       ? state.candidate
       : null;
 
+  const ownedLease = (): Lease | null => (checking() ? null : heldLease());
+
   const beat = (): void => {
     const now = Date.now();
 
@@ -219,7 +221,7 @@ export const startDataHost = (cx: Context): DataHost => {
       state.candidate = claimLease(shared, setShared, owner, now);
     }
 
-    const held = checking() ? null : heldLease();
+    const held = ownedLease();
 
     if (held !== null) {
       schedulerFor(
@@ -242,7 +244,7 @@ export const startDataHost = (cx: Context): DataHost => {
   };
 
   const tick = (timerCx: Context): void => {
-    const held = checking() ? null : heldLease();
+    const held = ownedLease();
 
     if (held === null) {
       stopScheduler(state);
@@ -280,5 +282,5 @@ export const startDataHost = (cx: Context): DataHost => {
     repeat(cx, sweepMilliseconds, tick);
   }
 
-  return { isOwner: () => !checking() && heldLease() !== null };
+  return { isOwner: () => ownedLease() !== null };
 };
