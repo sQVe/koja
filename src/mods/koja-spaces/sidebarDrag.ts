@@ -87,10 +87,10 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     const sameMachine = sourceProject !== undefined && sourceProject.machine === project.machine;
     const unread = dragUnread(state, source, project.key);
 
-    return {
-      allowed: sameMachine && !unread,
-      reason: sameMachine && unread ? readingTooltip : null,
-    };
+    const allowed = sameMachine && !unread;
+    const reason = sameMachine && unread ? readingTooltip : null;
+
+    return { allowed, reason };
   };
 
   const projectChildren = (state: DataState): ProjectChildren[] =>

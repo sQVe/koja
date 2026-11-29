@@ -17,12 +17,10 @@ import {
   resetKojaSpaces,
   restoreKojaSpaces,
   setupKojaSpaces,
-  showFacts,
   space,
   state,
-  storedFacts,
+  useSpaces,
 } from '../../../tests/kojaSpacesView.ts';
-import type { Checkout } from '../../../tests/kojaSpacesView.ts';
 
 await setupKojaSpaces();
 
@@ -35,40 +33,6 @@ afterAll(() => {
 });
 
 const reading = 'Still reading Git facts. Drop again in a moment.';
-
-// The facts hold only the spaces whose reads answered; a space named in `unread` is skipped.
-const useSpaces = (
-  ids: string[],
-  unread: readonly string[] = [],
-  remoteProjects: readonly string[] = [],
-): void => {
-  const checkouts: Checkout[] = [];
-
-  for (const id of ids) {
-    const [project = id] = id.split('-');
-    const machine = remoteProjects.includes(project) ? 'remote' : null;
-
-    if (unread.includes(id)) {
-      continue;
-    }
-
-    checkouts.push({
-      folder: `/code/${id}`,
-      machine,
-      commonDirectory: `/code/${project}/.git`,
-      linked: id.includes('-'),
-    });
-  }
-
-  showFacts(storedFacts(checkouts));
-
-  state.spaceList = ids.map((id) => {
-    const [project = id] = id.split('-');
-    const machine = remoteProjects.includes(project) ? 'remote' : null;
-
-    return space(id, false, `/code/${id}`, machine);
-  });
-};
 
 describe('koja-spaces drag and drop while a project reads', () => {
   test('a drop on a project still reading its facts runs no move', async () => {

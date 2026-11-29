@@ -20,14 +20,12 @@ import {
   runTimers,
   selected,
   setupKojaSpaces,
-  showFacts,
   space,
   spaceNames,
   state,
-  storedFacts,
   themeColors,
+  useSpaces,
 } from '../../../tests/kojaSpacesView.ts';
-import type { Checkout } from '../../../tests/kojaSpacesView.ts';
 import { repositoryOf } from '../../data/gitIdentity.ts';
 
 await setupKojaSpaces();
@@ -39,32 +37,6 @@ beforeEach(() => {
 afterAll(() => {
   restoreKojaSpaces();
 });
-
-const useSpaces = (ids: string[], remoteProjects: readonly string[] = []): void => {
-  const checkouts: Checkout[] = [];
-
-  for (const id of ids) {
-    const [project = id, worktree] = id.split('-');
-    const folder = `/code/${id}`;
-    const machine = remoteProjects.includes(project) ? 'remote' : null;
-
-    checkouts.push({
-      folder,
-      machine,
-      commonDirectory: `/code/${project}/.git`,
-      linked: worktree !== undefined,
-    });
-  }
-
-  showFacts(storedFacts(checkouts));
-
-  state.spaceList = ids.map((id) => {
-    const [project = id] = id.split('-');
-    const machine = remoteProjects.includes(project) ? 'remote' : null;
-
-    return space(id, false, `/code/${id}`, machine);
-  });
-};
 
 const applyMoves = (): void => {
   const order = orderAfterMoves();
@@ -164,7 +136,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('fold headers on different machines refuse drops', async () => {
-    useSpaces(['alpha-1', 'alpha-2', 'beta-1'], ['beta']);
+    useSpaces(['alpha-1', 'alpha-2', 'beta-1'], [], ['beta']);
 
     const view = await loadView();
 
@@ -299,7 +271,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('headers on different machines refuse drops', async () => {
-    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta']);
+    useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], [], ['beta']);
 
     const view = await loadView();
 
@@ -451,7 +423,7 @@ describe('koja-spaces drag and drop', () => {
   });
 
   test('a new project drag forgets the target the last drag refused', async () => {
-    useSpaces(['alpha', 'beta-1', 'gamma-1'], ['beta', 'gamma']);
+    useSpaces(['alpha', 'beta-1', 'gamma-1'], [], ['beta', 'gamma']);
 
     const view = await loadView();
 
