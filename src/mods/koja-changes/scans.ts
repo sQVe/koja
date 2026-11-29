@@ -6,7 +6,7 @@ import { answersRequest, pollMilliseconds } from './due.ts';
 
 export type RepoScan = (
   | { kind: 'completed'; status: ExecResult }
-  | { kind: 'failed'; error: unknown }
+  | { kind: 'failed'; error: Error }
 ) &
   ScanTiming;
 
@@ -190,7 +190,7 @@ const finishedScan = (scan: ScanEntry): RepoScan | null => {
   const timing: ScanTiming = { started, pollAt, watchAt };
 
   if (status === null) {
-    return { kind: 'failed', error, ...timing };
+    return { kind: 'failed', error: failureOf(error), ...timing };
   }
 
   return { kind: 'completed', status, ...timing };
