@@ -14,8 +14,9 @@ const checkoutOf = (path: string): string => {
 // The git folder can sit anywhere under any name, so the checkout folder names the repository.
 export const repoName = (path: string): string => {
   const folder = folderNameOf(checkoutOf(path)) || path;
+  const stripped = folder.replace(/\.git$/u, '');
 
-  return folder.replace(/\.git$/u, '');
+  return stripped === '' ? folder : stripped;
 };
 
 // A repository is named after its own checkout, because a linked worktree is named after its

@@ -135,6 +135,15 @@ describe('advanceWaitTimes', () => {
 
     expect(advanceWaitTimes(first, { statuses, active: 'a', now: start + 1 }).changed).toBe(true);
   });
+
+  test('stores a status whose id is __proto__ as an own entry', () => {
+    // A plain __proto__ key would set the prototype instead of an own key, so the computed key is required.
+    const statuses: Record<string, Status | null> = { ['__proto__']: 'blocked' };
+    const times = advanced(emptyWaitTimes, statuses, null, start);
+
+    expect(Object.hasOwn(times.entered, '__proto__')).toBe(true);
+    expect(times.entered['__proto__']).toEqual({ status: 'blocked', at: start });
+  });
 });
 
 const saved = (times: WaitTimes): string => JSON.stringify(times);
@@ -203,5 +212,12 @@ describe('readWaitTimes', () => {
     const text = `{"entered":{"a":{"status":"done","at":1e999},"b":{"status":"blocked","at":-1e999}}}`;
 
     expect(readWaitTimes(text)).toEqual(emptyWaitTimes);
+  });
+
+  test('reads an entry whose id is __proto__ as an own key', () => {
+    const times = readWaitTimes('{"entered":{"__proto__":{"status":"blocked","at":1000}}}');
+
+    expect(Object.hasOwn(times.entered, '__proto__')).toBe(true);
+    expect(times.entered['__proto__']).toEqual({ status: 'blocked', at: 1000 });
   });
 });

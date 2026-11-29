@@ -1,3 +1,5 @@
+import { emptyRecord } from '../../kit/fields.ts';
+
 export interface VisibilityState {
   shown: Set<string>;
   born: Record<string, number>;
@@ -23,7 +25,7 @@ export const newSpaceWait = 1500;
 
 export const initialVisibility = (ids: Iterable<string>): VisibilityState => ({
   shown: new Set(ids),
-  born: {},
+  born: emptyRecord(),
 });
 
 export const advanceVisibility = (
@@ -34,9 +36,13 @@ export const advanceVisibility = (
 
   const shown = new Set([...state.shown].filter((id) => live.has(id)));
 
-  const liveBornEntries = Object.entries(state.born).filter(([id]) => live.has(id));
+  const born = emptyRecord<number>();
 
-  const born = Object.fromEntries(liveBornEntries);
+  for (const [id, at] of Object.entries(state.born)) {
+    if (live.has(id)) {
+      born[id] = at;
+    }
+  }
 
   for (const space of input.spaces) {
     if (shown.has(space.id)) {

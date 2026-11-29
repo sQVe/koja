@@ -1,3 +1,5 @@
+import { sameItems } from '../../data/fields.ts';
+
 // One project's spaces below its header, in Herdr's order, folded ones included.
 export type ProjectChildren = readonly string[];
 
@@ -50,13 +52,17 @@ const risingRun = (values: readonly number[]): Set<number> => {
   values.forEach((value, index) => {
     let best = -1;
 
-    values.slice(0, index).forEach((earlier, before) => {
+    for (const [before, earlier] of values.entries()) {
+      if (before === index) {
+        break;
+      }
+
       const longer = (lengths[before] ?? 0) > (lengths[best] ?? 0);
 
       if (earlier < value && longer) {
         best = before;
       }
-    });
+    }
 
     lengths.push((lengths[best] ?? 0) + 1);
     previous.push(best);
@@ -74,7 +80,16 @@ const risingRun = (values: readonly number[]): Set<number> => {
 };
 
 const movesBetween = (order: readonly string[], wanted: readonly string[]): SpaceMove[] => {
-  const kept = risingRun(order.map((id) => wanted.indexOf(id)));
+  if (sameItems(order, wanted)) {
+    return [];
+  }
+
+  const places = new Map(wanted.map((id, place) => [id, place]));
+
+  // Ids on one increasing run of wanted places already sit in the right relative order, so they
+  // keep their places. Every other id is inserted right after its predecessor in the wanted order,
+  // which reaches the wanted order with the fewest moves.
+  const kept = risingRun(order.map((id) => places.get(id) ?? -1));
   const keptIds = new Set(order.filter((_id, index) => kept.has(index)));
   const current = [...order];
   const moves: SpaceMove[] = [];

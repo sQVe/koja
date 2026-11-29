@@ -4,8 +4,8 @@ import { run, shared, spaces } from 'herdr';
 
 import type { DataState } from '../../data/consumer.ts';
 import { readDataState } from '../../data/consumer.ts';
-import type { DragState } from '../../kit/drag.ts';
-import { dropAction, noDrag, setDragOver, startDrag } from '../../kit/drag.ts';
+import type { DragState, DropAction } from '../../kit/drag.ts';
+import { dropAction, noDrag, setDragOver, startDragFromId } from '../../kit/drag.ts';
 import type { Project } from './projects.ts';
 import { groupProjects, noFolds } from './projects.ts';
 import type { ProjectChildren } from './spaceDrop.ts';
@@ -16,6 +16,7 @@ import type { ListedSpace } from './tree.ts';
 type SidebarDrag = { kind: 'space'; state: DragState } | { kind: 'project'; state: DragState };
 
 export interface SidebarDragDeps {
+  liveIds: () => string[];
   liveSpaces: (state: DataState) => ListedSpace[];
   projects: (state: DataState) => Project[];
   select: (id: string) => void;
@@ -25,7 +26,7 @@ export interface SidebarDragHandle {
   readonly refused: string | null;
   dragFor: (kind: SidebarDrag['kind']) => DragState;
   spaceInteraction: () => RowInteraction;
-  projectReorder: (project: Project, ids: readonly string[]) => ReorderCallbacks;
+  projectReorder: (project: Project) => ReorderCallbacks;
   endDrag: () => void;
 }
 
@@ -45,12 +46,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   const projectKeys = (state: DataState): string[] =>
     deps.projects(state).map((project) => project.key);
 
-  const projectMoves = (
-    state: DataState,
-    source: string,
-    target: Project,
-    ids: readonly string[],
-  ) => {
+  const projectMoves = (state: DataState, source: string, target: Project) => {
     const projects = groupProjects(deps.liveSpaces(state), noFolds)
       .filter((project) => project.machine === (target.machine ?? null))
       .map((project) => {
@@ -63,7 +59,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
         return { key: project.key, members };
       });
 
-    return projectDropMoves(ids, projects, source, target.key);
+    return projectDropMoves(deps.liveIds(), projects, source, target.key);
   };
 
   const canDropOn = (state: DataState, sourceId: string, space: SpaceInfo): boolean => {
@@ -99,14 +95,15 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     cx.notify();
   };
 
-  const drop = (space: SpaceInfo, ids: readonly string[], cx: Context): void => {
-    const action = dropAction(dragFor('space'), space.id, ids);
+  const drop = (space: SpaceInfo, cx: Context): void => {
+    const order = deps.liveIds();
+    const action = dropAction(dragFor('space'), space.id, order);
 
     endDrag();
 
     if (action?.kind === 'move') {
       const state = readDataState(shared, Date.now());
-      const moves = dropMoves(ids, projectChildren(state), action.id, space.id);
+      const moves = dropMoves(order, projectChildren(state), action.id, space.id);
 
       for (const move of moves) {
         run('space.move', { id: move.id, index: move.index });
@@ -135,51 +132,62 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     cx.notify();
   };
 
-  const dropProject = (project: Project, ids: readonly string[], cx: Context): void => {
+  const applyProjectDrop = (state: DataState, action: DropAction, project: Project): void => {
+    if (action.kind === 'move') {
+      for (const move of projectMoves(state, action.id, project)) {
+        run('space.move', { id: move.id, index: move.index });
+      }
+
+      return;
+    }
+
+    const main = project.main;
+
+    if (main !== null) {
+      deps.select(main.space.id);
+    }
+  };
+
+  const dropProject = (project: Project, cx: Context): void => {
     const state = readDataState(shared, Date.now());
     const action = dropAction(dragFor('project'), project.key, projectKeys(state));
+    const live = deps.projects(state).find((candidate) => candidate.key === project.key);
 
     endDrag();
 
-    if (action?.kind === 'move') {
-      for (const move of projectMoves(state, action.id, project, ids)) {
-        run('space.move', { id: move.id, index: move.index });
-      }
-    } else if (action?.kind === 'select' && project.main !== null) {
-      deps.select(project.main.space.id);
+    if (action !== null && live !== undefined) {
+      applyProjectDrop(state, action, live);
     }
 
     cx.notify();
   };
 
-  const projectReorder = (project: Project, ids: readonly string[]): ReorderCallbacks => ({
+  const projectReorder = (project: Project): ReorderCallbacks => ({
     start: () => {
       refused = null;
 
-      const keys = projectKeys(readDataState(shared, Date.now()));
-
-      drag = { kind: 'project', state: startDrag(keys, keys.indexOf(project.key)) };
+      drag = { kind: 'project', state: startDragFromId(project.key) };
     },
     move: (cx) => {
       projectDragOver(project, cx);
     },
     drop: (cx) => {
-      dropProject(project, ids, cx);
+      dropProject(project, cx);
     },
   });
 
   const spaceInteraction = (): RowInteraction => ({
     kind: 'reorder',
-    start: (space, rowIds) => {
+    start: (space) => {
       refused = null;
 
-      drag = { kind: 'space', state: startDrag(rowIds, rowIds.indexOf(space.id)) };
+      drag = { kind: 'space', state: startDragFromId(space.id) };
     },
     move: (space, cx) => {
       dragOver(space, cx);
     },
-    drop: (space, rowIds, cx) => {
-      drop(space, rowIds, cx);
+    drop: (space, cx) => {
+      drop(space, cx);
     },
   });
 

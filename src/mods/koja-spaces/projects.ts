@@ -21,7 +21,8 @@ export interface ShownRow {
   project: string;
 }
 
-const projectKey = (row: ListedSpace): string => row.git?.repo.key ?? row.place.key;
+const projectKey = (row: ListedSpace): string =>
+  row.git === null ? `place:${row.place.key}` : row.git.repo.key;
 
 const isMain = (row: ListedSpace): row is ListedSpace & { git: GitInfo } =>
   row.git !== null && !row.git.linked;
@@ -94,7 +95,7 @@ export const shownSpaces = (projects: Project[]): ListedSpace[] => projects.flat
 
 export const rootSpaceIds = (projects: Project[]): string[] =>
   projects.flatMap((project) => {
-    const root = rowsOfProject(project)[0];
+    const root = project.main ?? project.spaces[0];
 
     return root === undefined ? [] : [root.space.id];
   });

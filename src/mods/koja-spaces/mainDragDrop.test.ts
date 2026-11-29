@@ -1,18 +1,21 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import {
-  clickablesWithText,
-  drawnTexts,
-  elementsWithMouseHandlers,
-  rightPress,
-} from '../../../tests/drawn.ts';
+import { clickablesWithText, drawnTexts, rightPress } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
+import {
+  context,
+  handlersOf,
+  moveOver,
+  moves,
+  orderAfterMoves,
+  rowOf,
+} from '../../../tests/kojaSpacesDrag.ts';
 import {
   listChildren,
   loadView,
-  pressable,
   resetKojaSpaces,
   restoreKojaSpaces,
+  runTimers,
   selected,
   setupKojaSpaces,
   showFacts,
@@ -22,7 +25,7 @@ import {
   storedFacts,
   themeColors,
 } from '../../../tests/kojaSpacesView.ts';
-import type { Checkout, FakeView, MouseHandler } from '../../../tests/kojaSpacesView.ts';
+import type { Checkout, FakeView } from '../../../tests/kojaSpacesView.ts';
 import { repositoryOf } from '../../data/gitIdentity.ts';
 
 await setupKojaSpaces();
@@ -34,9 +37,6 @@ beforeEach(() => {
 afterAll(() => {
   restoreKojaSpaces();
 });
-
-const handlersOf = (element: DrawnElement, name: string): MouseHandler[] =>
-  element.mouseHandlers[name] ?? [];
 
 const useSpaces = (ids: string[], remoteProjects: readonly string[] = []): void => {
   const checkouts: Checkout[] = [];
@@ -64,28 +64,6 @@ const useSpaces = (ids: string[], remoteProjects: readonly string[] = []): void 
   });
 };
 
-const context = { notify: () => undefined, stop_propagation: () => undefined };
-
-const rowOf = (view: FakeView, id: string): DrawnElement => {
-  const label = id.includes('-') ? `name-${id}` : id;
-
-  const found = elementsWithMouseHandlers(view.render())
-    .filter(pressable)
-    .find((element) => drawnTexts(element).includes(label));
-
-  if (found === undefined) {
-    throw new Error(`No row for ${id}`);
-  }
-
-  return found;
-};
-
-const moveOver = (element: DrawnElement): void => {
-  const handler = element.styles['on_mouse_move']?.[0] as MouseHandler | undefined;
-
-  handler?.({}, context);
-};
-
 const dragOver = (view: FakeView, source: string, target: string): void => {
   for (const handler of handlersOf(rowOf(view, source), 'on_mouse_down:left')) {
     handler({}, context);
@@ -100,23 +78,6 @@ const dragAndDrop = (view: FakeView, source: string, target: string): void => {
   for (const handler of handlersOf(rowOf(view, target), 'on_mouse_up:left')) {
     handler({}, context);
   }
-};
-
-const moves = (): unknown[] =>
-  state.runCalls.filter((call) => call.command === 'space.move').map((call) => call.args);
-
-// Applies the moves as Herdr does: each index is the one-based final place in the whole order.
-const orderAfterMoves = (): string[] => {
-  const order = state.spaceList.map((candidate) => candidate.id);
-
-  for (const move of moves() as { id: string; index: number }[]) {
-    const rest = order.filter((id) => id !== move.id);
-
-    rest.splice(move.index - 1, 0, move.id);
-    order.splice(0, order.length, ...rest);
-  }
-
-  return order;
 };
 
 const applyMoves = (): void => {
@@ -150,6 +111,8 @@ describe('koja-spaces drag and drop', () => {
       .filter((text) => labels.has(text));
 
     expect(drawnOrder).toEqual(['beta', 'name-beta-1', 'alpha', 'name-alpha-1', 'name-alpha-2']);
+
+    runTimers(250);
 
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['beta', 'beta-1', 'alpha-1', 'alpha-2'],
@@ -273,6 +236,8 @@ describe('koja-spaces drag and drop', () => {
       'alpha',
       'name-alpha-1',
     ]);
+
+    runTimers(250);
 
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['beta', 'beta-1', 'gamma', 'gamma-1', 'alpha', 'alpha-1'],

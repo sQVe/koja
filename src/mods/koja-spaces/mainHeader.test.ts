@@ -9,6 +9,7 @@ import {
   pressable,
   resetKojaSpaces,
   restoreKojaSpaces,
+  runTimers,
   selected,
   send,
   setupKojaSpaces,
@@ -92,6 +93,8 @@ describe('koja-spaces main space header', () => {
     useRepository();
 
     await loadView();
+
+    runTimers(250);
 
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['m', 'w'],

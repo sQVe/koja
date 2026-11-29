@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { listOf, numberOf, recordOf, stringListOf, stringOf } from './fields.ts';
+import { emptyRecord, listOf, numberOf, recordOf, stringListOf, stringOf } from './fields.ts';
 
 describe('field readers', () => {
   test('read a nested string through records', () => {
@@ -20,5 +20,14 @@ describe('field readers', () => {
     expect(listOf({ length: 1 })).toEqual([]);
     expect(stringListOf('a')).toEqual([]);
     expect(numberOf('3')).toBeNull();
+  });
+
+  test('store a __proto__ id as an own key', () => {
+    const record = emptyRecord<number>();
+
+    record['__proto__'] = 1;
+
+    expect(Object.hasOwn(record, '__proto__')).toBe(true);
+    expect(record['__proto__']).toBe(1);
   });
 });

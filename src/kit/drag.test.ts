@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { dragLine, dropAction, setDragOver, startDrag } from './drag.ts';
+import { dragLine, dropAction, setDragOver, startDrag, startDragFromId } from './drag.ts';
 
 describe('dropAction', () => {
   test('moves the dragged space when the live order changes during the drag', () => {
@@ -51,5 +51,11 @@ describe('setDragOver', () => {
     const drag = setDragOver(startDrag(['a', 'b'], 0), 'b', false);
 
     expect(drag.over).toBeNull();
+  });
+});
+
+describe('startDragFromId', () => {
+  test('starts a drag on the given id', () => {
+    expect(startDragFromId('project')).toEqual({ source: 'project', over: 'project' });
   });
 });

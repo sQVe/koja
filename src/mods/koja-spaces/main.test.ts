@@ -7,6 +7,7 @@ import {
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
+  runTimers,
   setupKojaSpaces,
   showFacts,
   space,
@@ -18,8 +19,11 @@ import { stacksOf } from '../../../tests/stackFixtures.ts';
 import { readDataState } from '../../data/consumer.ts';
 import { repositoryOf } from '../../data/gitIdentity.ts';
 import type { Facts } from '../../data/snapshot.ts';
+import { readSpaceOrder } from '../../kit/spaceOrder.ts';
 
 await setupKojaSpaces();
+
+const checkMilliseconds = 250;
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -36,6 +40,36 @@ describe('koja-spaces data host', () => {
     const snapshot = readDataState((key) => state.sharedValues[key], Date.now());
 
     expect(snapshot.kind).toBe('live');
+  });
+});
+
+describe('koja-spaces space order publishing', () => {
+  test('a render plans the space order and the check loop writes it', async () => {
+    await loadView();
+
+    expect(state.sharedWrites).not.toContain('spaces.order');
+
+    runTimers(checkMilliseconds);
+
+    expect(state.sharedWrites).toContain('spaces.order');
+  });
+
+  test('a space that becomes shown on a check tick is not written as hidden', async () => {
+    const view = await loadView();
+
+    state.spaceList = [...state.spaceList, space('new', false, '/code/new')];
+    view.render();
+
+    showFacts(
+      storedFacts([{ folder: '/code/new', commonDirectory: '/code/new/.git', linked: false }]),
+    );
+
+    runTimers(checkMilliseconds);
+
+    const order = readSpaceOrder((key) => state.sharedValues[key]);
+
+    expect(order?.hidden).not.toContain('new');
+    expect(order?.shown).toContain('new');
   });
 });
 

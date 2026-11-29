@@ -63,6 +63,26 @@ describe('advanceVisibility', () => {
     expect(after.shown.has('s2')).toBe(true);
   });
 
+  test('shows a new space whose id is constructor after the wait', () => {
+    const spaces = [space('constructor', 'k')];
+
+    const started = advanceVisibility(initialVisibility([]), {
+      spaces,
+      answered: new Set(),
+      time: 0,
+    });
+
+    expect(started.shown.has('constructor')).toBe(false);
+
+    const after = advanceVisibility(started, {
+      spaces,
+      answered: new Set(),
+      time: newSpaceWait + 1,
+    });
+
+    expect(after.shown.has('constructor')).toBe(true);
+  });
+
   test('reports a change when the wait shows the last space', () => {
     const spaces = [space('s2', 'place')];
 

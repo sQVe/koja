@@ -270,6 +270,15 @@ describe('rollupStatuses', () => {
     expect(result.tabs['k2']).toBeNull();
     expect(result.spaces['s1']).toBe('idle');
   });
+
+  test('keeps a space and tab whose id is an object key as own keys', () => {
+    const spaces = [spaceOf('__proto__', [tabOf('__proto__', 1)])];
+    const result = rollupStatuses(spaces, [], []);
+
+    expect(Object.hasOwn(result.tabs, '__proto__')).toBe(true);
+    expect(Object.hasOwn(result.spaces, '__proto__')).toBe(true);
+    expect(result.tabs['__proto__']).toBeNull();
+  });
 });
 
 describe('rollupOwners', () => {

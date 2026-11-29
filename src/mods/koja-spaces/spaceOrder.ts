@@ -1,17 +1,25 @@
 import { sameItems } from '../../data/fields.ts';
 import type { SpaceOrder } from '../../kit/spaceOrder.ts';
-import { clearSpaceOrder, writeSpaceOrder } from '../../kit/spaceOrder.ts';
+import { clearSpaceOrder, readSpaceOrder, writeSpaceOrder } from '../../kit/spaceOrder.ts';
 import type { Project } from './projects.ts';
 import { rootSpaceIds, shownSpaces } from './projects.ts';
 
+interface OrderStore {
+  get: (key: string) => unknown;
+  set: (key: string, value: unknown) => void;
+}
+
 export interface OrderPublisher {
-  publish: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
-  published: () => SpaceOrder | null;
+  plan: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
+  flush: () => void;
   clear: () => void;
 }
 
-const hiddenIds = (shown: readonly string[], liveIds: readonly string[]): string[] =>
-  liveIds.filter((id) => !shown.includes(id));
+const hiddenIds = (shown: readonly string[], liveIds: readonly string[]): string[] => {
+  const shownIds = new Set(shown);
+
+  return liveIds.filter((id) => !shownIds.has(id));
+};
 
 const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
   sameItems(left.shown, right.shown) &&
@@ -19,29 +27,43 @@ const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
   sameItems(left.roots, right.roots);
 
 // Herdr re-renders every mod on each shared write, so an unchanged order must not be written again.
-export const createOrderPublisher = (
-  set: (key: string, value: unknown) => void,
-): OrderPublisher => {
-  let published: SpaceOrder | null = null;
+export const createOrderPublisher = ({ get, set }: OrderStore): OrderPublisher => {
+  let pending: SpaceOrder | null = null;
+
+  const plan = (projects: Project[], liveIds: readonly string[]): SpaceOrder => {
+    const shown = shownSpaces(projects).map((row) => row.space.id);
+    const roots = rootSpaceIds(projects);
+
+    pending = { shown, hidden: hiddenIds(shown, liveIds), roots };
+
+    return pending;
+  };
+
+  const flush = (): void => {
+    const next = pending;
+
+    if (next === null) {
+      return;
+    }
+
+    const stored = readSpaceOrder(get);
+    const unchanged = stored !== null && sameOrder(next, stored);
+
+    if (unchanged) {
+      pending = null;
+
+      return;
+    }
+
+    writeSpaceOrder(set, next);
+    pending = null;
+  };
 
   return {
-    publish: (projects, liveIds) => {
-      const shown = shownSpaces(projects).map((row) => row.space.id);
-      const roots = rootSpaceIds(projects);
-      const order: SpaceOrder = { shown, hidden: hiddenIds(shown, liveIds), roots };
-
-      if (published !== null && sameOrder(order, published)) {
-        return published;
-      }
-
-      published = order;
-      writeSpaceOrder(set, order);
-
-      return order;
-    },
-    published: () => published,
+    plan,
+    flush,
     clear: () => {
-      published = null;
+      pending = null;
       clearSpaceOrder(set);
     },
   };

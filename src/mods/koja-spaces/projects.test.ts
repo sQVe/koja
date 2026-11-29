@@ -109,6 +109,20 @@ describe('groupProjects', () => {
     expect(describeProjects(projects)).toEqual([['koja', 'main koja', 'copy']]);
   });
 
+  test('keeps a non-Git space at a repository common directory as its own project', () => {
+    const list = [
+      listed('app', '/code/app', gitAt('/code/app/.git', '/code/app', false)),
+      listed('git-folder', '/code/app/.git', null),
+    ];
+
+    const projects = groupProjects(list, nothingFolded);
+
+    expect(describeProjects(projects)).toEqual([
+      ['app', 'main app'],
+      ['.git', 'git-folder'],
+    ]);
+  });
+
   test('names a project after a bare repository folder when only linked worktrees are open', () => {
     const repo = '/repos/koja.git';
 
@@ -205,7 +219,7 @@ describe('groupProjects', () => {
 
   test('folds a project with a single space', () => {
     const list = [listed('notes', '/home/me/notes', null)];
-    const key = placeOf(null, '/home/me/notes').key;
+    const key = `place:${placeOf(null, '/home/me/notes').key}`;
 
     const [project] = groupProjects(list, { has: (candidate) => candidate === key });
 

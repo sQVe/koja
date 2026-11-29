@@ -9,10 +9,12 @@ export type DropAction =
 
 export const noDrag: DragState = { source: null, over: null };
 
+export const startDragFromId = (id: string): DragState => ({ source: id, over: id });
+
 export const startDrag = (order: readonly string[], index: number): DragState => {
   const source = order[index] ?? null;
 
-  return { source, over: source };
+  return source === null ? noDrag : startDragFromId(source);
 };
 
 export const setDragOver = (state: DragState, over: string, allowed: boolean): DragState => {

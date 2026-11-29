@@ -25,13 +25,34 @@ const toggled = (set: Set<string>, item: string): void => {
 };
 
 export const foldedSet = (key: string, store: KeyValueStore): FoldedSet => {
-  const items = readStrings(store.get(key));
+  let raw = store.get(key);
+
+  let items = readStrings(raw);
+
+  const read = (): Set<string> => {
+    const stored = store.get(key);
+
+    if (stored !== raw) {
+      raw = stored;
+      items = readStrings(stored);
+    }
+
+    return items;
+  };
 
   return {
-    has: (item) => items.has(item),
+    has: (item) => read().has(item),
     toggle: (item) => {
-      toggled(items, item);
-      store.set(key, JSON.stringify([...items]));
+      const stored = new Set(read());
+
+      toggled(stored, item);
+
+      const next = JSON.stringify([...stored]);
+
+      store.set(key, next);
+
+      raw = next;
+      items = stored;
     },
   };
 };

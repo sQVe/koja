@@ -1,6 +1,6 @@
 import type { PaneInfo, SpaceInfo, Status } from 'herdr';
 
-import { numberOf, recordOf, stringOf } from './fields.ts';
+import { emptyRecord, numberOf, recordOf, stringOf } from './fields.ts';
 
 export interface CoreTerminal {
   address: string;
@@ -95,7 +95,7 @@ const paneByTerminal = (paneList: readonly PaneInfo[]): Map<string, PaneInfo> =>
 };
 
 const paneStatusesByTab = (paneList: readonly PaneInfo[]): Record<string, (Status | null)[]> => {
-  const byTab: Record<string, (Status | null)[]> = {};
+  const byTab = emptyRecord<(Status | null)[]>();
 
   for (const pane of paneList) {
     if (pane.terminal === null) {
@@ -135,7 +135,7 @@ const descendantContributions = (
   panesByTerminal: ReadonlyMap<string, PaneInfo>,
 ): Record<string, DescendantContribution[]> => {
   const terminalsByAddress = new Map(terminalList.map((terminal) => [terminal.address, terminal]));
-  const byTab: Record<string, DescendantContribution[]> = {};
+  const byTab = emptyRecord<DescendantContribution[]>();
 
   for (const terminal of terminalList) {
     if (panesByTerminal.has(terminal.address)) {
@@ -182,7 +182,7 @@ export const rollupStatuses = (
     paneByTerminal(paneList),
   );
 
-  const tabs: Record<string, Status | null> = {};
+  const tabs = emptyRecord<Status | null>();
 
   for (const space of spaceList) {
     for (const tab of space.tabs) {
@@ -190,7 +190,7 @@ export const rollupStatuses = (
     }
   }
 
-  const spaces: Record<string, Status | null> = {};
+  const spaces = emptyRecord<Status | null>();
 
   for (const space of spaceList) {
     spaces[space.id] = spaceStatusOf(space, tabs);
@@ -281,8 +281,8 @@ export const rollupOwners = (
 
   const position = panePosition(paneList);
 
-  const tabs: Record<string, Status | null> = {};
-  const owners: Record<string, PaneInfo | null> = {};
+  const tabs = emptyRecord<Status | null>();
+  const owners = emptyRecord<PaneInfo | null>();
 
   for (const space of spaceList) {
     for (const tab of space.tabs) {
@@ -299,7 +299,7 @@ export const rollupOwners = (
     }
   }
 
-  const spaces: Record<string, PaneInfo | null> = {};
+  const spaces = emptyRecord<PaneInfo | null>();
 
   for (const space of spaceList) {
     spaces[space.id] = spaceOwner(space, tabs, owners, paneStatuses);
