@@ -17,10 +17,10 @@ import {
   iconButton,
   iconToggle,
   inNormalMode,
-  indicator,
   keycap,
   layoutRoot,
   listOf,
+  modePill,
   newMenuOpenKey,
   numberOf,
   overlaySize,
@@ -418,7 +418,11 @@ export default class Tabs extends View {
     const visiblePanels = panels.filter((panel) => enabled.includes(panel.id));
     const panelButtons = visiblePanels.map((panel) => this.panelButton(panel, root));
     const modeToken = normalMode ? 'blocked' : 'ansi2';
-    const modeMark = h_flex().mx(spacing.small).child(indicator(modeToken));
+    const modeLabel = normalMode ? 'Normal' : 'Insert';
+
+    const modeMark = h_flex()
+      .mx(spacing.small)
+      .child(modePill({ label: modeLabel, tone: modeToken }));
 
     return h_flex()
       .flex_none()

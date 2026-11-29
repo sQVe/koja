@@ -74,6 +74,8 @@ const tabBar = (options: ShellOptions): Element => {
   }
 
   const spacer = h_flex().flex_1();
+  const mode = options.mode ?? 'Normal';
+  const modeTone = mode === 'Insert' ? 'ansi2' : 'blocked';
 
   return h_flex()
     .h(options.layout?.tabBarHeight ?? controlSize.tabBar)
@@ -84,7 +86,7 @@ const tabBar = (options: ShellOptions): Element => {
     .children(tabs)
     .child(spacer)
     .child(iconButton({ name: 'plus' }))
-    .child(modePill({ label: options.mode ?? 'Normal' }))
+    .child(modePill({ label: mode, tone: modeTone }))
     .child(
       iconToggle({ name: 'panel-right', label: 'Space', active: options.spacePanelOpen !== false }),
     );

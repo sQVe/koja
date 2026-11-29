@@ -409,6 +409,7 @@ const contrastPairs = (palette: Record<string, string>): ContrastPair[] =>
     contrastPair('solid', 'popover', 3, 'actionButton fill on popover'),
     contrastPair('popover', 'blocked', 4.5, 'dialogButton danger label on blocked'),
     contrastPair('popover', 'foreground', 4.5, 'dialogButton solid label on foreground'),
+    contrastPair('blocked', 'chrome', 4.5, 'modePill Normal label on chrome'),
   ]);
 
 const blendChannel = (
