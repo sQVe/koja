@@ -161,9 +161,8 @@ export default class Spaces extends View {
     this.visibility = this.advance(state);
 
     const listed = this.listedSpaces(state);
-    const projects = groupProjects(listed, this.foldedProjects);
     const ids = liveSpaceIds();
-    const order = this.order.plan(projects, ids);
+    const order = this.planOrder(state);
 
     this.followClose(order);
     this.followMark(isSidebarMarked());
@@ -263,14 +262,18 @@ export default class Spaces extends View {
     const listen = (): void => {
       cx.spawn(async (taskCx) => {
         try {
-          const command = await nextCommand();
+          let command: string;
+
+          try {
+            command = await nextCommand();
+          } catch {
+            return;
+          }
 
           this.applyCommand(command, taskCx);
-        } catch {
-          // A failed wait or command must leave the next command to be heard.
+        } finally {
+          listen();
         }
-
-        listen();
       });
     };
 
@@ -354,9 +357,11 @@ export default class Spaces extends View {
     const spaceList = spaces();
     const paneList = panes();
     const waitsChanged = this.trackWaits(spaceList, paneList, Date.now());
-    const result = this.advance(readDataState(shared, Date.now()));
+    const state = readDataState(shared, Date.now());
+    const result = this.advance(state);
 
     this.visibility = result;
+    this.planOrder(state);
 
     this.order.flush();
     this.followClose(this.order.published());
@@ -384,6 +389,13 @@ export default class Spaces extends View {
 
   private listedSpaces(state: DataState): ListedSpace[] {
     return this.liveListedSpaces(state).filter((row) => this.visibility.shown.has(row.space.id));
+  }
+
+  private planOrder(state: DataState): SpaceOrder {
+    const listed = this.listedSpaces(state);
+    const projects = groupProjects(listed, this.foldedProjects);
+
+    return this.order.plan(projects, liveSpaceIds());
   }
 
   private currentModel(state: DataState, listed: ListedSpace[]): ListModel {

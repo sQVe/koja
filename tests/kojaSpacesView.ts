@@ -70,12 +70,18 @@ export const rowHeightSmall = rowHeight.small;
 
 const realRandomUuid = crypto.randomUUID;
 
+const recordSpawnError = (error: unknown): void => {
+  const failure = error instanceof Error ? error : new Error(String(error));
+
+  state.spawnErrors.push(failure);
+};
+
 const timerHarnessContext = {
   notify: () => {
     state.notifyCalls += 1;
   },
   spawn: (body: (cx: unknown) => Promise<void>) => {
-    body(timerHarnessContext).catch(() => undefined);
+    body(timerHarnessContext).catch(recordSpawnError);
   },
 };
 
@@ -124,7 +130,9 @@ export const state = {
   checkingNow: false,
   overlayCalls: [] as unknown[],
   notifyCalls: 0,
+  runError: null as Error | null,
   scrollCalls: [] as number[],
+  spawnErrors: [] as Error[],
   sharedValues: {} as Record<string, unknown>,
   sharedWrites: [] as string[],
   sidebarWidth: null as number | null,
@@ -262,14 +270,18 @@ const installGlobals = (): void => {
 };
 
 // A folder watch reports only when files change, so the fake must not resolve on its own.
+const doNothing = (): void => undefined;
+
 const neverChanges = (): FolderWatch => {
-  const pending = new Promise<string[]>(() => {
-    // Nothing settles the watch until the watched files change.
-  }) as FolderWatch;
+  let release: () => void = doNothing;
 
-  pending.cancel = () => undefined;
+  const pending = new Promise<string[]>((resolve) => {
+    release = () => {
+      resolve([]);
+    };
+  });
 
-  return pending;
+  return Object.assign(pending, { cancel: release });
 };
 
 const mockHostModules = async (): Promise<void> => {
@@ -312,6 +324,10 @@ const mockHostModules = async (): Promise<void> => {
         return null;
       },
       run: (command: string, args?: Record<string, unknown>) => {
+        if (state.runError !== null) {
+          throw state.runError;
+        }
+
         state.runCalls.push({ command, args });
 
         return null;
@@ -404,7 +420,9 @@ export const resetKojaSpaces = (): void => {
   state.checkingNow = false;
   state.overlayCalls = [];
   state.notifyCalls = 0;
+  state.runError = null;
   state.scrollCalls = [];
+  state.spawnErrors = [];
   state.sharedValues = {};
   state.sharedWrites = [];
   state.sidebarWidth = null;
@@ -433,7 +451,7 @@ export const loadView = async (): Promise<FakeView> => {
       state.notifyCalls += 1;
     },
     spawn: (body: (cx: unknown) => Promise<void>) => {
-      body(context).catch(() => undefined);
+      body(context).catch(recordSpawnError);
     },
     timer: {
       every: (milliseconds: number, handler: (cx: unknown) => void) => {

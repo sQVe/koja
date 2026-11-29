@@ -58,6 +58,20 @@ describe('foldedSet', () => {
     expect(values['repos.folded']).toBe('["a","b"]');
   });
 
+  test('sees a fold another set wrote and keeps it on a later toggle', () => {
+    const { values, store: storage } = keyValueStore();
+    const first = foldedSet('repos.folded', storage);
+    const second = foldedSet('repos.folded', storage);
+
+    second.toggle('b');
+
+    expect(first.has('b')).toBe(true);
+
+    first.toggle('a');
+
+    expect(values['repos.folded']).toBe('["b","a"]');
+  });
+
   test('leaves an item unfolded when the store rejects the write', () => {
     const storage = {
       get: (): string | null => null,

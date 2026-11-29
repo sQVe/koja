@@ -40,17 +40,22 @@ export const createOrderPublisher = (
   };
 
   const flush = (): void => {
-    if (pending === null) {
+    const next = pending;
+
+    if (next === null) {
       return;
     }
 
-    if (written !== null && sameOrder(pending, written)) {
+    if (written !== null && sameOrder(next, written)) {
+      pending = null;
+
       return;
     }
 
-    writeSpaceOrder(set, pending);
+    writeSpaceOrder(set, next);
 
-    written = pending;
+    written = next;
+    pending = null;
   };
 
   return {

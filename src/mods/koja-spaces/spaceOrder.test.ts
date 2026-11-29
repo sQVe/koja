@@ -41,11 +41,14 @@ const listed = (id: string, git: GitInfo | null): ListedSpace => ({
 
 const memoryStore = () => {
   const values: Record<string, unknown> = {};
+  const writes: string[] = [];
 
   return {
     values,
+    writes,
     get: (key: string): unknown => values[key],
     set: (key: string, value: unknown): void => {
+      writes.push(key);
       values[key] = value;
     },
   };
@@ -216,12 +219,12 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const order = createOrderPublisher(store.set);
 
-    const written = order.plan(projectsOf(repoList()), allIds(repoList()));
+    const planned = order.plan(projectsOf(repoList()), allIds(repoList()));
 
     order.flush();
 
-    expect(order.published()).toEqual(written);
-    expect(readSpaceOrder(store.get)).toEqual(written);
+    expect(order.published()).toEqual(planned);
+    expect(readSpaceOrder(store.get)).toEqual(planned);
   });
 
   test('clears the published order when the sidebar closes', () => {
@@ -267,11 +270,7 @@ describe('sidebar order publishing', () => {
     order.plan(projectsOf(repoList()), allIds(repoList()));
     order.flush();
 
-    expect(readSpaceOrder(store.get)).toEqual({
-      shown: ['notes', 'koja', 'first-worktree', 'second-worktree'],
-      hidden: [],
-      roots: ['notes', 'koja'],
-    });
+    expect(store.writes).toHaveLength(1);
   });
 
   test('does not report an order as published when the write throws', () => {
