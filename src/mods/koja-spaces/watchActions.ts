@@ -68,13 +68,9 @@ const readyNotification = (target: WatchTarget): WatchNotification => ({
   action: { name: 'space.select', args: { id: target.spaceId } },
 });
 
-const failureNotification = (
-  title: string,
-  error: string | null,
-  fallback: string,
-): WatchNotification => ({
+export const failureNotification = (title: string, body: string): WatchNotification => ({
   title,
-  body: error ?? fallback,
+  body,
   level: 'error',
 });
 
@@ -85,8 +81,7 @@ const mergePull = async (host: WatchActionHost, target: WatchTarget): Promise<vo
     host.notify(
       failureNotification(
         `Could not merge PR #${target.pull}`,
-        errorTextOf(view),
-        'gh repo view failed.',
+        errorTextOf(view) ?? 'gh repo view failed.',
       ),
     );
 
@@ -99,7 +94,6 @@ const mergePull = async (host: WatchActionHost, target: WatchTarget): Promise<vo
     host.notify(
       failureNotification(
         `Could not merge PR #${target.pull}`,
-        null,
         'The repository allows no merge method.',
       ),
     );
@@ -117,8 +111,7 @@ const mergePull = async (host: WatchActionHost, target: WatchTarget): Promise<vo
     host.notify(
       failureNotification(
         `Could not merge PR #${target.pull}`,
-        errorTextOf(merged),
-        'gh pr merge failed.',
+        errorTextOf(merged) ?? 'gh pr merge failed.',
       ),
     );
   }
@@ -145,8 +138,7 @@ const tellAgent = async (host: WatchActionHost, target: WatchTarget): Promise<vo
     host.notify(
       failureNotification(
         `Could not tell the agent about PR #${target.pull}`,
-        errorTextOf(sent),
-        'hc send failed.',
+        errorTextOf(sent) ?? 'hc send failed.',
       ),
     );
   }
@@ -177,9 +169,7 @@ export const runWatch = async (
     }
 
     default: {
-      const unhandled: never = action;
-
-      throw new Error(`Unhandled watch action: ${String(unhandled)}`);
+      return action satisfies never;
     }
   }
 };

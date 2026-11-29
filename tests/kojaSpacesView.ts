@@ -76,6 +76,9 @@ export const rowHeightSmall = rowHeight.small;
 
 const realRandomUuid = crypto.randomUUID;
 
+const sameArgs = (left: string[], right: string[]): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
+
 const recordSpawnError = (error: unknown): void => {
   const failure = error instanceof Error ? error : new Error(String(error));
 
@@ -329,7 +332,7 @@ const mockHostModules = async (): Promise<void> => {
         }
 
         const index = state.execAnswers.findIndex((answer) => {
-          const argsMatch = answer.args === undefined || answer.args.join(' ') === args.join(' ');
+          const argsMatch = answer.args === undefined || sameArgs(answer.args, args);
 
           return answer.command === command && argsMatch;
         });

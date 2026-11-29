@@ -77,7 +77,7 @@ import type { VisibilityResult, VisibilityState } from './visibility.ts';
 import { advanceVisibility, initialVisibility } from './visibility.ts';
 import type { WaitTimes } from './waitTimes.ts';
 import { advanceWaitTimes, readWaitTimes, waitAge } from './waitTimes.ts';
-import { runWatch } from './watchActions.ts';
+import { failureNotification, runWatch } from './watchActions.ts';
 
 // Herdr's runtime has the Web Crypto global, but its declarations do not name it.
 declare const crypto: { randomUUID: () => string };
@@ -447,11 +447,7 @@ export default class Spaces extends View {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
 
-        notify({
-          title: `Watch on PR #${step.target.pull} failed`,
-          body: message,
-          level: 'error',
-        });
+        notify(failureNotification(`Watch on PR #${step.target.pull} failed`, message));
       }
     });
   }
