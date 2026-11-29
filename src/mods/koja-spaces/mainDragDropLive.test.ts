@@ -1,10 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { drawnTexts, elementsWithMouseHandlers } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
+  context,
+  handlersOf,
+  moveOver,
+  orderAfterMoves,
+  rowOf,
+} from '../../../tests/kojaSpacesDrag.ts';
+import {
   loadView,
-  pressable,
   resetKojaSpaces,
   restoreKojaSpaces,
   selected,
@@ -14,7 +19,7 @@ import {
   state,
   storedFacts,
 } from '../../../tests/kojaSpacesView.ts';
-import type { Checkout, FakeView, MouseHandler } from '../../../tests/kojaSpacesView.ts';
+import type { Checkout } from '../../../tests/kojaSpacesView.ts';
 
 await setupKojaSpaces();
 
@@ -26,58 +31,16 @@ afterAll(() => {
   restoreKojaSpaces();
 });
 
-const context = { notify: () => undefined, stop_propagation: () => undefined };
-
-const handlersOf = (element: DrawnElement, name: string): MouseHandler[] =>
-  element.mouseHandlers[name] ?? [];
-
-const rowOf = (view: FakeView, id: string): DrawnElement => {
-  const label = id.includes('-') ? `name-${id}` : id;
-
-  const found = elementsWithMouseHandlers(view.render())
-    .filter(pressable)
-    .find((element) => drawnTexts(element).includes(label));
-
-  if (found === undefined) {
-    throw new Error(`No row for ${id}`);
-  }
-
-  return found;
-};
-
 const pressDown = (element: DrawnElement): void => {
   for (const handler of handlersOf(element, 'on_mouse_down:left')) {
     handler({}, context);
   }
 };
 
-const moveOver = (element: DrawnElement): void => {
-  const handler = element.styles['on_mouse_move']?.[0] as MouseHandler | undefined;
-
-  handler?.({}, context);
-};
-
 const release = (element: DrawnElement): void => {
   for (const handler of handlersOf(element, 'on_mouse_up:left')) {
     handler({}, context);
   }
-};
-
-const moves = (): unknown[] =>
-  state.runCalls.filter((call) => call.command === 'space.move').map((call) => call.args);
-
-// Applies the moves as Herdr does: each index is the one-based final place in the whole order.
-const orderAfterMoves = (): string[] => {
-  const order = state.spaceList.map((candidate) => candidate.id);
-
-  for (const move of moves() as { id: string; index: number }[]) {
-    const rest = order.filter((id) => id !== move.id);
-
-    rest.splice(move.index - 1, 0, move.id);
-    order.splice(0, order.length, ...rest);
-  }
-
-  return order;
 };
 
 const checkout = (folder: string, commonDirectory: string, linked: boolean): Checkout => ({

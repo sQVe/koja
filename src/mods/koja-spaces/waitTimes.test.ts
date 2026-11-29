@@ -2,8 +2,6 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Status } from 'herdr';
 
-import { recordOf } from '../../kit/fields.ts';
-import { parsedJson } from '../../kit/parsedJson.ts';
 import type { WaitTimes } from './waitTimes.ts';
 import { advanceWaitTimes, emptyWaitTimes, readWaitTimes, waitAge } from './waitTimes.ts';
 
@@ -139,13 +137,7 @@ describe('advanceWaitTimes', () => {
   });
 
   test('stores a status whose id is __proto__ as an own entry', () => {
-    const parsed = parsedJson('{"__proto__":"blocked"}');
-
-    const entries: [string, Status | null][] = Object.entries(recordOf(parsed)).map(
-      ([id, value]) => [id, value === 'blocked' ? 'blocked' : null],
-    );
-
-    const statuses = Object.fromEntries(entries);
+    const statuses: Record<string, Status | null> = { ['__proto__']: 'blocked' };
     const times = advanced(emptyWaitTimes, statuses, null, start);
 
     expect(Object.hasOwn(times.entered, '__proto__')).toBe(true);

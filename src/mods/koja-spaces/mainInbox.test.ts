@@ -23,7 +23,6 @@ import {
   state,
   storedFacts,
 } from '../../../tests/kojaSpacesView.ts';
-import { placeOf } from '../../data/gitIdentity.ts';
 import { spacing } from '../../kit/size.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
@@ -48,6 +47,18 @@ const clickInbox = (view: FakeView): void => {
   click(clickablesWithText(view.render(), 'Inbox')[0] as DrawnElement, clickContext);
 };
 
+const drawnProjectHeaderId = (view: FakeView): string => {
+  const header = elementsWithStyle(view.render(), 'id').find((element) =>
+    String(element.styles['id']?.[0]).startsWith('project-'),
+  );
+
+  if (header === undefined) {
+    throw new Error('The sidebar draws no project header without a main space.');
+  }
+
+  return String(header.styles['id']?.[0]);
+};
+
 describe('koja-spaces Inbox view', () => {
   test('the Inbox switch regroups the spaces', async () => {
     showSpaces({ a: 'blocked', b: null }, 'b');
@@ -66,17 +77,24 @@ describe('koja-spaces Inbox view', () => {
     expect(state.store.get(sidebarViewKey)).toBe('inbox');
   });
 
+  test('a project without a main space draws the header id the Inbox view leaves out', async () => {
+    const view = await loadView();
+    const headerId = drawnProjectHeaderId(view);
+
+    expect(elementsWithId(view.render(), headerId)).toHaveLength(1);
+  });
+
   test('a stored Inbox view opens in Inbox', async () => {
+    const projectsView = await loadView();
+    const headerId = drawnProjectHeaderId(projectsView);
+
     state.store.set(sidebarViewKey, 'inbox');
 
     const view = await loadView();
     const children = listChildren(view);
 
     expect(drawnTexts(children[0] as DrawnElement)).toContain('Quiet');
-
-    expect(elementsWithId(view.render(), `project-${placeOf(null, '/code/notes').key}`)).toEqual(
-      [],
-    );
+    expect(elementsWithId(view.render(), headerId)).toEqual([]);
   });
 
   test('a click on an Inbox row selects its space', async () => {
