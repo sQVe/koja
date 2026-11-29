@@ -71,6 +71,16 @@ export const context = {
   stop_propagation: (): undefined => undefined,
 };
 
+export const tabsHost = {
+  setShared: (key: string, value: unknown): null => {
+    state.sharedWrites.push({ key, value });
+    state.sharedValues[key] = value;
+
+    return null;
+  },
+  shared: (key: string): unknown => state.sharedValues[key],
+};
+
 const scrollHandle = {
   scroll_to_item: (index: number) => {
     state.scrollCalls.push(index);
@@ -146,6 +156,7 @@ const mockHostModules = async (): Promise<void> => {
 
   await mock.module('herdr', () =>
     herdrFake({
+      ...tabsHost,
       openOverlay: (spec: Record<string, unknown>) => {
         state.overlaySpecs.push(spec);
 
@@ -154,13 +165,7 @@ const mockHostModules = async (): Promise<void> => {
       run: (name: string, args: unknown) => {
         state.actions.push({ name, args });
       },
-      setShared: (key: string, value: unknown) => {
-        state.sharedWrites.push({ key, value });
-
-        return null;
-      },
       settings: () => ({ zoom: state.zoom }),
-      shared: (key: string) => state.sharedValues[key],
       spaces: () => [{ id: 'space-1', active: true, tabs: state.tabList }],
       theme: () => themeColors,
     }),
@@ -173,16 +178,22 @@ const mockKit = async (): Promise<void> => {
   await mock.module('../src/kit/index.ts', () => ({ ...kitFake, ...kitOverrides }));
 };
 
-export const setupKojaTabs = async (): Promise<TabsViewClass> => {
-  installGlobals();
-  await mockHostModules();
-  await mockKit();
-
+const loadTabsView = async (): Promise<TabsViewClass> => {
   const modulePath = '../src/mods/koja-tabs/main.ts';
 
   const loaded = (await import(modulePath)) as { default: TabsViewClass };
 
   return loaded.default;
+};
+
+export const setupKojaTabs = async (): Promise<TabsViewClass> => {
+  if (savedGlobals.size === 0) {
+    installGlobals();
+    await mockHostModules();
+    await mockKit();
+  }
+
+  return loadTabsView();
 };
 
 export const restoreKojaTabs = (): void => {
