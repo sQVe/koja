@@ -3,27 +3,24 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import { drawnTexts, elementsWithStyle } from '../../../tests/drawn.ts';
 import {
+  cardActions,
   palette,
   restoreKojaAsksView,
   rows,
   setupKojaAsksView,
 } from '../../../tests/kojaAsksView.ts';
-import type { CardActions } from './view.ts';
+import type { Ask } from '../../data/asks.ts';
 
 const { listElement } = await setupKojaAsksView();
 
-const marked = rows[1]?.ask;
+const markedAsk = (): Ask => {
+  const row = rows[1];
 
-if (marked === undefined) {
-  throw new Error('The fixture draws no second row.');
-}
+  if (row === undefined) {
+    throw new Error('The fixture draws no second row.');
+  }
 
-const actions: CardActions = {
-  goToAsk: () => undefined,
-  dismiss: () => undefined,
-  openList: () => undefined,
-  goToRow: () => undefined,
-  dismissList: () => undefined,
+  return row.ask;
 };
 
 const rowOf = (list: DrawnElement, spaceName: string): DrawnElement => {
@@ -52,8 +49,8 @@ afterAll(restoreKojaAsksView);
 
 describe('the ask list mark', () => {
   test('fills the marked row and leaves the other rows unfilled', () => {
-    const list = listElement(rows, actions, marked.identity);
-    const filled = rowOf(list, marked.spaceName);
+    const list = listElement(rows, cardActions, markedAsk().identity);
+    const filled = rowOf(list, markedAsk().spaceName);
     const other = rowOf(list, 'Build window shell');
 
     expect(filled.backgroundColors).toEqual([palette.selected]);
@@ -61,8 +58,8 @@ describe('the ask list mark', () => {
   });
 
   test('draws the jump key at the end of the marked row title line', () => {
-    const list = listElement(rows, actions, marked.identity);
-    const filled = titleLineOf(rowOf(list, marked.spaceName));
+    const list = listElement(rows, cardActions, markedAsk().identity);
+    const filled = titleLineOf(rowOf(list, markedAsk().spaceName));
     const other = titleLineOf(rowOf(list, 'Build window shell'));
 
     const key = filled.kids.at(-1);
@@ -73,8 +70,8 @@ describe('the ask list mark', () => {
   });
 
   test('keeps the marked fill instead of the hover fill', () => {
-    const list = listElement(rows, actions, marked.identity);
-    const filled = rowOf(list, marked.spaceName);
+    const list = listElement(rows, cardActions, markedAsk().identity);
+    const filled = rowOf(list, markedAsk().spaceName);
     const other = rowOf(list, 'Build window shell');
 
     expect(filled.styles['hover']).toBeUndefined();
@@ -82,10 +79,10 @@ describe('the ask list mark', () => {
   });
 
   test('marks no row when the mark names no listed ask', () => {
-    const list = listElement(rows, actions, 't9:question:gone');
+    const list = listElement(rows, cardActions, 't9:question:gone');
 
     expect(drawnTexts(list)).not.toContain(')');
     expect(rowOf(list, 'Build window shell').backgroundColors).toEqual([]);
-    expect(rowOf(list, marked.spaceName).backgroundColors).toEqual([]);
+    expect(rowOf(list, markedAsk().spaceName).backgroundColors).toEqual([]);
   });
 });

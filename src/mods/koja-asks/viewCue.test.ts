@@ -4,6 +4,7 @@ import type { DrawnElement } from '../../../tests/drawn.ts';
 import { drawnTexts, elementsWithId } from '../../../tests/drawn.ts';
 import {
   ask,
+  cardActions,
   chevronIndex,
   cueWordIn,
   palette,
@@ -15,17 +16,8 @@ import {
 import { askCardSize, detailGlyph, spacing } from '../../kit/size.ts';
 import type { AskRow } from './card.ts';
 import { moreText, rowMeta } from './card.ts';
-import type { CardActions } from './view.ts';
 
 const { cardElement, listElement } = await setupKojaAsksView();
-
-const actions: CardActions = {
-  goToAsk: () => undefined,
-  dismiss: () => undefined,
-  openList: () => undefined,
-  goToRow: () => undefined,
-  dismissList: () => undefined,
-};
 
 const firstRow = (): AskRow => {
   const row = rows[0];
@@ -60,9 +52,9 @@ afterAll(restoreKojaAsksView);
 
 describe('cardElement', () => {
   test('draws the cue word in the muted detail ink on the card and a row title', () => {
-    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
+    const card = cardElement(ask, null, null, cardActions, askCardSize.maximumWidth);
     const cardCue = cueWordIn(rowWith(card, ask.agent, 'chevron-right.svg'));
-    const list = listElement(rows, actions, null);
+    const list = listElement(rows, cardActions, null);
     const rowCue = cueWordIn(rowWith(list, firstRow().ask.spaceName, 'chevron-right.svg'));
 
     expect(cardCue.texts).toHaveLength(1);
@@ -72,7 +64,7 @@ describe('cardElement', () => {
   });
 
   test('keeps the cue word whole so the agent label truncates first', () => {
-    const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
+    const card = cardElement(ask, null, null, cardActions, askCardSize.maximumWidth);
     const row = rowWith(card, ask.agent, 'chevron-right.svg');
     const cue = cueWordIn(row);
     const agent = row.kids.find((kid) => drawnTexts(kid).includes(ask.agent));
@@ -84,15 +76,15 @@ describe('cardElement', () => {
 
   test('draws the cue only from the width its fixed parts and gaps need', () => {
     const wide = rowWith(
-      cardElement(ask, null, null, actions, askCardSize.maximumWidth),
+      cardElement(ask, null, null, cardActions, askCardSize.maximumWidth),
       ask.agent,
       'chevron-right.svg',
     );
 
     const fits = Math.ceil(narrowestCueWidth(wide));
 
-    const below = rowWith(cardElement(ask, null, null, actions, fits - 1), ask.agent, 'x.svg');
-    const at = rowWith(cardElement(ask, null, null, actions, fits), ask.agent, 'x.svg');
+    const below = rowWith(cardElement(ask, null, null, cardActions, fits - 1), ask.agent, 'x.svg');
+    const at = rowWith(cardElement(ask, null, null, cardActions, fits), ask.agent, 'x.svg');
 
     expect(chevronIndex(below)).toBe(-1);
     expect(chevronIndex(at)).toBeGreaterThan(-1);
@@ -100,7 +92,7 @@ describe('cardElement', () => {
 
   test('keeps the more line to its own text and a bare chevron', () => {
     const more = { count: 2, space: 'Hill-climb' };
-    const card = cardElement(ask, more, null, actions, askCardSize.maximumWidth);
+    const card = cardElement(ask, more, null, cardActions, askCardSize.maximumWidth);
     const line = elementsWithId(card, 'koja-ask-more')[0];
 
     expect(line).toBeDefined();
@@ -120,7 +112,7 @@ describe('cardElement', () => {
 describe('listElement', () => {
   test('keeps the cue word whole so the row meta truncates first', () => {
     const row = firstRow();
-    const list = listElement(rows, actions, null);
+    const list = listElement(rows, cardActions, null);
     const title = rowWith(list, row.ask.spaceName, 'chevron-right.svg');
     const cue = cueWordIn(title);
     const meta = title.kids.find((kid) => drawnTexts(kid).includes(rowMeta(row)));
