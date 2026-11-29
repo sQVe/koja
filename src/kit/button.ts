@@ -6,7 +6,7 @@ import { withHover } from './hover.ts';
 import { icon } from './icon.ts';
 import type { IconName } from './iconNames.ts';
 import { buttonKeycap } from './keycap.ts';
-import type { Color, ThemeToken } from './palette.ts';
+import type { Color } from './palette.ts';
 import { clearOf } from './palette.ts';
 import { controlSize, radius, spacing, textSize } from './size.ts';
 import { colors } from './theme.ts';
@@ -44,7 +44,7 @@ export interface IconToggleOptions extends HoverOptions {
 
 export interface ModePillOptions {
   label: string;
-  tone: ThemeToken;
+  tone: 'blocked' | 'ansi2';
 }
 
 export const iconButton = (options: IconButtonOptions): Element => {
