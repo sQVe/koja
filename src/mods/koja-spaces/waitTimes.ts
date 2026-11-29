@@ -1,7 +1,7 @@
 import type { Status } from 'herdr';
 
 import { shortAge } from '../../kit/age.ts';
-import { recordOf, stringOf } from '../../kit/fields.ts';
+import { emptyRecord, recordOf, stringOf } from '../../kit/fields.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 
 interface EnteredTime {
@@ -32,7 +32,7 @@ export interface WaitingSpace {
 }
 
 export const emptyWaitTimes: WaitTimes = {
-  entered: {},
+  entered: emptyRecord<EnteredTime>(),
   active: null,
 };
 
@@ -60,7 +60,7 @@ const readRecord = <T>(
   value: unknown,
   readEntry: (entry: unknown) => T | null,
 ): Record<string, T> => {
-  const read: Record<string, T> = {};
+  const read = emptyRecord<T>();
 
   for (const [id, entry] of Object.entries(recordOf(value))) {
     const parsed = readEntry(entry);
@@ -86,7 +86,7 @@ const advanceEntered = (
   entered: Readonly<Record<string, EnteredTime>>,
   input: WaitInput,
 ): Record<string, EnteredTime> => {
-  const next: Record<string, EnteredTime> = {};
+  const next = emptyRecord<EnteredTime>();
 
   for (const [id, status] of Object.entries(input.statuses)) {
     const previous = entered[id];
