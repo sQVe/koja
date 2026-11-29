@@ -1,5 +1,15 @@
 # koja
 
+## 0.11.1
+
+### Patch Changes
+
+- [#190](https://github.com/sQVe/koja/pull/190)
+  [`124be56`](https://github.com/sQVe/koja/commit/124be565818b1d4df0f54461c9f1bf24aea4bb1c) Thanks
+  [@sQVe](https://github.com/sQVe)! - A failed space watch still reports what the command printed,
+  through the same notification the merge and tell paths use. The menu row of a stored watch is now
+  covered by a test.
+
 ## 0.11.0
 
 ### Minor Changes
