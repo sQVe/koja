@@ -18,8 +18,10 @@ import {
   spacing,
   stackCard,
   stackProgress,
+  watchMark,
   workIcon,
 } from '../../kit/index.ts';
+import type { WatchAction } from '../../kit/space/watches.ts';
 import type { Project } from './projects.ts';
 import { rowCut } from './rows.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -32,6 +34,8 @@ interface RowBaseState {
   refused: string | null;
   cursor: string | null;
   age: string | null;
+  // The ready-to-merge watch the row shows as an eye beside its work icon.
+  watch: WatchAction | null;
 }
 
 export type RowInteraction =
@@ -188,6 +192,36 @@ const cardWrap = (
     .anchor('left_center');
 };
 
+const workSlotOf = (state: RowState, pull: Pull | null): Element => {
+  if (state.need === null) {
+    return emptyWorkSlot();
+  }
+
+  return workIcon(state.need, {
+    pull: state.needPull,
+    muted: state.failed,
+    stack: stackNeedOf(state.needPull, pull?.number ?? null),
+  });
+};
+
+const rowEndOf = (state: RowState, pull: Pull | null, projectName: string | null): Element[] => {
+  const end = projectAndAgeOf(projectName, state.age);
+
+  if (state.progress !== null && !dropsProgress(projectName, state.failed)) {
+    end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));
+  }
+
+  end.push(workSlotOf(state, pull));
+
+  if (state.watch !== null) {
+    end.push(watchMark(state.watch));
+  }
+
+  end.push(...needPullEndOf(state, pull?.number ?? null));
+
+  return end;
+};
+
 export const row = (
   listed: ListedSpace,
   ids: readonly string[],
@@ -198,23 +232,7 @@ export const row = (
 ): Element => {
   const { space } = listed;
   const drop = dropMark(state, space.id, ids);
-  const end = projectAndAgeOf(projectName, state.age);
-
-  if (state.progress !== null && !dropsProgress(projectName, state.failed)) {
-    end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));
-  }
-
-  const workSlot =
-    state.need === null
-      ? emptyWorkSlot()
-      : workIcon(state.need, {
-          pull: state.needPull,
-          muted: state.failed,
-          stack: stackNeedOf(state.needPull, pull?.number ?? null),
-        });
-
-  end.push(workSlot);
-  end.push(...needPullEndOf(state, pull?.number ?? null));
+  const end = rowEndOf(state, pull, projectName);
 
   const rowState = space.active ? 'selected' : 'normal';
   const labelMinWidth = titleFloorOf(projectName, state.failed);
@@ -268,6 +286,7 @@ export const headerRow = (
     },
     status: main.status,
     age: state.age,
+    watch: state.watch,
     selected: space.active,
     cursor: state.cursor === space.id,
     hovered: state.hovered === space.id,

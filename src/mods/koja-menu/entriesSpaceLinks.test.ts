@@ -15,6 +15,7 @@ const host: MenuHost = {
   run: () => undefined,
   openWorktreeDialog: () => undefined,
   openGroveDialog: () => undefined,
+  setWatch: () => undefined,
   terminals: () => [],
   panes: () => [],
   themes: () => [],
@@ -77,6 +78,9 @@ describe('space menu links', () => {
       'Rename',
       'Open ticket',
       'Open PR on GitHub',
+      'Notify when ready',
+      'Merge when ready',
+      'Tell the agent when ready',
       'Copy branch name',
       'Close space',
     ]);

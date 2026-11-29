@@ -1,6 +1,6 @@
 import { mock } from 'bun:test';
 
-import type { FolderWatch, PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
+import type { ExecResult, FolderWatch, PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
 
 import { placeOf, repositoryOf, worktreeOf } from '../src/data/gitIdentity.ts';
 import { heartbeatKey, leaseKey } from '../src/data/lease.ts';
@@ -31,8 +31,14 @@ interface RunCall {
 interface ExecCall {
   command: string;
   args: string[];
-  cwd: string;
+  cwd: string | null;
   on: string | null;
+}
+
+interface ExecAnswer {
+  command: string;
+  args?: string[];
+  result: ExecResult;
 }
 
 interface Timer {
@@ -127,6 +133,10 @@ class HostView {
 export const state = {
   runCalls: [] as RunCall[],
   execCalls: [] as ExecCall[],
+  execAnswers: [] as ExecAnswer[],
+  execThrow: null as Error | null,
+  notifyPosts: [] as unknown[],
+  agentList: [] as unknown[],
   checkingNow: false,
   overlayCalls: [] as unknown[],
   notifyCalls: 0,
@@ -305,11 +315,44 @@ const mockHostModules = async (): Promise<void> => {
       exec: async (
         command: string,
         args: string[],
-        options: { cwd: string; on: string | null },
+        options?: { cwd?: string; on?: string | null },
       ) => {
-        state.execCalls.push({ command, args, cwd: options.cwd, on: options.on });
+        state.execCalls.push({
+          command,
+          args,
+          cwd: options?.cwd ?? null,
+          on: options?.on ?? null,
+        });
 
-        return { code: 128, stdout: '', stderr: 'fatal: not a git repository' };
+        if (state.execThrow !== null) {
+          throw state.execThrow;
+        }
+
+        const index = state.execAnswers.findIndex((answer) => {
+          const argsMatch = answer.args === undefined || answer.args.join(' ') === args.join(' ');
+
+          return answer.command === command && argsMatch;
+        });
+
+        const answer = state.execAnswers[index];
+
+        if (answer !== undefined) {
+          state.execAnswers.splice(index, 1);
+        }
+
+        return (
+          answer?.result ?? {
+            code: 128,
+            stdout: '',
+            stderr: 'fatal: not a git repository',
+          }
+        );
+      },
+      agents: () => state.agentList,
+      notify: (notification: unknown) => {
+        state.notifyPosts.push(notification);
+
+        return 'toast';
       },
       layout: () => ({ id: 'sidebar', size: { px: state.sidebarWidth } }),
       nextCommand,
@@ -413,6 +456,10 @@ export const mark = (section: 'sidebar' | 'panes'): void => {
 export const resetKojaSpaces = (): void => {
   state.runCalls = [];
   state.execCalls = [];
+  state.execAnswers = [];
+  state.execThrow = null;
+  state.notifyPosts = [];
+  state.agentList = [];
   state.checkingNow = false;
   state.overlayCalls = [];
   state.notifyCalls = 0;

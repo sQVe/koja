@@ -22,6 +22,7 @@ import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
 import { controlSize } from '../../kit/size.ts';
+import type { WatchAction } from '../../kit/space/watches.ts';
 import type { Project } from './projects.ts';
 import { rowTitleOf } from './rows.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -34,6 +35,7 @@ interface BaseStateLike {
   refused: string | null;
   cursor: string | null;
   age: string | null;
+  watch: WatchAction | null;
   links: SpaceLinks;
 }
 
@@ -180,6 +182,7 @@ const baseState = (age: string | null = null): BaseStateLike => ({
   refused: null,
   cursor: null,
   age,
+  watch: null,
   links: { ticket: null, pull: null, branch: null },
 });
 

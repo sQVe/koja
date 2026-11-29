@@ -288,6 +288,7 @@ export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   toastSize: {},
   toggleButton: noop,
   viewSwitch: noop,
+  watchMark: noop,
   withTextRole: noop,
   workIcon: noop,
   workNeedText: () => '',

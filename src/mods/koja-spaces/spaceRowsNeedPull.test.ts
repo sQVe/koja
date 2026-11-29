@@ -21,6 +21,7 @@ import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
 import { controlSize } from '../../kit/size.ts';
+import type { WatchAction } from '../../kit/space/watches.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
 interface RowStateLike {
@@ -28,6 +29,7 @@ interface RowStateLike {
   refused: string | null;
   cursor: string | null;
   age: string | null;
+  watch: WatchAction | null;
   title: string;
   need: StackNeed | null;
   needPull: number | null;
@@ -131,6 +133,7 @@ const stateWith = (
   refused: null,
   cursor: null,
   age,
+  watch: null,
   title: 'login',
   need: 'failing',
   needPull,

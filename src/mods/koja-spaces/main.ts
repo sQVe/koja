@@ -2,10 +2,23 @@ import { ScrollHandle, v_flex } from 'gpui-base';
 import type { AsyncContext, Context, Element } from 'gpui-kit';
 import { div, View } from 'gpui-kit';
 import type { PaneInfo, SpaceInfo } from 'herdr';
-import { checking, nextCommand, panes, run, setShared, shared, spaces, terminals } from 'herdr';
+import {
+  agents,
+  checking,
+  exec,
+  nextCommand,
+  notify,
+  panes,
+  run,
+  setShared,
+  shared,
+  spaces,
+  terminals,
+} from 'herdr';
 
 import type { DataState } from '../../data/consumer.ts';
 import { readDataState } from '../../data/consumer.ts';
+import type { DataHost } from '../../data/host.ts';
 import { startDataHost } from '../../data/host.ts';
 import { placeOfSpace, placesOf } from '../../data/places.ts';
 import { createPullRetryClient } from '../../data/pullRetry/pullRetry.ts';
@@ -26,6 +39,14 @@ import {
 } from '../../kit/index.ts';
 import type { SpaceSelectionDeps } from '../../kit/space/spaceSelection.ts';
 import { readSpaceSelection, runSpaceCommand } from '../../kit/space/spaceSelection.ts';
+import type { SpaceWatches } from '../../kit/space/watches.ts';
+import {
+  clearWatches,
+  emptySpaceWatches,
+  readSpaceWatches,
+  watchAt,
+  writeSpaceWatches,
+} from '../../kit/space/watches.ts';
 import type { SpaceOrder } from '../../kit/spaceOrder.ts';
 import type { CloseWatch } from './closeFollow.ts';
 import { closeFollowStep } from './closeFollow.ts';
@@ -47,6 +68,8 @@ import { spaceLinksOf } from './spaceLinks.ts';
 import { createOrderPublisher } from './spaceOrder.ts';
 import type { HeaderState, RowInteraction, RowState } from './spaceRows.ts';
 import { attachReorder, headerRow, row as spaceRow } from './spaceRows.ts';
+import type { WatchStep } from './spaceWatches.ts';
+import { watchedSpacesOf, watchSteps } from './spaceWatches.ts';
 import { stackCardOf } from './stackCard.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 import { viewBar } from './viewBar.ts';
@@ -54,6 +77,7 @@ import type { VisibilityResult, VisibilityState } from './visibility.ts';
 import { advanceVisibility, initialVisibility } from './visibility.ts';
 import type { WaitTimes } from './waitTimes.ts';
 import { advanceWaitTimes, readWaitTimes, waitAge } from './waitTimes.ts';
+import { runWatch } from './watchActions.ts';
 
 // Herdr's runtime has the Web Crypto global, but its declarations do not name it.
 declare const crypto: { randomUUID: () => string };
@@ -96,6 +120,10 @@ export default class Spaces extends View {
   private waitTimes: WaitTimes = readWaitTimes(storage.get(waitTimesKey));
 
   private readonly lastNeeds = new Map<string, KeptNeed>();
+
+  private watches: SpaceWatches = emptySpaceWatches();
+
+  private dataOwner: DataHost | null = null;
 
   private watched: CloseWatch = {
     focused: null,
@@ -150,7 +178,7 @@ export default class Spaces extends View {
 
     this.listenForCommands(cx);
 
-    startDataHost(cx);
+    this.dataOwner = startDataHost(cx);
   }
 
   override render(): Element {
@@ -158,6 +186,7 @@ export default class Spaces extends View {
     const state = readDataState(shared, Date.now());
 
     this.statuses = rollupStatuses(spaces(), panes(), terminals());
+    this.watches = readSpaceWatches(shared);
     this.visibility = this.advance(state);
 
     const listed = this.listedSpaces(state);
@@ -365,10 +394,66 @@ export default class Spaces extends View {
 
     this.order.flush();
     this.followClose(order);
+    this.fireWatches(state, cx);
 
     if (result.changed || result.waiting || waitsChanged) {
       cx.notify();
     }
+  }
+
+  // Only the copy that holds the data lease acts, and it clears the watch before it runs the
+  // action, so the watch fires once across every shown copy.
+  private fireWatches(state: DataState, cx: Context): void {
+    if (this.dataOwner?.isOwner() !== true) {
+      return;
+    }
+
+    const watches = readSpaceWatches(shared);
+
+    if (Object.keys(watches.watches).length === 0) {
+      return;
+    }
+
+    const watched = watchedSpacesOf(state, spaces(), panes(), watches.watches);
+    const steps = watchSteps(watches.watches, watched);
+
+    if (steps.length === 0) {
+      return;
+    }
+
+    const cleared = clearWatches(
+      watches,
+      steps.map((step) => step.spaceId),
+    );
+
+    writeSpaceWatches({ get: shared, set: setShared }, cleared);
+    this.watches = cleared;
+
+    for (const step of steps) {
+      this.runWatchStep(step, cx);
+    }
+
+    cx.notify();
+  }
+
+  private runWatchStep(step: WatchStep, cx: Context): void {
+    if (step.kind !== 'fire') {
+      return;
+    }
+
+    cx.spawn(async () => {
+      try {
+        await runWatch({ exec, notify, agents }, step.target, step.action);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        notify({
+          title: `Watch on PR #${step.target.pull} failed`,
+          body: message,
+          level: 'error',
+        });
+      }
+    });
   }
 
   private liveListedSpaces(state: DataState): ListedSpace[] {
@@ -423,6 +508,7 @@ export default class Spaces extends View {
   ): RowState {
     const { space, status } = model.row;
     const waiting = { id: space.id, status, active: space.active };
+    const watch = watchAt(this.watches, space.id);
 
     return {
       title: model.title,
@@ -430,6 +516,7 @@ export default class Spaces extends View {
       refused: this.drag.refused,
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
+      watch: watch === null ? null : watch.action,
       need: model.need,
       needPull: model.needPull,
       failed: model.failed,
@@ -491,6 +578,7 @@ export default class Spaces extends View {
       onHover: this.setHovered,
       toggleFold: this.toggleFold,
       links: spaceLinksOf(model),
+      watch: watchAt(this.watches, main.space.id)?.action ?? null,
     };
 
     return headerRow(project, main, keys, state);

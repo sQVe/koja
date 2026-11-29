@@ -12,6 +12,7 @@ import {
 } from '../../../tests/moduleFakes.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
+import type { WatchAction } from '../../kit/space/watches.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
 interface RowStateLike {
@@ -19,6 +20,7 @@ interface RowStateLike {
   refused: string | null;
   cursor: string | null;
   age: string | null;
+  watch: WatchAction | null;
   title: string;
   need: StackNeed | null;
   needPull: number | null;
@@ -115,6 +117,7 @@ const stateWith = (failed: boolean): RowStateLike => ({
   refused: null,
   cursor: null,
   age: null,
+  watch: null,
   title: 'login',
   need: 'failing',
   needPull: 42,
