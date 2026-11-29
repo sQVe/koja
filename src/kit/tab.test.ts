@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../tests/drawn.ts';
-import { drawn, drawnIcons, elementWithIcon } from '../../tests/drawn.ts';
+import { drawn, drawnIcons, drawnTexts, elementWithIcon } from '../../tests/drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../tests/moduleFakes.ts';
 import type { AttentionStatus } from './attentionStatus.ts';
 
@@ -12,6 +12,7 @@ interface TabOptions {
   icon: DrawnElement | null;
   status: AttentionStatus | null;
   close: DrawnElement | null;
+  hint?: DrawnElement;
 }
 
 const themeColors = {
@@ -65,6 +66,16 @@ const drawnTab = (
 
 const drawnIcon = (active: boolean, hovered?: boolean): DrawnElement | null =>
   elementWithIcon(drawnTab(null, active, hovered), iconName);
+
+const drawnTabWithHint = (hint: DrawnElement): DrawnElement =>
+  loaded.tab({
+    label: 'koja',
+    active: false,
+    icon: drawn(iconName),
+    status: null,
+    close: null,
+    hint,
+  });
 
 describe('tab icon color', () => {
   test('the icon takes the foreground color when the tab is active', () => {
@@ -144,5 +155,24 @@ describe('tab attention mark', () => {
     expect(elementWithIcon(leadingSlot, 'message-circle-question.svg')).not.toBeNull();
     expect(marks).toHaveLength(1);
     expect(endSlot?.kids).toEqual([close]);
+  });
+});
+
+describe('tab key hint', () => {
+  test('draws the hint after the label and before the end slot', () => {
+    const hint = drawn();
+
+    hint.texts.push('t1');
+
+    const tab = drawnTabWithHint(hint);
+    const label = tab.kids[1] ?? drawn();
+
+    expect(drawnTexts(label)).toEqual(['koja']);
+    expect(tab.kids[2]).toBe(hint);
+    expect(tab.kids.at(-1)).not.toBe(hint);
+  });
+
+  test('draws no hint for a tab without one', () => {
+    expect(drawnTab(null).kids).toHaveLength(3);
   });
 });

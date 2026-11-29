@@ -18,6 +18,7 @@ import {
   iconToggle,
   inNormalMode,
   indicator,
+  keycap,
   layoutRoot,
   listOf,
   newMenuOpenKey,
@@ -35,6 +36,7 @@ import {
   trafficLightsPadding,
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
+import { tabSelectKey } from '../../kit/normalKeys.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 import type { PanelMemory } from './panelMemory.ts';
 import { initialPanelMemory, panelMemory } from './panelMemory.ts';
@@ -305,6 +307,7 @@ export default class Tabs extends View {
     const program = tabProgram(tabInfo, paneList);
     const hasIcon = program?.icon !== null && program !== undefined;
     const tabIcon = hasIcon ? programIcon(program, 'small') : null;
+    const hint = this.tabHint(index);
 
     return tab({
       label: tabLabel(tabInfo, program, paneList, terminals()),
@@ -313,6 +316,7 @@ export default class Tabs extends View {
       icon: tabIcon,
       status,
       close: this.closeButton(tabInfo),
+      ...(hint === null ? {} : { hint }),
     })
       .id(`tab-${tabInfo.id}`)
       .on_hover((hovered, cx) => {
@@ -365,6 +369,22 @@ export default class Tabs extends View {
       });
   }
 
+  // The table has no key past its last digit, so a later tab shows no hint.
+  private tabHint(index: number): Element | null {
+    if (!inNormalMode(shared)) {
+      return null;
+    }
+
+    const key = tabSelectKey(index);
+
+    return key === null ? null : keycap(key);
+  }
+
+  // Key help is a global normal key, so no part card holds it.
+  private helpHint(): Element[] {
+    return inNormalMode(shared) ? [keycap('?').tooltip('Key help')] : [];
+  }
+
   private controls(enabled: string[], root: LayoutNode): Element {
     const newButton = iconToggle({
       name: 'plus',
@@ -401,6 +421,7 @@ export default class Tabs extends View {
       .pl(spacing.small)
       .pr(spacing.xsmall)
       .items_center()
+      .children(this.helpHint())
       .child(newButton)
       .children(panelButtons)
       .child(modeMark);

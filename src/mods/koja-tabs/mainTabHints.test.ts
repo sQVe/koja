@@ -1,0 +1,151 @@
+import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+
+import type { DrawnElement } from '../../../tests/drawn.ts';
+import { descendants, drawn, drawnTexts } from '../../../tests/drawn.ts';
+import {
+  chainable,
+  gpuiBaseFake,
+  gpuiKitFake,
+  herdrFake,
+  kitIndexFake,
+} from '../../../tests/moduleFakes.ts';
+import { listOf, numberOf, recordOf, stringOf } from '../../kit/fields.ts';
+import { normalModeKey } from '../../kit/normalRun.ts';
+import { overlaySize, spacing } from '../../kit/size.ts';
+
+interface TabOptions {
+  hint?: DrawnElement;
+}
+
+const storage = new Map<string, string>();
+
+let sharedValues: Record<string, unknown> = {};
+let shownTabs: Record<string, unknown>[] = [{ id: 'tab-1', active: true }];
+let tabOptions: TabOptions[] = [];
+
+Object.assign(globalThis, {
+  localStorage: {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+  },
+});
+
+await mock.module('gpui-base', () =>
+  gpuiBaseFake({ h_flex: () => drawn(), ScrollHandle: { new: () => chainable() } }),
+);
+
+await mock.module('gpui-kit', () => gpuiKitFake({ div: chainable }));
+
+await mock.module('herdr', () =>
+  herdrFake({
+    panes: () => [],
+    run: () => null,
+    setShared: () => null,
+    settings: () => ({}),
+    shared: (key: string) => sharedValues[key],
+    spaces: () => [{ id: 'space-1', active: true, tabs: shownTabs }],
+    terminals: () => [],
+  }),
+);
+
+await mock.module('../../kit/index.ts', () =>
+  kitIndexFake({
+    colors: () => ({}),
+    findLayoutNode: () => null,
+    icon: chainable,
+    iconButton: chainable,
+    iconToggle: chainable,
+    indicator: chainable,
+    keycap: (key: string) => {
+      const cap = drawn();
+
+      cap.texts.push(key);
+
+      return cap;
+    },
+    layoutRoot: () => ({}),
+    listOf,
+    numberOf,
+    overlaySize,
+    recordOf,
+    spacing,
+    stringOf,
+    tab: (options: TabOptions) => {
+      tabOptions.push(options);
+
+      return drawn();
+    },
+    toggleButton: chainable,
+    trafficLightsPadding: () => 0,
+  }),
+);
+
+const modulePath = './main.ts';
+
+const loaded = (await import(modulePath)) as {
+  default: new () => { render: () => DrawnElement };
+};
+
+afterAll(() => {
+  mock.restore();
+});
+
+beforeEach(() => {
+  storage.clear();
+  sharedValues = {};
+  shownTabs = [{ id: 'tab-1', active: true }];
+  tabOptions = [];
+});
+
+const rendered = (): DrawnElement => new loaded.default().render();
+
+const hintTexts = (): (string[] | null)[] =>
+  tabOptions.map((options) => (options.hint === undefined ? null : drawnTexts(options.hint)));
+
+const tabbed = (count: number): Record<string, unknown>[] =>
+  Array.from({ length: count }, (_unused, index) => ({ id: `tab-${index + 1}` }));
+
+describe('tab select keys', () => {
+  test('each tab draws its select key while normal mode is on', () => {
+    sharedValues[normalModeKey] = true;
+    shownTabs = tabbed(3);
+
+    rendered();
+
+    expect(hintTexts()).toEqual([['t1'], ['t2'], ['t3']]);
+  });
+
+  test('a tab past the table’s last digit draws no key', () => {
+    sharedValues[normalModeKey] = true;
+    shownTabs = tabbed(10);
+
+    rendered();
+
+    expect(hintTexts()[8]).toEqual(['t9']);
+    expect(hintTexts()[9]).toBeNull();
+  });
+
+  test('insert mode draws no tab keys', () => {
+    shownTabs = tabbed(2);
+
+    rendered();
+
+    expect(hintTexts()).toEqual([null, null]);
+  });
+});
+
+describe('the key help cap', () => {
+  test('draws the help key with its tooltip while normal mode is on', () => {
+    sharedValues[normalModeKey] = true;
+
+    const cap = descendants(rendered()).find((part) => part.texts.includes('?'));
+
+    expect(cap?.tooltipText).not.toBeNull();
+  });
+
+  test('draws no help key in insert mode', () => {
+    expect(drawnTexts(rendered())).not.toContain('?');
+  });
+});

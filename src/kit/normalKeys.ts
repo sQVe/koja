@@ -93,6 +93,12 @@ const tabSelectEntry = (digit: string): NormalKey => ({
   action: herdrCommand('tab.select', { index: Number(digit) }),
 });
 
+const tabSelectEntries = tabDigits.map(tabSelectEntry);
+
+// The key that selects the tab at this zero-based position, or null past the table's last digit.
+export const tabSelectKey = (index: number): string | null =>
+  tabSelectEntries[index]?.keys.join('') ?? null;
+
 const paletteAction = herdrCommand('mod.open', { name: 'koja-palette' });
 
 const pickerAction = herdrCommand('mod.open', { name: 'koja-picker' });
@@ -129,7 +135,7 @@ export const normalKeys: NormalKey[] = [
   { keys: ['t', 'l'], action: herdrCommand('tab.next') },
   { keys: ['t', 'H'], action: herdrCommand('tab.move', { by: -1 }) },
   { keys: ['t', 'L'], action: herdrCommand('tab.move', { by: 1 }) },
-  ...tabDigits.map(tabSelectEntry),
+  ...tabSelectEntries,
   { keys: ['g', 't'], action: herdrCommand('tab.next'), counted: 'nthTab' },
   { keys: ['g', 'T'], action: herdrCommand('tab.prev') },
   { keys: ['g', 'tab'], action: intentAction('lastTab') },
