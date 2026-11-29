@@ -199,7 +199,6 @@ await mock.module('herdr', () =>
   herdrFake({
     checking: () => checkingNow,
     settings: () => ({ font_size: 13 }),
-    window: () => ({ visible: windowVisible }),
     focused: () => ({ pane: null, cwd, terminal }),
     watchFolder: () => {
       let settle: Pick<Watch, 'resolve' | 'reject'> | null = null;
