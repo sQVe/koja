@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { SpaceInfo } from 'herdr';
 
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
-import { clearSpaceOrder, readSpaceOrder } from '../../kit/spaceOrder.ts';
+import { clearSpaceOrder, readSpaceOrder, writeSpaceOrder } from '../../kit/spaceOrder.ts';
 import type { Project } from './projects.ts';
 import { groupProjects } from './projects.ts';
 import { createOrderPublisher } from './spaceOrder.ts';
@@ -222,6 +222,18 @@ describe('sidebar order publishing', () => {
 
     expect(order.published()).toEqual(planned);
     expect(readSpaceOrder(store.get)).toEqual(planned);
+  });
+
+  test('reports the planned order when the store already holds it before the first flush', () => {
+    const store = memoryStore();
+    const order = createOrderPublisher(store);
+
+    const planned = order.plan(projectsOf(repoList()), allIds(repoList()));
+
+    writeSpaceOrder(store.set, planned);
+    order.flush();
+
+    expect(order.published()).toEqual(planned);
   });
 
   test('clears the published order when the sidebar closes', () => {

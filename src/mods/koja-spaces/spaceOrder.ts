@@ -50,8 +50,9 @@ export const createOrderPublisher = ({ get, set }: OrderStore): OrderPublisher =
     }
 
     const stored = readSpaceOrder(get);
+    const unchanged = written !== null && sameOrder(next, written);
 
-    if (stored !== null && sameOrder(next, stored)) {
+    if (unchanged && stored !== null) {
       pending = null;
 
       return;

@@ -361,10 +361,10 @@ export default class Spaces extends View {
     const result = this.advance(state);
 
     this.visibility = result;
-    this.planOrder(this.listedSpaces(state));
+    const order = this.planOrder(this.listedSpaces(state));
 
     this.order.flush();
-    this.followClose(this.order.published());
+    this.followClose(order);
 
     if (result.changed || result.waiting || waitsChanged) {
       cx.notify();
