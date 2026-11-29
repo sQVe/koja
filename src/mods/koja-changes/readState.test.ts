@@ -18,7 +18,7 @@ const file: ChangeFile = {
 const snapshot = (root: string, files: ChangeFile[] = [file]): ChangesSnapshot => ({
   root,
   on: null,
-  hasHead: true,
+  diffAgainstHead: true,
   files,
   limited: false,
 });

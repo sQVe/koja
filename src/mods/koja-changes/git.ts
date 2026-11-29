@@ -8,7 +8,7 @@ import { mergeNumstat, parseStatus } from './status.ts';
 export interface ChangesSnapshot {
   root: string;
   on: string | null;
-  hasHead: boolean;
+  diffAgainstHead: boolean;
   files: ChangeFile[];
   limited: boolean;
 }
@@ -30,6 +30,12 @@ export const readFlags = [
 
 const statusArguments = ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all'];
 
+const headCountArguments = ['diff', 'HEAD', '--numstat', '-z', '--no-renames'];
+
+const stagedCountArguments = ['diff', '--cached', '--numstat', '-z', '--no-renames'];
+
+const unstagedCountArguments = ['diff', '--numstat', '-z', '--no-renames'];
+
 const fileLimit = 1000;
 
 export const readRepository = async (
@@ -50,45 +56,44 @@ export const readRepository = async (
   return { kind: 'root', root: identity.worktree.top };
 };
 
+const readGit =
+  (run: RunCommand, root: string, on: string | null) =>
+  (args: string[]): Promise<ExecResult> =>
+    run('git', [...readFlags, ...args], { cwd: root, on });
+
 export const statusCommand = (
   run: RunCommand,
   root: string,
   on: string | null,
-): Promise<ExecResult> => run('git', [...readFlags, ...statusArguments], { cwd: root, on });
+): Promise<ExecResult> => readGit(run, root, on)(statusArguments);
 
-const readCounts = async (
+const readCount = async (
   git: (args: string[]) => Promise<ExecResult>,
-  requests: readonly string[][],
-): Promise<string[]> => {
-  const args = requests[0];
-
-  if (args === undefined) {
-    return [];
-  }
-
+  args: string[],
+): Promise<string> => {
   const result = await git(args);
 
   if (result.code !== 0) {
     throw new Error(result.stderr);
   }
 
-  const rest = await readCounts(git, requests.slice(1));
-
-  return [result.stdout, ...rest];
+  return result.stdout;
 };
 
-const countOutputs = (
+const countOutputs = async (
   git: (args: string[]) => Promise<ExecResult>,
-  hasHead: boolean,
+  diffAgainstHead: boolean,
 ): Promise<string[]> => {
-  const requests = hasHead
-    ? [['diff', 'HEAD', '--numstat', '-z', '--no-renames']]
-    : [
-        ['diff', '--cached', '--numstat', '-z', '--no-renames'],
-        ['diff', '--numstat', '-z', '--no-renames'],
-      ];
+  if (diffAgainstHead) {
+    const head = await readCount(git, headCountArguments);
 
-  return readCounts(git, requests);
+    return [head];
+  }
+
+  const staged = await readCount(git, stagedCountArguments);
+  const unstaged = await readCount(git, unstagedCountArguments);
+
+  return [staged, unstaged];
 };
 
 export const changeSnapshot = async (
@@ -97,20 +102,19 @@ export const changeSnapshot = async (
   on: string | null,
   statusText: string,
 ): Promise<ChangesSnapshot> => {
-  const git = (args: string[]): Promise<ExecResult> =>
-    run('git', [...readFlags, ...args], { cwd: root, on });
+  const git = readGit(run, root, on);
 
   const entries = parseStatus(statusText);
   const shown = entries.slice(0, fileLimit);
   const tracked = shown.some((entry) => !entry.fresh);
   const head = tracked ? await git(['rev-parse', '--verify', 'HEAD']) : null;
-  const hasHead = head?.code === 0;
-  const outputs = tracked ? await countOutputs(git, hasHead) : [];
+  const diffAgainstHead = head?.code === 0;
+  const outputs = tracked ? await countOutputs(git, diffAgainstHead) : [];
 
   return {
     root,
     on,
-    hasHead,
+    diffAgainstHead,
     files: mergeNumstat(shown, outputs),
     limited: entries.length > fileLimit,
   };

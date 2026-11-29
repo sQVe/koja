@@ -2,12 +2,12 @@ import { InputState as InputStates, v_flex } from 'gpui-base';
 import type { InputState } from 'gpui-base';
 import type { AsyncContext, Context, Element, FocusHandle } from 'gpui-kit';
 import { View } from 'gpui-kit';
-import { checking, exec, watchFolder, window } from 'herdr';
+import { checking, exec, watchFolder } from 'herdr';
 import type { ExecResult } from 'herdr';
 
 import { watchFolderChanges } from '../../data/folderWatch.ts';
 import type { FolderWatchHandle } from '../../data/folderWatch.ts';
-import { colors, repeat, terminalFontSize, withTextRole } from '../../kit/index.ts';
+import { colors, currentWindow, repeat, terminalFontSize, withTextRole } from '../../kit/index.ts';
 import { canCommit, canQueueCommit, hasText, queuedCommitAfterRead } from './commit.ts';
 import type { CommitRequest, ScanOutcome } from './commit.ts';
 import { DiffPreview } from './diffPreview.ts';
@@ -37,6 +37,12 @@ interface WatchedRoot {
   handle: FolderWatchHandle;
 }
 
+interface ReadVisit {
+  key: string;
+  visit: number;
+  request: ReadRequest;
+}
+
 const tickMilliseconds = 500;
 
 const millisecondsPerSecond = 1000;
@@ -62,7 +68,7 @@ const statusFailure = (result: ExecResult): string => {
   return detail === '' ? 'git status failed' : detail;
 };
 
-const windowVisible = (): boolean => window()?.visible !== false;
+const windowVisible = (): boolean => currentWindow()?.visible ?? true;
 
 export default class Changes extends View {
   private state: ReadState = emptyReadState();
@@ -305,7 +311,11 @@ export default class Changes extends View {
     this.due = read.due;
     this.loading = true;
 
-    const refusal = this.spawnRead(cx, where.cwd, where.on, key, this.visit, read.request);
+    const refusal = this.spawnRead(cx, where.cwd, where.on, {
+      key,
+      visit: this.visit,
+      request: read.request,
+    });
 
     if (refusal !== null) {
       this.loading = false;
@@ -325,21 +335,14 @@ export default class Changes extends View {
     }
   }
 
-  private spawnRead(
-    cx: Context,
-    cwd: string,
-    on: string | null,
-    key: string,
-    visit: number,
-    request: ReadRequest,
-  ): Error | null {
+  private spawnRead(cx: Context, cwd: string, on: string | null, read: ReadVisit): Error | null {
     return this.spawnTask(cx, async (taskCx) => {
       let outcome: ScanOutcome = 'ended';
 
       try {
         const repository = await readRepository(exec, cwd, on);
 
-        if (!this.isCurrent(key, visit)) {
+        if (!this.isCurrent(read.key, read.visit)) {
           outcome = 'skipped';
 
           return;
@@ -357,7 +360,7 @@ export default class Changes extends View {
 
         const root = repository.root;
 
-        this.watch(root, on, key, taskCx);
+        this.watch(root, on, read.key, taskCx);
 
         const scan = await repoStatus({
           host: {
@@ -367,9 +370,9 @@ export default class Changes extends View {
           },
           root,
           on,
-          request,
+          request: read.request,
           taskCx,
-          isCurrent: () => this.isCurrent(key, visit),
+          isCurrent: () => this.isCurrent(read.key, read.visit),
         });
 
         if (scan === null) {
@@ -378,23 +381,23 @@ export default class Changes extends View {
           return;
         }
 
-        if (!this.isCurrent(key, visit)) {
+        if (!this.isCurrent(read.key, read.visit)) {
           return;
         }
 
-        outcome = await this.applyScan(scan, root, on, key, visit, request);
+        outcome = await this.applyScan(scan, root, on, read);
       } catch (error) {
-        if (this.isCurrent(key, visit)) {
+        if (this.isCurrent(read.key, read.visit)) {
           this.state = applyRead(this.state, { failure: String(error) }, nowSeconds());
         }
       } finally {
-        this.endRead(taskCx, key, visit, outcome);
+        this.endRead(taskCx, read, outcome);
       }
     });
   }
 
-  private endRead(taskCx: AsyncContext, key: string, visit: number, outcome: ScanOutcome): void {
-    const current = this.due?.key === key && this.visit === visit;
+  private endRead(taskCx: AsyncContext, read: ReadVisit, outcome: ScanOutcome): void {
+    const current = this.due?.key === read.key && this.visit === read.visit;
     const queued = queuedCommitAfterRead(outcome);
 
     if (current) {
@@ -417,22 +420,20 @@ export default class Changes extends View {
     scan: RepoScan,
     root: string,
     on: string | null,
-    key: string,
-    visit: number,
-    request: ReadRequest,
+    read: ReadVisit,
   ): Promise<ScanOutcome> {
     if (this.due !== null) {
-      this.due = afterScan(this.due, scan, request);
+      this.due = afterScan(this.due, scan, read.request);
     }
 
     // A scan that started before this request asked cannot answer it, so neither its result nor its
     // failure is published. The catch-up read fetches the repository again.
-    if (!answersRequest(scan, request)) {
+    if (!answersRequest(scan, read.request)) {
       return 'deferred';
     }
 
     if (scan.kind === 'failed') {
-      throw scan.error instanceof Error ? scan.error : new Error('git status failed');
+      throw scan.error;
     }
 
     if (scan.status.code !== 0) {
@@ -441,11 +442,11 @@ export default class Changes extends View {
 
     const snapshot = await changeSnapshot(exec, root, on, scan.status.stdout);
 
-    if (!this.isCurrent(key, visit)) {
+    if (!this.isCurrent(read.key, read.visit)) {
       return 'ended';
     }
 
-    await this.applySnapshot(snapshot, key, visit);
+    await this.applySnapshot(snapshot, read.key, read.visit);
 
     return 'published';
   }

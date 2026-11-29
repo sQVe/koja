@@ -20,10 +20,10 @@ export const loadFilePreview = async (
   file: Readonly<ChangeFile>,
   snapshot: ChangesSnapshot,
 ): Promise<FilePreview> => {
-  const { root, on, hasHead } = snapshot;
+  const { root, on, diffAgainstHead } = snapshot;
   let lines: string[];
   let addedLines: number | null = null;
-  const addedWithoutHead = !hasHead && file.status === 'A';
+  const addedWithoutHead = !diffAgainstHead && file.status === 'A';
 
   if (file.fresh || addedWithoutHead) {
     const text = await readTextFile(`${root}/${file.path}`, { on }).catch(() => null);
@@ -46,7 +46,7 @@ export const loadFilePreview = async (
       ];
     }
   } else {
-    const headArguments = hasHead ? ['HEAD'] : [];
+    const headArguments = diffAgainstHead ? ['HEAD'] : [];
 
     const result = await exec(
       'git',
