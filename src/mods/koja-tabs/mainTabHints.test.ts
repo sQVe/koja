@@ -139,13 +139,16 @@ describe('tab select keys', () => {
 describe('the key help cap', () => {
   test('draws the help key with its tooltip while normal mode is on', () => {
     sharedValues[normalModeKey] = true;
+    shownTabs = [];
 
     const cap = descendants(rendered()).find((part) => part.texts.includes('?'));
 
-    expect(cap?.tooltipText).not.toBeNull();
+    expect(cap?.tooltipText).toBe('Key help');
   });
 
-  test('draws no help key in insert mode', () => {
-    expect(drawnTexts(rendered())).not.toContain('?');
+  test('draws no hint in the controls row in insert mode', () => {
+    shownTabs = [];
+
+    expect(drawnTexts(rendered())).toEqual([]);
   });
 });
