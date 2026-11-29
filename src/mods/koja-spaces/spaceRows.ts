@@ -71,6 +71,7 @@ export interface ReorderCallbacks {
 }
 
 export interface HeaderState extends RowBaseState {
+  nameTooltip: string | undefined;
   hovered: string | null;
   onHover: (spaceId: string, hovered: boolean, cx: Context) => void;
   toggleFold: (key: string, cx: Context) => void;
@@ -278,6 +279,7 @@ export const headerRow = (
   const element = projectHeader({
     kind: 'space',
     name: project.name,
+    ...(state.nameTooltip === undefined ? {} : { nameTooltip: state.nameTooltip }),
     ...(project.machine === null ? {} : { machine: project.machine }),
     folded: project.folded,
     hidden: project.hidden,

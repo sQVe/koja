@@ -12,7 +12,7 @@ export interface ProjectRowsHost {
   loading: boolean;
   draw: (row: ListedSpace) => Element;
   drawMain: (project: Project, main: ListedSpace) => Element;
-  foldDrag: (project: Project) => { dragged: boolean; drop?: DropMark };
+  foldDrag: (project: Project) => { dragged: boolean; drop?: DropMark; nameTooltip?: string };
   attachFoldDrag: (element: Element, project: Project) => void;
   pullFailed: (git: GitInfo) => boolean;
   retryPull: (git: GitInfo, cx: Context) => void;

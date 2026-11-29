@@ -567,6 +567,7 @@ export default class Spaces extends View {
     const state: HeaderState = {
       drag: this.drag.dragFor('project'),
       refused: this.drag.refused,
+      nameTooltip: this.drag.refusalTooltip(project),
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
       hovered: this.hovered,
@@ -610,6 +611,8 @@ export default class Spaces extends View {
     ids: readonly string[],
     active: string | null,
   ): Element[] {
+    this.drag.refreshProjectDrag(state);
+
     const cursor = this.cursorAt(model.ids, active);
     const now = Date.now();
 
@@ -667,9 +670,12 @@ export default class Spaces extends View {
         const drop =
           this.drag.refused === project.key ? 'refused' : dragLine(drag, project.key, keys);
 
+        const nameTooltip = this.drag.refusalTooltip(project);
+
         return {
           dragged: drag.source === project.key && drag.over !== project.key,
           ...(drop === undefined ? {} : { drop }),
+          ...(nameTooltip === undefined ? {} : { nameTooltip }),
         };
       },
       attachFoldDrag: (element, project) => {
