@@ -7,10 +7,12 @@ import { icon, iconSlot } from './icon.ts';
 import type { DropMark } from './listRow.ts';
 import { listRow } from './listRow.ts';
 import { spacing } from './size.ts';
+import type { WatchAction } from './space/watches.ts';
 import { spaceMark, statusMark } from './statusMark.ts';
 import { detailText } from './text.ts';
 import { roleText } from './textRole.ts';
 import { colors } from './theme.ts';
+import { watchMark } from './watchMark.ts';
 
 interface HeaderBase {
   name: string;
@@ -33,6 +35,7 @@ interface SpaceHeader extends HeaderBase {
   kind: 'space';
   status: Status | null;
   age: string | null;
+  watch?: WatchAction | null;
   selected: boolean;
   cursor: boolean;
   dragged: boolean;
@@ -93,6 +96,9 @@ const foldSlot = (options: HeaderBase, chevron: (options: HeaderBase) => Element
 const ageParts = (options: SpaceHeader): Element[] =>
   options.age === null ? [] : [detailText(options.age)];
 
+const watchParts = (options: SpaceHeader): Element[] =>
+  options.watch === null || options.watch === undefined ? [] : [watchMark(options.watch)];
+
 const foldHeader = (options: FoldHeader): Element =>
   listRow({
     size: 'small',
@@ -124,6 +130,7 @@ const spaceHeader = (options: SpaceHeader): Element => {
     end: [
       ...hiddenParts(options),
       ...ageParts(options),
+      ...watchParts(options),
       foldSlot(options, () => spaceFoldToggle(options)),
     ],
   });

@@ -31,7 +31,7 @@ interface RunCall {
 interface ExecCall {
   command: string;
   args: string[];
-  cwd: string;
+  cwd: string | null;
   on: string | null;
 }
 
@@ -127,6 +127,9 @@ class HostView {
 export const state = {
   runCalls: [] as RunCall[],
   execCalls: [] as ExecCall[],
+  execAnswers: [] as { code: number; stdout: string; stderr: string }[],
+  notifyPosts: [] as unknown[],
+  agentList: [] as unknown[],
   checkingNow: false,
   overlayCalls: [] as unknown[],
   notifyCalls: 0,
@@ -305,11 +308,28 @@ const mockHostModules = async (): Promise<void> => {
       exec: async (
         command: string,
         args: string[],
-        options: { cwd: string; on: string | null },
+        options?: { cwd?: string; on?: string | null },
       ) => {
-        state.execCalls.push({ command, args, cwd: options.cwd, on: options.on });
+        state.execCalls.push({
+          command,
+          args,
+          cwd: options?.cwd ?? null,
+          on: options?.on ?? null,
+        });
 
-        return { code: 128, stdout: '', stderr: 'fatal: not a git repository' };
+        return (
+          state.execAnswers.shift() ?? {
+            code: 128,
+            stdout: '',
+            stderr: 'fatal: not a git repository',
+          }
+        );
+      },
+      agents: () => state.agentList,
+      notify: (notification: unknown) => {
+        state.notifyPosts.push(notification);
+
+        return 'toast';
       },
       layout: () => ({ id: 'sidebar', size: { px: state.sidebarWidth } }),
       nextCommand,
@@ -413,6 +433,9 @@ export const mark = (section: 'sidebar' | 'panes'): void => {
 export const resetKojaSpaces = (): void => {
   state.runCalls = [];
   state.execCalls = [];
+  state.execAnswers = [];
+  state.notifyPosts = [];
+  state.agentList = [];
   state.checkingNow = false;
   state.overlayCalls = [];
   state.notifyCalls = 0;

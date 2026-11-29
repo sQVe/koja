@@ -57,6 +57,13 @@ interface HostState {
   binding: SchedulerBinding | null;
 }
 
+// A hot reload stops the old copy's timers without calling close(), so the host never releases
+// the lease; the next copy takes it over once the last heartbeat expires.
+export interface DataHost {
+  // The copy that holds the data lease is the only one that may act on the facts it reads.
+  isOwner: () => boolean;
+}
+
 // Herdr's runtime has the Web Crypto global, but its declarations do not name it.
 declare const crypto: { randomUUID: () => string };
 
@@ -190,9 +197,7 @@ const schedulerFor = (
   return state.binding;
 };
 
-// A hot reload stops the old copy's timers without calling close(), so the host never releases
-// the lease; the next copy takes it over once the last heartbeat expires.
-export const startDataHost = (cx: Context): void => {
+export const startDataHost = (cx: Context): DataHost => {
   const owner = crypto.randomUUID();
   const publisher = createSnapshotPublisher(shared, setShared, Date.now);
   const readTimesPublisher = createPullReadTimesPublisher(shared, setShared, Date.now);
@@ -274,4 +279,6 @@ export const startDataHost = (cx: Context): void => {
   if (!checking()) {
     repeat(cx, sweepMilliseconds, tick);
   }
+
+  return { isOwner: () => heldLease() !== null };
 };
