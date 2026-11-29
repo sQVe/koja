@@ -76,7 +76,7 @@ const {
 } = askCardSize;
 
 // A conservative advance per character, so the estimate never falls below the height GPUI draws.
-const bodyGlyph = 7.5;
+export const bodyGlyph = 7.5;
 
 // The terminal font's advance is about 0.6 em at the body size.
 const terminalGlyphShare = 0.6;
