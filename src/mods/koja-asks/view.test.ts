@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
@@ -13,115 +13,23 @@ import {
   elementsWithStyle,
 } from '../../../tests/drawn.ts';
 import {
-  gpuiBaseFake,
-  gpuiKitFake,
-  herdrFake,
-  realKitIndexFake,
-} from '../../../tests/moduleFakes.ts';
-import type { Ask } from '../../data/asks.ts';
-import type { NeedsYouHint } from '../../kit/needsYou.ts';
+  ask,
+  cueWordIn,
+  palette,
+  questionAsk,
+  restoreKojaAsksView,
+  rows,
+  rowWith,
+  setupKojaAsksView,
+} from '../../../tests/kojaAsksView.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
 import { askCardSize } from '../../kit/size.ts';
-import type { AskRow } from './card.ts';
 import { cardHintOf, rowMeta } from './card.ts';
 import type { CardActions } from './view.ts';
 
 type HoverLook = (box: DrawnElement) => DrawnElement;
 
-const palette = {
-  blocked: '#a81e26',
-  border: '#b6bbc4',
-  dim: '#43464e',
-  foreground: '#1e2028',
-  hover: '#eef0f3',
-  muted: '#383b43',
-  popover: '#e6e8eb',
-} as const;
-
-Object.assign(globalThis, { kojaModName: 'koja-asks' });
-
-await mock.module('gpui-base', () =>
-  gpuiBaseFake({ h_flex: () => drawn(), v_flex: () => drawn() }),
-);
-
-await mock.module('gpui-kit', () =>
-  gpuiKitFake({ div: () => drawn(), svg: (path: string) => drawn(path) }),
-);
-
-await mock.module('herdr', () => herdrFake({ settings: () => ({}), theme: () => palette }));
-
-const kitParts = [
-  'button',
-  'icon',
-  'keycap',
-  'overlay/card',
-  'overlay/lines',
-  'size',
-  'text',
-  'textRole',
-  'theme',
-  'font',
-];
-
-const kitFake = await realKitIndexFake(kitParts);
-
-await mock.module('../../kit/index.ts', () => kitFake);
-
-const modulePath = './view.ts';
-
-const { cardElement, listElement } = (await import(modulePath)) as {
-  cardElement: (
-    ask: Ask,
-    more: { count: number; space: string } | null,
-    hint: NeedsYouHint | null,
-    actions: CardActions,
-    width: number,
-  ) => DrawnElement;
-  listElement: (rows: readonly AskRow[], actions: CardActions) => DrawnElement;
-};
-
-const ask: Ask = {
-  identity: 't1:permission:bun run sandbox up',
-  address: 't1',
-  spaceId: 's1',
-  spaceName: 'Build window shell',
-  project: 'koja',
-  tabId: 'k1',
-  paneId: 'p1',
-  agent: 'Claude Code',
-  kind: 'permission',
-  question: 'Allow this command?',
-  command: 'bun run sandbox up',
-  seq: 1,
-};
-
-const questionAsk: Ask = {
-  ...ask,
-  identity: 't1:question:Which judge model?',
-  kind: 'question',
-  question: 'Which judge model?',
-  command: null,
-};
-
-const secondAsk: Ask = {
-  identity: 't2:question:Which judge model for round 2?',
-  address: 't2',
-  spaceId: 's2',
-  spaceName: 'Hill-climb mode for judges',
-  project: 'tau',
-  tabId: 'k3',
-  paneId: 'p2',
-  agent: 'Pi',
-  kind: 'question',
-  question: 'Which judge model for round 2?',
-  command: null,
-  seq: 2,
-};
-
-const rows: AskRow[] = [
-  { ask, age: '2m' },
-  { ask: secondAsk, age: '5m' },
-];
+const { cardElement, listElement } = await setupKojaAsksView();
 
 const isShiftedFullBox = (box: DrawnElement): boolean =>
   box.styles['w_full'] !== undefined && box.styles['ml'] !== undefined;
@@ -130,39 +38,13 @@ const leftInsetOf = (box: DrawnElement): unknown => box.styles['pl']?.[0] ?? box
 
 const kidLabel = (kid: DrawnElement): string => drawnIcons(kid).at(-1) ?? kid.texts.join('');
 
-const cueWordIn = (row: DrawnElement): DrawnElement | undefined => {
-  const chevron = row.kids.findIndex((kid) => drawnIcons(kid).includes('chevron-right.svg'));
-
-  return row.kids[chevron - 1];
-};
-
 // Every drawn text but the cue's own word, so a content case can check the rest without pinning it.
-const textsWithoutCue = (
-  element: DrawnElement,
-  cueWords: readonly (DrawnElement | undefined)[],
-): string[] => {
+const textsWithoutCue = (element: DrawnElement, cueWords: readonly DrawnElement[]): string[] => {
   const skipped = new Set(cueWords);
 
   return descendants(element)
     .filter((part) => !skipped.has(part))
     .flatMap((part) => part.texts);
-};
-
-// The innermost row that holds the label and the icon as its direct children.
-const rowWith = (element: DrawnElement, label: string, iconName: string): DrawnElement => {
-  const holders = descendants(element).filter(
-    (part) =>
-      part.kids.some((kid) => drawnTexts(kid).includes(label)) &&
-      part.kids.some((kid) => drawnIcons(kid).includes(iconName)),
-  );
-
-  const row = holders.at(-1);
-
-  if (row === undefined) {
-    throw new Error(`No row holds ${label} and ${iconName}.`);
-  }
-
-  return row;
 };
 
 const lineBoxes = (element: DrawnElement, texts: readonly string[]): DrawnElement[] =>
@@ -208,9 +90,7 @@ const actions: CardActions = {
   },
 };
 
-afterAll(() => {
-  mock.restore();
-});
+afterAll(restoreKojaAsksView);
 
 beforeEach(() => {
   calls = [];
@@ -260,7 +140,8 @@ describe('listElement', () => {
 
       expect(chevron).toBe(labels.length - 1);
       expect(labels.indexOf(rowMeta(row))).toBeLessThan(chevron - 1);
-      expect(rowTitle.kids[chevron - 1]?.texts).toHaveLength(1);
+      // The space, the meta, and the cue word.
+      expect(rowTitle.kids.filter((kid) => kid.texts.length > 0)).toHaveLength(3);
     }
   });
 
@@ -400,7 +281,8 @@ describe('cardElement', () => {
 
     expect(chevron).toBeGreaterThan(labels.indexOf(ask.agent));
     expect(chevron).toBeLessThan(labels.indexOf('x.svg'));
-    expect(row.kids[chevron - 1]?.texts).toHaveLength(1);
+    // The space, the agent, and the cue word.
+    expect(row.kids.filter((kid) => kid.texts.length > 0)).toHaveLength(3);
   });
 
   test('hides the go-to cue below the title row width so the dismiss control keeps its slot', () => {
