@@ -164,8 +164,21 @@ describe('space watches fire once', () => {
     watch('merge');
 
     state.execAnswers = [
-      { code: 0, stdout: JSON.stringify({ squashMergeAllowed: true }), stderr: '' },
-      { code: 0, stdout: '', stderr: '' },
+      {
+        command: 'gh',
+        args: [
+          'repo',
+          'view',
+          '--json',
+          'squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed',
+        ],
+        result: { code: 0, stdout: JSON.stringify({ squashMergeAllowed: true }), stderr: '' },
+      },
+      {
+        command: 'gh',
+        args: ['pr', 'merge', '505', '--squash'],
+        result: { code: 0, stdout: '', stderr: '' },
+      },
     ];
 
     await openView();
@@ -181,6 +194,7 @@ describe('space watches fire once', () => {
     ]);
 
     expect(merges.map((call) => call.cwd)).toEqual(['/code/koja', '/code/koja']);
+    expect(state.notifyPosts).toEqual([]);
     expect(state.spawnErrors).toEqual([]);
   });
 
@@ -189,6 +203,18 @@ describe('space watches fire once', () => {
     watch('tell');
 
     state.agentList = [{ address: 'tty-1', space: 'a' }];
+
+    state.execAnswers = [
+      {
+        command: 'hc',
+        args: [
+          'send',
+          'tty-1',
+          'PR #505 is ready to merge: https://github.com/example/example/pull/505',
+        ],
+        result: { code: 0, stdout: '', stderr: '' },
+      },
+    ];
 
     await openView();
     runTimers(250);
@@ -201,6 +227,42 @@ describe('space watches fire once', () => {
     ]);
 
     expect(sends[0]?.on).toBeNull();
+    expect(state.notifyPosts).toEqual([]);
     expect(state.spawnErrors).toEqual([]);
+  });
+
+  test('a rejected action reports it once and clears the watch', async () => {
+    showReady();
+    watch('merge');
+
+    state.execThrow = new Error('could not start gh');
+
+    await openView();
+    runTimers(250);
+    await flush();
+
+    expect(state.notifyPosts).toEqual([
+      {
+        title: 'Watch on PR #505 failed',
+        body: 'could not start gh',
+        level: 'error',
+      },
+    ]);
+
+    expect(watched()).toEqual({});
+    expect(state.spawnErrors).toEqual([]);
+  });
+
+  test('a herdr-app check never fires the watch', async () => {
+    showReady();
+    watch('notify');
+
+    await openView();
+
+    state.checkingNow = true;
+    runTimers(250);
+
+    expect(state.notifyPosts).toEqual([]);
+    expect(watched()).toEqual({ a: { pull: 505, action: 'notify' } });
   });
 });

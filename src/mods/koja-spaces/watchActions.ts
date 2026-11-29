@@ -157,17 +157,29 @@ export const runWatch = async (
   target: WatchTarget,
   action: WatchAction,
 ): Promise<void> => {
-  if (action === 'notify') {
-    host.notify(readyNotification(target));
+  switch (action) {
+    case 'notify': {
+      host.notify(readyNotification(target));
 
-    return;
+      return;
+    }
+
+    case 'tell': {
+      await tellAgent(host, target);
+
+      return;
+    }
+
+    case 'merge': {
+      await mergePull(host, target);
+
+      return;
+    }
+
+    default: {
+      const unhandled: never = action;
+
+      throw new Error(`Unhandled watch action: ${String(unhandled)}`);
+    }
   }
-
-  if (action === 'tell') {
-    await tellAgent(host, target);
-
-    return;
-  }
-
-  await mergePull(host, target);
 };

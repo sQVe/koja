@@ -442,7 +442,17 @@ export default class Spaces extends View {
     }
 
     cx.spawn(async () => {
-      await runWatch({ exec, notify, agents }, step.target, step.action);
+      try {
+        await runWatch({ exec, notify, agents }, step.target, step.action);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        notify({
+          title: `Watch on PR #${step.target.pull} failed`,
+          body: message,
+          level: 'error',
+        });
+      }
     });
   }
 

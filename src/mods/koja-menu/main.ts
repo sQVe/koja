@@ -32,7 +32,7 @@ import {
 import type { SpaceWatch } from '../../kit/space/watches.ts';
 import {
   readSpaceWatches,
-  watchAt,
+  watchActionAt,
   withWatch,
   writeSpaceWatches,
 } from '../../kit/space/watches.ts';
@@ -102,9 +102,14 @@ export default class Menu extends View {
   private menuProps(): MenuProps {
     const menu = readMenuProps(props());
     const spaceId = menu.target.id;
-    const watch = spaceId === null ? null : watchAt(readSpaceWatches(shared), spaceId);
+    const pull = menu.pull?.number ?? null;
 
-    return { ...menu, watch: watch === null ? null : watch.action };
+    const watch =
+      spaceId === null || pull === null
+        ? null
+        : watchActionAt(readSpaceWatches(shared), spaceId, pull);
+
+    return { ...menu, watch };
   }
 
   private title(menu: MenuProps): Element[] {

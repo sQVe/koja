@@ -87,6 +87,18 @@ export const watchAt = (watches: SpaceWatches, spaceId: string): SpaceWatch | nu
   return watches.watches[spaceId] ?? null;
 };
 
+// A watch only marks the menu entry of the pull it was set on, so a watch left on an older pull
+// never shows as the current pull's.
+export const watchActionAt = (
+  watches: SpaceWatches,
+  spaceId: string,
+  pull: number,
+): WatchAction | null => {
+  const watch = watchAt(watches, spaceId);
+
+  return watch?.pull === pull ? watch.action : null;
+};
+
 // A null watch clears the space's watch, so a space holds at most one.
 export const withWatch = (
   watches: SpaceWatches,

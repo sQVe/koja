@@ -280,5 +280,5 @@ export const startDataHost = (cx: Context): DataHost => {
     repeat(cx, sweepMilliseconds, tick);
   }
 
-  return { isOwner: () => heldLease() !== null };
+  return { isOwner: () => !checking() && heldLease() !== null };
 };

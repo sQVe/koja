@@ -4,6 +4,7 @@ import {
   emptySpaceWatches,
   readSpaceWatches,
   spaceWatchesKey,
+  watchActionAt,
   watchAt,
   withWatch,
   writeSpaceWatches,
@@ -22,6 +23,14 @@ describe('space watches', () => {
 
     expect(watchAt(watches, 'space-1')).toEqual(merge);
     expect(watchAt(watches, 'space-2')).toBeNull();
+  });
+
+  test('surfaces a watch action only for the pull the watch was set on', () => {
+    const watches = readSpaceWatches(storeOf({ version: 1, watches: { 'space-1': merge } }));
+
+    expect(watchActionAt(watches, 'space-1', 505)).toBe('merge');
+    expect(watchActionAt(watches, 'space-1', 506)).toBeNull();
+    expect(watchActionAt(watches, 'space-2', 505)).toBeNull();
   });
 
   test('reads no watch from a missing store', () => {

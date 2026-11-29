@@ -1,6 +1,6 @@
 import { mock } from 'bun:test';
 
-import type { FolderWatch, PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
+import type { ExecResult, FolderWatch, PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
 
 import { placeOf, repositoryOf, worktreeOf } from '../src/data/gitIdentity.ts';
 import { heartbeatKey, leaseKey } from '../src/data/lease.ts';
@@ -33,6 +33,12 @@ interface ExecCall {
   args: string[];
   cwd: string | null;
   on: string | null;
+}
+
+interface ExecAnswer {
+  command: string;
+  args?: string[];
+  result: ExecResult;
 }
 
 interface Timer {
@@ -127,7 +133,8 @@ class HostView {
 export const state = {
   runCalls: [] as RunCall[],
   execCalls: [] as ExecCall[],
-  execAnswers: [] as { code: number; stdout: string; stderr: string }[],
+  execAnswers: [] as ExecAnswer[],
+  execThrow: null as Error | null,
   notifyPosts: [] as unknown[],
   agentList: [] as unknown[],
   checkingNow: false,
@@ -317,8 +324,24 @@ const mockHostModules = async (): Promise<void> => {
           on: options?.on ?? null,
         });
 
+        if (state.execThrow !== null) {
+          throw state.execThrow;
+        }
+
+        const index = state.execAnswers.findIndex((answer) => {
+          const argsMatch = answer.args === undefined || answer.args.join(' ') === args.join(' ');
+
+          return answer.command === command && argsMatch;
+        });
+
+        const answer = state.execAnswers[index];
+
+        if (answer !== undefined) {
+          state.execAnswers.splice(index, 1);
+        }
+
         return (
-          state.execAnswers.shift() ?? {
+          answer?.result ?? {
             code: 128,
             stdout: '',
             stderr: 'fatal: not a git repository',
@@ -434,6 +457,7 @@ export const resetKojaSpaces = (): void => {
   state.runCalls = [];
   state.execCalls = [];
   state.execAnswers = [];
+  state.execThrow = null;
   state.notifyPosts = [];
   state.agentList = [];
   state.checkingNow = false;
