@@ -3,6 +3,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
+// A null prototype keeps ids such as __proto__ as own keys.
 export const emptyRecord = <T>(): Record<string, T> => {
   const record: Record<string, T> = {};
 

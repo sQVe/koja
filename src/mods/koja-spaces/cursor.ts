@@ -13,25 +13,24 @@ export interface CursorResult {
   select: string | null;
 }
 
+const indexOfId = (shown: readonly string[], id: string | null): number =>
+  id === null ? -1 : shown.indexOf(id);
+
 const startIndex = (
   shown: readonly string[],
   cursor: string | null,
   active: string | null,
 ): number => {
-  if (cursor !== null) {
-    const index = shown.indexOf(cursor);
+  const cursorIndex = indexOfId(shown, cursor);
 
-    if (index !== -1) {
-      return index;
-    }
+  if (cursorIndex !== -1) {
+    return cursorIndex;
   }
 
-  if (active !== null) {
-    const index = shown.indexOf(active);
+  const activeIndex = indexOfId(shown, active);
 
-    if (index !== -1) {
-      return index;
-    }
+  if (activeIndex !== -1) {
+    return activeIndex;
   }
 
   return 0;
