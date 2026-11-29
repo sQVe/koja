@@ -1,6 +1,6 @@
 {
   "name": "koja",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "description": "A developer cockpit built on the Herdr app.",
   "license": "MIT",
