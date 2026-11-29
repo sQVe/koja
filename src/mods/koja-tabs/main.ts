@@ -36,7 +36,7 @@ import {
   trafficLightsPadding,
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
-import { tabSelectKey } from '../../kit/normalKeys.ts';
+import { keyHelpKey, tabSelectKey } from '../../kit/normalKeys.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 import type { PanelMemory } from './panelMemory.ts';
 import { initialPanelMemory, panelMemory } from './panelMemory.ts';
@@ -382,7 +382,7 @@ export default class Tabs extends View {
 
   // Key help is a global normal key, so no part card holds it.
   private helpHint(normalMode: boolean): Element[] {
-    return normalMode ? [keycap('?').tooltip('Key help')] : [];
+    return normalMode ? [keycap(keyHelpKey.keys.join('')).tooltip('Key help')] : [];
   }
 
   private controls(enabled: string[], root: LayoutNode): Element {

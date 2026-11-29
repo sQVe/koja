@@ -105,6 +105,12 @@ const pickerAction = herdrCommand('mod.open', { name: 'koja-picker' });
 
 export const nextNeedsYouKey: NormalKey = { keys: [')'], action: intentAction('nextNeedsYou') };
 
+// The tab strip draws this key beside its controls, and no part card holds it.
+export const keyHelpKey: NormalKey = {
+  keys: ['?'],
+  action: herdrCommand('mod.open', { name: 'koja-help' }),
+};
+
 export const normalKeys: NormalKey[] = [
   { keys: ['h'], action: herdrCommand('pane.go', { direction: 'left' }) },
   { keys: ['j'], action: herdrCommand('pane.go', { direction: 'down' }) },
@@ -171,7 +177,7 @@ export const normalKeys: NormalKey[] = [
   { keys: ['backspace'], action: paletteAction },
   { keys: ['ö'], action: paletteAction },
   { keys: ['/'], action: herdrCommand('terminal.search') },
-  { keys: ['?'], action: herdrCommand('mod.open', { name: 'koja-help' }) },
+  keyHelpKey,
   { keys: ['ä'], action: pickerAction },
   { keys: ['i'], action: leaveAction },
   { keys: ['a'], action: leaveAction },
