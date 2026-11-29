@@ -16,6 +16,11 @@ import {
 } from '../../../../tests/moduleFakes.ts';
 import { controlSize, radius, shellSize, spacing } from '../../../kit/size.ts';
 
+interface ModePillCall {
+  label: string;
+  tone: string;
+}
+
 const textElement = (value: string): DrawnElement => {
   const element = drawn();
 
@@ -23,6 +28,8 @@ const textElement = (value: string): DrawnElement => {
 
   return element;
 };
+
+const modePillCalls: ModePillCall[] = [];
 
 await mock.module('gpui-base', () =>
   gpuiBaseFake({
@@ -52,7 +59,11 @@ await mock.module('../../../kit/index.ts', () =>
     icon: (name: string) => drawn(name),
     iconButton: (options: { name: string }) => drawn(options.name),
     iconToggle: (options: { name: string }) => drawn(options.name),
-    modePill: (options: { label: string }) => textElement(options.label),
+    modePill: (options: ModePillCall) => {
+      modePillCalls.push(options);
+
+      return textElement(options.label);
+    },
     paneHeader: (options: { name: string }) => textElement(options.name),
     programIcon: () => drawn('terminal'),
     roleText: (_role: string, value: string) => textElement(value),
@@ -63,8 +74,9 @@ await mock.module('../../../kit/index.ts', () =>
 const shellPath = './shell.ts';
 const pullRequestPath = '../directions/pullRequest/scene.ts';
 
-const { shellPullRequestScene } = (await import(shellPath)) as {
+const { shellPullRequestScene, shellScene } = (await import(shellPath)) as {
   shellPullRequestScene: () => DrawnElement;
+  shellScene: () => DrawnElement;
 };
 
 const { pullRequestScene } = (await import(pullRequestPath)) as {
@@ -80,6 +92,17 @@ const pullPane = (scene: DrawnElement): DrawnElement | undefined =>
 
 afterAll(() => {
   mock.restore();
+});
+
+test('the tab bar draws the Insert pill in ansi2 and the Normal pill in blocked', () => {
+  shellPullRequestScene();
+
+  expect(modePillCalls).toEqual([{ label: 'Insert', tone: 'ansi2' }]);
+
+  modePillCalls.length = 0;
+  shellScene();
+
+  expect(modePillCalls).toEqual([{ label: 'Normal', tone: 'blocked' }]);
 });
 
 test('the shell PR scene shows the blocked direction pane beside its agent', () => {
