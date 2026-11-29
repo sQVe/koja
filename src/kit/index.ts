@@ -9,7 +9,7 @@ export {
   toggleButton,
 } from './button.ts';
 
-export type { DialogButtonKind } from './button.ts';
+export type { DialogButtonKind, ModePillOptions } from './button.ts';
 
 export { dialogFrame } from './dialog.ts';
 

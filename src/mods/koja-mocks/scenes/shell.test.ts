@@ -1,4 +1,4 @@
-import { afterAll, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, expect, mock, test } from 'bun:test';
 
 import type { DrawnElement } from '../../../../tests/drawn.ts';
 import {
@@ -14,12 +14,8 @@ import {
   herdrFake,
   kitIndexFake,
 } from '../../../../tests/moduleFakes.ts';
+import type { ModePillOptions } from '../../../kit/index.ts';
 import { controlSize, radius, shellSize, spacing } from '../../../kit/size.ts';
-
-interface ModePillCall {
-  label: string;
-  tone: string;
-}
 
 const textElement = (value: string): DrawnElement => {
   const element = drawn();
@@ -29,7 +25,7 @@ const textElement = (value: string): DrawnElement => {
   return element;
 };
 
-const modePillCalls: ModePillCall[] = [];
+const modePillCalls: ModePillOptions[] = [];
 
 await mock.module('gpui-base', () =>
   gpuiBaseFake({
@@ -59,7 +55,7 @@ await mock.module('../../../kit/index.ts', () =>
     icon: (name: string) => drawn(name),
     iconButton: (options: { name: string }) => drawn(options.name),
     iconToggle: (options: { name: string }) => drawn(options.name),
-    modePill: (options: ModePillCall) => {
+    modePill: (options: ModePillOptions) => {
       modePillCalls.push(options);
 
       return textElement(options.label);
@@ -94,12 +90,17 @@ afterAll(() => {
   mock.restore();
 });
 
-test('the tab bar draws the Insert pill in ansi2 and the Normal pill in blocked', () => {
+beforeEach(() => {
+  modePillCalls.length = 0;
+});
+
+test('the tab bar draws the Insert pill in ansi2', () => {
   shellPullRequestScene();
 
   expect(modePillCalls).toEqual([{ label: 'Insert', tone: 'ansi2' }]);
+});
 
-  modePillCalls.length = 0;
+test('the tab bar draws the Normal pill in blocked', () => {
   shellScene();
 
   expect(modePillCalls).toEqual([{ label: 'Normal', tone: 'blocked' }]);
