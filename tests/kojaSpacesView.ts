@@ -270,6 +270,8 @@ export const showFacts = (facts: Facts): void => {
 };
 
 const spaceFixture = (id: string, remoteProjects: readonly string[]): SpaceFixture => {
+  // An id is `<project>` for a main checkout or `<project>-<n>` for a linked worktree, so a project
+  // name must not contain a hyphen.
   const [project = id, worktree] = id.split('-');
 
   return {
