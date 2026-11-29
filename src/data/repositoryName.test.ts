@@ -17,6 +17,10 @@ describe('repoName', () => {
     expect(repoName('/code/koja/.git/')).toBe('koja');
   });
 
+  test('keeps a checkout folder named .git when stripping would leave nothing', () => {
+    expect(repoName('/code/app/.git/.git')).toBe('.git');
+  });
+
   test('ignores a trailing slash', () => {
     expect(repoName('/code/koja/')).toBe('koja');
   });
