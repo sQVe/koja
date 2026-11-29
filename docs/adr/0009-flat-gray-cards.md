@@ -62,9 +62,8 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
   the badge radius, the overlay surface as its fill, a 1 px `border` outline, and the terminal font.
   A letter stays lower case, and a shifted key adds the shift mark, as `⇧H`. The glyph is optically
   centered: x-height letters and descenders get a small lift, because the font centers its line box
-  and leaves them low. A pressed keycap takes the mode pill's look, `accent` ink in a `selected`
-  outline. A keycap inside a filled dialog button draws the button's ink, with a half-strength
-  outline and no fill.
+  and leaves them low. A pressed keycap draws `accent` ink in a `selected` outline. A keycap inside
+  a filled dialog button draws the button's ink, with a half-strength outline and no fill.
 - A hint follows the mode the overlay opened in. A row carries its normal-mode sequence and, when it
   has one, an insert-mode binding. The hint draws the sequence of the mode that was active when the
   overlay opened, and draws nothing in insert mode when the row has no binding.
@@ -184,8 +183,8 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
   cards.
 - The panel switcher is a row of icon-only toggles. Each names its panel in a tooltip and an
   accessible name, so four panels fit at the bar's right end.
-- Normal mode shows as a "Normal" pill with `accent` text in a `selected` outline. It is a status
-  label, not a control, and shows only while normal mode is on.
+- The tab bar shows the input mode as a pill in both modes: `Insert` in `ansi2` and `Normal` in
+  `blocked`, each in a `selected` outline. It is a status label, not a control.
 - While normal mode is on, each of the first nine tabs draws the key that selects it, `t1` to `t9`,
   as one keycap after its label. One cap holds the two-key sequence so the strip keeps its rhythm;
   this is the one hint that draws no cap per key. A tab past the ninth draws none, because the key
