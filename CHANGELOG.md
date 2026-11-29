@@ -1,5 +1,16 @@
 # koja
 
+## 0.11.0
+
+### Minor Changes
+
+- [#188](https://github.com/sQVe/koja/pull/188)
+  [`c46f625`](https://github.com/sQVe/koja/commit/c46f625473a09da8b91bb6daccfbb38ee7b8048c) Thanks
+  [@sQVe](https://github.com/sQVe)! - A space's menu can watch its pull request for ready to merge:
+  notify, merge, or tell the space's agent. A watched space shows an eye beside its work icon, and
+  the watch runs once and clears. The merge reads the repository's allowed merge methods, and a
+  failed action reports what the command printed.
+
 ## 0.10.3
 
 ### Patch Changes
