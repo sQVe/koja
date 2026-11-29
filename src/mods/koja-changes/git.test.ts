@@ -8,21 +8,22 @@ import { changeSnapshot, commitAll, readRepository, statusCommand } from './git.
 interface GitOutputs {
   head: number;
   numstat?: number;
-  statusText?: string;
 }
 
 const ok = { code: 0, stdout: '', stderr: '' };
 
 const fakeRunner = (answer: (args: string[]) => ExecResult) => {
   const calls: string[][] = [];
+  const invocations: { cwd: string; on: string | null }[] = [];
 
-  const run: RunCommand = async (command, args) => {
+  const run: RunCommand = async (command, args, options) => {
     calls.push([command, ...args]);
+    invocations.push({ cwd: options.cwd, on: options.on });
 
     return answer(args);
   };
 
-  return { run, calls };
+  return { run, calls, invocations };
 };
 
 const mainLayout = 'false\nfalse\n/repo/.git\n/repo/.git\n';
@@ -109,6 +110,14 @@ describe('statusCommand', () => {
       ],
     ]);
   });
+
+  test('runs the read in the repository root and on the machine it was given', async () => {
+    const { run, invocations } = fakeRunner(() => ok);
+
+    await statusCommand(run, '/repo', 'build/host');
+
+    expect(invocations).toEqual([{ cwd: '/repo', on: 'build/host' }]);
+  });
 });
 
 const failedWith = (code: number, message: string): ExecResult => ({
@@ -145,7 +154,7 @@ describe('changeSnapshot', () => {
     const snapshot = await changeSnapshot(run, '/repo', null, ' M a.ts\0?? new.ts\0');
 
     expect(snapshot.root).toBe('/repo');
-    expect(snapshot.hasHead).toBe(true);
+    expect(snapshot.diffAgainstHead).toBe(true);
 
     const rows = snapshot.files.map((file) => [file.path, file.status, file.add, file.del]);
 
@@ -162,7 +171,7 @@ describe('changeSnapshot', () => {
 
     const snapshot = await changeSnapshot(run, '/repo', null, ' M a.ts\0');
 
-    expect(snapshot.hasHead).toBe(false);
+    expect(snapshot.diffAgainstHead).toBe(false);
     expect(snapshot.files[0]).toMatchObject({ path: 'a.ts', add: 5, del: 1 });
     expect(calls.filter((call) => call.includes('--numstat'))).toHaveLength(2);
   });
@@ -172,17 +181,35 @@ describe('changeSnapshot', () => {
 
     const snapshot = await changeSnapshot(run, '/repo', null, '?? a.ts\0?? b.ts\0');
 
-    expect(snapshot.hasHead).toBe(false);
+    expect(snapshot.diffAgainstHead).toBe(false);
     expect(snapshot.files.map((file) => file.path)).toEqual(['a.ts', 'b.ts']);
     expect(calls).toEqual([]);
   });
 
   test('still counts a tracked file beside an untracked one', async () => {
-    const { run, calls } = fakeRunner(gitAnswer({ head: 0 }));
+    const { run, calls } = fakeRunner((args) => {
+      if (args.includes('--verify')) {
+        return ok;
+      }
 
-    await changeSnapshot(run, '/repo', null, '?? a.ts\0 M b.ts\0');
+      if (args.includes('--numstat')) {
+        return { ...ok, stdout: '4\t2\tb.ts\0' };
+      }
+
+      return ok;
+    });
+
+    const snapshot = await changeSnapshot(run, '/repo', null, '?? a.ts\0 M b.ts\0');
+
+    const rows = snapshot.files.map((file) => [file.path, file.status, file.add, file.del]);
+
+    expect(rows).toEqual([
+      ['a.ts', 'A', 0, 0],
+      ['b.ts', 'M', 4, 2],
+    ]);
 
     expect(calls.filter((call) => call.includes('--verify'))).toHaveLength(1);
+    expect(calls.filter((call) => call.includes('--numstat'))).toHaveLength(1);
   });
 
   test('fails with the count error and reads no more counts when a count read fails', async () => {
