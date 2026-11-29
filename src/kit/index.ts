@@ -137,6 +137,8 @@ export { emptyWorkSlot, workIcon } from './workIcon.ts';
 
 export type { WorkNeed } from './workIcon.ts';
 
+export { watchMark } from './watchMark.ts';
+
 export { segmentedChip } from './segmentedChip.ts';
 
 export type { SegmentedChipOptions } from './segmentedChip.ts';

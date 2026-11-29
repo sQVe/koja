@@ -8,6 +8,7 @@ export const iconNames = [
   'columns-2',
   'command',
   'ellipsis',
+  'eye',
   'file',
   'folder',
   'folder-open',
