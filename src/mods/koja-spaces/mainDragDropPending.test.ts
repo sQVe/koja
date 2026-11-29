@@ -214,7 +214,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
     expect(orderAfterMoves()).toEqual(['beta', 'beta-1', 'alpha', 'alpha-1']);
   });
 
-  test('a refused header keeps the reason while its source still reads', async () => {
+  test('a refused read header keeps the reason while its source still reads', async () => {
     useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['alpha', 'alpha-1', 'beta', 'beta-1']);
 
     const view = await loadView();
@@ -236,7 +236,7 @@ describe('koja-spaces drag and drop while a project reads', () => {
     expect(moves()).toEqual([]);
   });
 
-  test('a refused header names the reason until its facts arrive', async () => {
+  test('a refused fold header names the reason until its facts arrive', async () => {
     useSpaces(['alpha', 'alpha-1', 'beta', 'beta-1'], ['beta', 'beta-1']);
 
     const view = await loadView();

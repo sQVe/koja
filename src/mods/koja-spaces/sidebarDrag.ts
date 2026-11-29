@@ -40,6 +40,8 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
 
   let refused: string | null = null;
 
+  let refusedReason: string | null = null;
+
   const dragFor = (kind: SidebarDrag['kind']): DragState =>
     drag.kind === kind ? drag.state : noDrag;
 
@@ -70,17 +72,22 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     return projectRows(state, key).some((row) => unreadPlace(answered, row));
   };
 
-  const projectDropAllowed = (
+  const dragUnread = (state: DataState, source: string | null, target: string): boolean => {
+    const sourceUnread = source !== null && projectUnread(state, source);
+
+    return sourceUnread || projectUnread(state, target);
+  };
+
+  const projectDropVerdict = (
     state: DataState,
     source: string | null,
     project: Project,
-  ): boolean => {
+  ): { allowed: boolean; unread: boolean } => {
     const sourceProject = source === null ? undefined : liveProject(state, source);
     const sameMachine = sourceProject !== undefined && sourceProject.machine === project.machine;
-    const sourceUnread = source !== null && projectUnread(state, source);
-    const targetUnread = projectUnread(state, project.key);
+    const unread = dragUnread(state, source, project.key);
 
-    return sameMachine && !sourceUnread && !targetUnread;
+    return { allowed: sameMachine && !unread, unread };
   };
 
   const projectChildren = (state: DataState): ProjectChildren[] =>
@@ -123,6 +130,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   const endDrag = (): void => {
     drag = { kind: 'space', state: noDrag };
     refused = null;
+    refusedReason = null;
   };
 
   const dragOver = (space: SpaceInfo, cx: Context): void => {
@@ -137,6 +145,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
 
     drag = { ...drag, state: setDragOver(drag.state, space.id, allowed) };
     refused = allowed ? null : space.id;
+    refusedReason = null;
     cx.notify();
   };
 
@@ -165,7 +174,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     state: DataState,
     sourceKey: string,
     started: boolean,
-  ): { over: string | null; refused: string | null } | null => {
+  ): { over: string | null; refused: string | null; reason: string | null } | null => {
     const targetKey = started ? refused : (drag.state.over ?? refused);
     const target = targetKey === null ? undefined : liveProject(state, targetKey);
 
@@ -175,16 +184,22 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     }
 
     if (started) {
-      return { over: sourceKey, refused: null };
+      return { over: sourceKey, refused: null, reason: null };
     }
 
     if (target === undefined) {
-      return { over: null, refused: null };
+      return { over: null, refused: null, reason: null };
     }
 
-    const allowed = projectDropAllowed(state, sourceKey, target);
+    const verdict = projectDropVerdict(state, sourceKey, target);
 
-    return allowed ? { over: target.key, refused: null } : { over: null, refused: target.key };
+    if (verdict.allowed) {
+      return { over: target.key, refused: null, reason: null };
+    }
+
+    const reason = verdict.unread ? readingTooltip : null;
+
+    return { over: null, refused: target.key, reason };
   };
 
   // A project's key changes from its place to its repository when the facts arrive. Both the
@@ -207,6 +222,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
 
     drag = { kind: 'project', state: { source: sourceKey, over: next.over } };
     refused = next.refused;
+    refusedReason = next.reason;
   };
 
   const projectDragOver = (project: Project, cx: Context): void => {
@@ -221,24 +237,23 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
       return;
     }
 
-    const allowed = drag.kind === 'project' && projectDropAllowed(state, source, hovered);
+    const verdict =
+      drag.kind === 'project'
+        ? projectDropVerdict(state, source, hovered)
+        : { allowed: false, unread: false };
 
-    drag = { ...drag, state: setDragOver(drag.state, hovered.key, allowed) };
-    refused = allowed ? null : hovered.key;
+    drag = { ...drag, state: setDragOver(drag.state, hovered.key, verdict.allowed) };
+    refused = verdict.allowed ? null : hovered.key;
+    refusedReason = verdict.unread ? readingTooltip : null;
     cx.notify();
   };
 
   const refusalTooltip = (project: Project): string | undefined => {
-    if (refused !== project.key || drag.kind !== 'project') {
+    if (refused !== project.key) {
       return undefined;
     }
 
-    const state = readDataState(shared, Date.now());
-    const source = drag.state.source;
-    const sourceUnread = source !== null && projectUnread(state, source);
-    const unread = projectUnread(state, project.key) || sourceUnread;
-
-    return unread ? readingTooltip : undefined;
+    return refusedReason ?? undefined;
   };
 
   const applyProjectDrop = (state: DataState, action: DropAction, project: Project): void => {
@@ -262,12 +277,11 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     const action = dropAction(dragFor('project'), project.key, projectKeys(state));
     const live = deps.projects(state).find((candidate) => candidate.key === project.key);
 
-    const sourceUnread = action !== null && projectUnread(state, action.id);
-    const unread = sourceUnread || projectUnread(state, project.key);
+    const unreadMove = action?.kind === 'move' && dragUnread(state, action.id, project.key);
 
     endDrag();
 
-    if (action !== null && live !== undefined && !unread) {
+    if (action !== null && live !== undefined && !unreadMove) {
       applyProjectDrop(state, action, live);
     }
 
@@ -277,6 +291,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   const projectReorder = (project: Project): ReorderCallbacks => ({
     start: () => {
       refused = null;
+      refusedReason = null;
 
       drag = { kind: 'project', state: startDragFromId(project.key) };
     },
@@ -292,6 +307,7 @@ export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
     kind: 'reorder',
     start: (space) => {
       refused = null;
+      refusedReason = null;
 
       drag = { kind: 'space', state: startDragFromId(space.id) };
     },
