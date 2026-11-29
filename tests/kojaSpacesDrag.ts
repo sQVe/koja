@@ -37,8 +37,14 @@ export const moveOver = (element: DrawnElement): void => {
 
 export const moves = (): SpaceMove[] =>
   state.runCalls
-    .filter((call) => call.command === 'space.move' && call.args !== undefined)
-    .map((call) => call.args as SpaceMove);
+    .filter((call) => call.command === 'space.move')
+    .map((call) => {
+      if (call.args === undefined) {
+        throw new Error('space.move was called without args');
+      }
+
+      return call.args as SpaceMove;
+    });
 
 // Applies the moves as Herdr does: each index is the one-based final place in the whole order.
 export const orderAfterMoves = (): string[] => {
