@@ -12,7 +12,7 @@ import {
   rowWith,
   setupKojaAsksView,
 } from '../../../tests/kojaAsksView.ts';
-import { askCardSize, paneHeaderWidth, spacing } from '../../kit/size.ts';
+import { askCardSize, detailGlyph, spacing } from '../../kit/size.ts';
 import type { AskRow } from './card.ts';
 import { moreText, rowMeta } from './card.ts';
 import type { CardActions } from './view.ts';
@@ -50,7 +50,7 @@ const narrowestCueWidth = (row: DrawnElement): number => {
   const children = row.kids.reduce((width, kid) => width + drawnSize(kid), 0);
   const gaps = (row.kids.length - 1) * spacing.small;
 
-  return askCardSize.cardInset + children + word.length * paneHeaderWidth.glyph + gaps;
+  return askCardSize.cardInset + children + word.length * detailGlyph + gaps;
 };
 
 const textChildren = (row: DrawnElement): DrawnElement[] =>

@@ -1,22 +1,17 @@
 import { mock } from 'bun:test';
 
 import type { Ask } from '../src/data/asks.ts';
-import type { NeedsYouHint } from '../src/kit/needsYou.ts';
 import type { AskRow } from '../src/mods/koja-asks/card.ts';
-import type { CardActions } from '../src/mods/koja-asks/view.ts';
+import type * as viewModule from '../src/mods/koja-asks/view.ts';
 import type { DrawnElement } from './drawn.ts';
 import { descendants, drawn, drawnIcons, drawnTexts } from './drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake, realKitIndexFake } from './moduleFakes.ts';
+import type { SavedGlobals } from './savedGlobals.ts';
+import { restoreGlobals, saveGlobals } from './savedGlobals.ts';
 
 interface AskView {
-  cardElement: (
-    ask: Ask,
-    more: { count: number; space: string } | null,
-    hint: NeedsYouHint | null,
-    actions: CardActions,
-    width: number,
-  ) => DrawnElement;
-  listElement: (rows: readonly AskRow[], actions: CardActions) => DrawnElement;
+  cardElement: (...args: Parameters<typeof viewModule.cardElement>) => DrawnElement;
+  listElement: (...args: Parameters<typeof viewModule.listElement>) => DrawnElement;
 }
 
 export const palette = {
@@ -85,7 +80,14 @@ const kitParts = [
   'font',
 ];
 
+let savedGlobals: SavedGlobals = new Map();
+
 const mockModules = async (): Promise<void> => {
+  if (savedGlobals.size > 0) {
+    return;
+  }
+
+  savedGlobals = saveGlobals(['kojaModName']);
   Object.assign(globalThis, { kojaModName: 'koja-asks' });
 
   await mock.module('gpui-base', () =>
@@ -111,6 +113,7 @@ export const setupKojaAsksView = async (): Promise<AskView> => {
 };
 
 export const restoreKojaAsksView = (): void => {
+  restoreGlobals(savedGlobals);
   mock.restore();
 };
 

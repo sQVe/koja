@@ -128,9 +128,12 @@ export const shellSize = {
   shellPaneWidth: 209,
 } as const;
 
+// The average advance of a Detail-role glyph at 11 px Geist, read from a capture. Every width that
+// reserves room for detail text uses it, so retuning one budget does not move another.
+export const detailGlyph = 6;
+
 // The header budgets width from the glyph estimate, so a field shows in full while it fits; a
 // field leaves whole before the next one gives up any width, and any drop makes the header compact.
-// `glyph` is the average advance of a Detail-role glyph at 11 px Geist, read from a capture.
 const headerActionCount = 4;
 const headerActionGaps = 3;
 // The header draws the action buttons in a row with the same gap as its own children, so the
@@ -141,7 +144,7 @@ const fieldMinimumWidth = 120;
 
 export const paneHeaderWidth = {
   compact: 280,
-  glyph: 6,
+  glyph: detailGlyph,
   // The average advance of a Tag-role glyph at 9 px Geist, used for the role badge.
   badgeGlyph: 5,
   padding: spacing.large * 2,

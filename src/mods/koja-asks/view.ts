@@ -19,7 +19,7 @@ import {
   withTextRole,
 } from '../../kit/index.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
-import { iconSize, paneHeaderWidth } from '../../kit/size.ts';
+import { detailGlyph, iconSize } from '../../kit/size.ts';
 import type { AskRow, CardMore } from './card.ts';
 import { listTitle, moreText, rowDetail, rowMeta } from './card.ts';
 
@@ -52,7 +52,7 @@ const titleRowGaps = 5;
 const goToCueText = 'Go to';
 
 // The cue word is drawn in the detail role, so its fixed width uses that role's glyph advance.
-const goToCueWordWidth = goToCueText.length * paneHeaderWidth.glyph;
+const goToCueWordWidth = goToCueText.length * detailGlyph;
 
 // The title row's fixed parts: the card's inset, the mark, the go-to cue's word and chevron, the
 // dismiss control, and the gaps between them. A narrower card drops the cue so the dismiss control
