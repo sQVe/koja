@@ -62,7 +62,7 @@ describe('cardElement', () => {
   test('draws the cue word in the muted detail ink on the card and a row title', () => {
     const card = cardElement(ask, null, null, actions, askCardSize.maximumWidth);
     const cardCue = cueWordIn(rowWith(card, ask.agent, 'chevron-right.svg'));
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const rowCue = cueWordIn(rowWith(list, firstRow().ask.spaceName, 'chevron-right.svg'));
 
     expect(cardCue.texts).toHaveLength(1);
@@ -120,7 +120,7 @@ describe('cardElement', () => {
 describe('listElement', () => {
   test('keeps the cue word whole so the row meta truncates first', () => {
     const row = firstRow();
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const title = rowWith(list, row.ask.spaceName, 'chevron-right.svg');
     const cue = cueWordIn(title);
     const meta = title.kids.find((kid) => drawnTexts(kid).includes(rowMeta(row)));

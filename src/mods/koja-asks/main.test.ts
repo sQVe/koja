@@ -582,6 +582,25 @@ describe('the ask host', () => {
         },
       ],
     });
+
+    // The list draws no mark until normal mode names the pane the jump key lands on.
+    spacesValue = [
+      { id: 's1', name: 'Build window shell', folder: '/code/koja', tabs: [{ id: 'k1' }] },
+      { id: 's2', name: 'Hill-climb', folder: '/code/tau', tabs: [{ id: 'k3' }] },
+    ];
+
+    panesValue = [
+      { pane: 'p1', tab: 'k1', status: 'idle' },
+      { pane: 'p2', tab: 'k3', status: 'blocked' },
+    ];
+
+    focusedPane = 'p1';
+    values['koja-modal'] = true;
+
+    await tick();
+
+    expect(opened).toHaveLength(3);
+    expect(opened[2]?.props).toMatchObject({ mark: secondAsk.identity });
   });
 
   test('lists a third unseen ask and skips a handled one', async () => {

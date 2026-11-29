@@ -22,6 +22,7 @@ export const palette = {
   hover: '#eef0f3',
   muted: '#383b43',
   popover: '#e6e8eb',
+  selected: '#dfe3ea',
 } as const;
 
 export const ask: Ask = {

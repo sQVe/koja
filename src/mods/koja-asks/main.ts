@@ -39,6 +39,7 @@ import {
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
+import type { JumpTarget } from '../../kit/needsYou/needsYouJump.ts';
 import { needsYouTargetInSidebarOrder } from '../../kit/needsYou/needsYouJump.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 import type { AskAges } from './askAges.ts';
@@ -59,6 +60,7 @@ import {
   cardSignature,
   cardTextOf,
   listHeight,
+  listMarkOf,
   windowBoundsOf,
 } from './card.ts';
 import type { CardPlan, OpenCard } from './host.ts';
@@ -70,6 +72,7 @@ interface CardProps {
   ask: Ask;
   more: CardMore | null;
   rows: readonly AskRow[] | null;
+  mark: string | null;
   hint: NeedsYouHint | null;
   width: number;
 }
@@ -77,9 +80,15 @@ interface CardProps {
 interface CardContent {
   more: CardMore | null;
   rows: readonly AskRow[] | null;
+  mark: string | null;
   hint: NeedsYouHint | null;
   geometry: CardGeometry;
   signature: string;
+}
+
+interface JumpPlace {
+  target: JumpTarget | null;
+  spaceName: string | null;
 }
 
 interface Snapshot {
@@ -101,6 +110,7 @@ interface CardContentFacts {
   ask: Ask;
   more: CardMore | null;
   rows: readonly AskRow[] | null;
+  mark: string | null;
   sources: CardGeometrySources;
   hint: NeedsYouHint | null;
 }
@@ -217,6 +227,7 @@ const readCardProps = (value: unknown): CardProps | null => {
     ask,
     more: readMore(record['more']),
     rows: readRows(record['rows']),
+    mark: stringOf(record['mark']),
     hint: readHint(record['hint']),
     width,
   };
@@ -276,7 +287,7 @@ const windowSize = async (): Promise<CardWindow | null> => {
 };
 
 const contentOf = (facts: CardContentFacts): CardContent => {
-  const { ask, more, rows, sources } = facts;
+  const { ask, more, rows, mark, sources } = facts;
   const hint = rows === null ? facts.hint : null;
   const text = cardTextOf(ask, more, hint);
 
@@ -290,9 +301,10 @@ const contentOf = (facts: CardContentFacts): CardContent => {
   return {
     more,
     rows,
+    mark,
     hint,
     geometry,
-    signature: cardSignature(ask, { text, rows }, geometry),
+    signature: cardSignature(ask, { text, rows, mark }, geometry),
   };
 };
 
@@ -333,10 +345,10 @@ export default class KojaAsks extends View {
       return div().id('koja-asks-host').size(0);
     }
 
-    const { ask, more, rows, hint, width } = this.card;
+    const { ask, more, rows, mark, hint, width } = this.card;
 
     if (rows !== null) {
-      return listElement(rows, this.actions());
+      return listElement(rows, this.actions(), mark);
     }
 
     return cardElement(ask, more, hint, this.actions(), width);
@@ -510,7 +522,7 @@ export default class KojaAsks extends View {
     }
   }
 
-  private jumpHintOf(ask: Ask, snapshot: Snapshot): NeedsYouHint | null {
+  private jumpPlaceOf(snapshot: Snapshot): JumpPlace {
     const target = needsYouTargetInSidebarOrder(1, {
       get: shared,
       spaces: snapshot.spaces,
@@ -523,7 +535,7 @@ export default class KojaAsks extends View {
         ? undefined
         : snapshot.spaces.find((candidate) => candidate.id === target.space);
 
-    return cardHintOf({ target, askPane: ask.paneId, spaceName: space?.name ?? null });
+    return { target, spaceName: space?.name ?? null };
   }
 
   private async tick(): Promise<void> {
@@ -563,9 +575,15 @@ export default class KojaAsks extends View {
       const rows = shown !== undefined && listOpen ? this.rowsOf(unhandled, current.ages) : null;
 
       const normalMode = inNormalMode(shared);
+      const jump = normalMode ? this.jumpPlaceOf(current) : null;
+      const target = jump === null ? null : jump.target;
 
       const hint =
-        normalMode && shown !== undefined && rows === null ? this.jumpHintOf(shown, current) : null;
+        jump !== null && shown !== undefined && rows === null
+          ? cardHintOf({ target: jump.target, askPane: shown.paneId, spaceName: jump.spaceName })
+          : null;
+
+      const mark = rows === null ? null : listMarkOf({ normalMode, rows, target });
 
       if (shown !== undefined) {
         contents.set(
@@ -574,6 +592,7 @@ export default class KojaAsks extends View {
             ask: shown,
             more: moreOf(unhandled, shown),
             rows,
+            mark,
             sources,
             hint,
           }),
@@ -610,6 +629,7 @@ export default class KojaAsks extends View {
         ask,
         more: content.more,
         rows: content.rows,
+        mark: content.mark,
         hint: content.hint,
         width: content.geometry.width,
       },
