@@ -319,6 +319,17 @@ describe('the new menu button', () => {
     expect(state.sharedWrites).toEqual([{ key: newMenuOpenKey, value: false }]);
   });
 
+  test('draws the plus unpressed after init clears the menu flag', () => {
+    state.sharedValues[newMenuOpenKey] = true;
+
+    const view = new tabsViewClass();
+
+    view.init(null, context);
+    view.render();
+
+    expect(state.toggleStates).toEqual([false]);
+  });
+
   test('leaves the shared state alone when no menu was open at the last end', () => {
     new tabsViewClass().init(null, context);
 

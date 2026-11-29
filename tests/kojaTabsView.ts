@@ -71,7 +71,7 @@ export const context = {
   stop_propagation: (): undefined => undefined,
 };
 
-export const tabsHost = {
+const tabsHost = {
   setShared: (key: string, value: unknown): null => {
     state.sharedWrites.push({ key, value });
     state.sharedValues[key] = value;
