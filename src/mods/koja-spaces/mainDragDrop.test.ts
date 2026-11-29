@@ -13,6 +13,7 @@ import {
   pressable,
   resetKojaSpaces,
   restoreKojaSpaces,
+  runTimers,
   selected,
   setupKojaSpaces,
   showFacts,
@@ -151,6 +152,8 @@ describe('koja-spaces drag and drop', () => {
 
     expect(drawnOrder).toEqual(['beta', 'name-beta-1', 'alpha', 'name-alpha-1', 'name-alpha-2']);
 
+    runTimers(250);
+
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['beta', 'beta-1', 'alpha-1', 'alpha-2'],
       hidden: [],
@@ -273,6 +276,8 @@ describe('koja-spaces drag and drop', () => {
       'alpha',
       'name-alpha-1',
     ]);
+
+    runTimers(250);
 
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['beta', 'beta-1', 'gamma', 'gamma-1', 'alpha', 'alpha-1'],

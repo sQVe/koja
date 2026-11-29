@@ -15,6 +15,8 @@ export const startDrag = (order: readonly string[], index: number): DragState =>
   return { source, over: source };
 };
 
+export const startDragFromId = (id: string): DragState => ({ source: id, over: id });
+
 export const setDragOver = (state: DragState, over: string, allowed: boolean): DragState => {
   if (state.source === null) {
     return state;

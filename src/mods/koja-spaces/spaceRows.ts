@@ -37,9 +37,9 @@ interface RowBaseState {
 export type RowInteraction =
   | {
       kind: 'reorder';
-      start: (space: SpaceInfo, ids: readonly string[]) => void;
+      start: (space: SpaceInfo) => void;
       move: (space: SpaceInfo, cx: Context) => void;
-      drop: (space: SpaceInfo, ids: readonly string[], cx: Context) => void;
+      drop: (space: SpaceInfo, cx: Context) => void;
     }
   | {
       kind: 'select';
@@ -151,19 +151,18 @@ export const attachReorder = (element: Element, callbacks: ReorderCallbacks): vo
 const attachInteraction = (
   element: Element,
   space: SpaceInfo,
-  ids: readonly string[],
   interaction: RowInteraction,
 ): void => {
   if (interaction.kind === 'reorder') {
     attachReorder(element, {
       start: () => {
-        interaction.start(space, ids);
+        interaction.start(space);
       },
       move: (cx) => {
         interaction.move(space, cx);
       },
       drop: (cx) => {
-        interaction.drop(space, ids, cx);
+        interaction.drop(space, cx);
       },
     });
   } else {
@@ -235,7 +234,7 @@ export const row = (
     end,
   }).id(`space-${space.id}`);
 
-  attachInteraction(element, space, ids, state.interaction);
+  attachInteraction(element, space, state.interaction);
   bindSpaceMenu(element, space, state.links, state.setCardClosed);
 
   element.on_hover((hovered, cx) => {

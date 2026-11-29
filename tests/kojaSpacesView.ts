@@ -1,6 +1,6 @@
 import { mock } from 'bun:test';
 
-import type { PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
+import type { FolderWatch, PaneInfo, SpaceInfo, Status, TabInfo } from 'herdr';
 
 import { placeOf, repositoryOf, worktreeOf } from '../src/data/gitIdentity.ts';
 import { heartbeatKey, leaseKey } from '../src/data/lease.ts';
@@ -80,7 +80,7 @@ const timerHarnessContext = {
 };
 
 const commandQueue: string[] = [];
-const commandWaiters: ((command: string) => void)[] = [];
+const commandWaiters: { resolve: (command: string) => void; reject: (error: Error) => void }[] = [];
 
 const nextCommand = (): Promise<string> => {
   const queued = commandQueue.shift();
@@ -89,8 +89,8 @@ const nextCommand = (): Promise<string> => {
     return Promise.resolve(queued);
   }
 
-  return new Promise((resolve) => {
-    commandWaiters.push(resolve);
+  return new Promise((resolve, reject) => {
+    commandWaiters.push({ resolve, reject });
   });
 };
 
@@ -98,12 +98,18 @@ const deliverCommand = (command: string): void => {
   const waiter = commandWaiters.shift();
 
   if (waiter !== undefined) {
-    waiter(command);
+    waiter.resolve(command);
 
     return;
   }
 
   commandQueue.push(command);
+};
+
+export const rejectCommandWait = (): void => {
+  const waiter = commandWaiters.shift();
+
+  waiter?.reject(new Error('command wait rejected'));
 };
 
 class HostView {
@@ -255,6 +261,17 @@ const installGlobals = (): void => {
   });
 };
 
+// A folder watch reports only when files change, so the fake must not resolve on its own.
+const neverChanges = (): FolderWatch => {
+  const pending = new Promise<string[]>(() => {
+    // Nothing settles the watch until the watched files change.
+  }) as FolderWatch;
+
+  pending.cancel = () => undefined;
+
+  return pending;
+};
+
 const mockHostModules = async (): Promise<void> => {
   await mock.module('gpui-base', () =>
     gpuiBaseFake({
@@ -309,6 +326,7 @@ const mockHostModules = async (): Promise<void> => {
       shared: (key: string) => state.sharedValues[key],
       spaces: () => state.spaceList,
       theme: () => themeColors,
+      watchFolder: neverChanges,
     }),
   );
 };

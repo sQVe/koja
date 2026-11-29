@@ -222,7 +222,6 @@ describe('projectRows', () => {
       cursor: null,
       age: null,
       hovered: null,
-      lookup: () => null,
       reorder: { start: () => undefined, move: () => undefined, drop: () => undefined },
       onHover: () => undefined,
       toggleFold: () => undefined,

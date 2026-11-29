@@ -5,13 +5,17 @@ import type { Project } from './projects.ts';
 import { rootSpaceIds, shownSpaces } from './projects.ts';
 
 export interface OrderPublisher {
-  publish: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
+  plan: (projects: Project[], liveIds: readonly string[]) => SpaceOrder;
+  flush: () => void;
   published: () => SpaceOrder | null;
   clear: () => void;
 }
 
-const hiddenIds = (shown: readonly string[], liveIds: readonly string[]): string[] =>
-  liveIds.filter((id) => !shown.includes(id));
+const hiddenIds = (shown: readonly string[], liveIds: readonly string[]): string[] => {
+  const shownIds = new Set(shown);
+
+  return liveIds.filter((id) => !shownIds.has(id));
+};
 
 const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
   sameItems(left.shown, right.shown) &&
@@ -22,26 +26,40 @@ const sameOrder = (left: SpaceOrder, right: SpaceOrder): boolean =>
 export const createOrderPublisher = (
   set: (key: string, value: unknown) => void,
 ): OrderPublisher => {
-  let published: SpaceOrder | null = null;
+  let pending: SpaceOrder | null = null;
+
+  let written: SpaceOrder | null = null;
+
+  const plan = (projects: Project[], liveIds: readonly string[]): SpaceOrder => {
+    const shown = shownSpaces(projects).map((row) => row.space.id);
+    const roots = rootSpaceIds(projects);
+
+    pending = { shown, hidden: hiddenIds(shown, liveIds), roots };
+
+    return pending;
+  };
+
+  const flush = (): void => {
+    if (pending === null) {
+      return;
+    }
+
+    if (written !== null && sameOrder(pending, written)) {
+      return;
+    }
+
+    writeSpaceOrder(set, pending);
+
+    written = pending;
+  };
 
   return {
-    publish: (projects, liveIds) => {
-      const shown = shownSpaces(projects).map((row) => row.space.id);
-      const roots = rootSpaceIds(projects);
-      const order: SpaceOrder = { shown, hidden: hiddenIds(shown, liveIds), roots };
-
-      if (published !== null && sameOrder(order, published)) {
-        return published;
-      }
-
-      published = order;
-      writeSpaceOrder(set, order);
-
-      return order;
-    },
-    published: () => published,
+    plan,
+    flush,
+    published: () => written,
     clear: () => {
-      published = null;
+      pending = null;
+      written = null;
       clearSpaceOrder(set);
     },
   };

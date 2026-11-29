@@ -107,6 +107,7 @@ export default class Spaces extends View {
   private visibility: VisibilityState = initialVisibility(liveSpaceIds());
 
   private readonly drag = createSidebarDrag({
+    liveIds: liveSpaceIds,
     liveSpaces: (state) => this.liveListedSpaces(state),
     projects: (state) => groupProjects(this.liveListedSpaces(state), this.foldedProjects),
     select: (id) => {
@@ -162,7 +163,7 @@ export default class Spaces extends View {
     const listed = this.listedSpaces(state);
     const projects = groupProjects(listed, this.foldedProjects);
     const ids = liveSpaceIds();
-    const order = this.order.publish(projects, ids);
+    const order = this.order.plan(projects, ids);
 
     this.followClose(order);
     this.followMark(isSidebarMarked());
@@ -259,14 +260,21 @@ export default class Spaces extends View {
   }
 
   private listenForCommands(cx: AsyncContext): void {
-    cx.spawn(async (taskCx) => {
-      for (;;) {
-        // eslint-disable-next-line no-await-in-loop -- each list command is awaited in turn
-        const command = await nextCommand();
+    const listen = (): void => {
+      cx.spawn(async (taskCx) => {
+        try {
+          const command = await nextCommand();
 
-        this.applyCommand(command, taskCx);
-      }
-    });
+          this.applyCommand(command, taskCx);
+        } catch {
+          // A failed wait or command must leave the next command to be heard.
+        }
+
+        listen();
+      });
+    };
+
+    listen();
   }
 
   private selectionDeps(): SpaceSelectionDeps {
@@ -350,6 +358,7 @@ export default class Spaces extends View {
 
     this.visibility = result;
 
+    this.order.flush();
     this.followClose(this.order.published());
 
     if (result.changed || result.waiting || waitsChanged) {
@@ -454,7 +463,6 @@ export default class Spaces extends View {
   private drawMain(
     project: Project,
     model: RowModel,
-    ids: readonly string[],
     keys: readonly string[],
     cursor: string | null,
     now: number,
@@ -468,7 +476,7 @@ export default class Spaces extends View {
       cursor,
       age: waitAge(this.waitTimes, waiting, now),
       hovered: this.hovered,
-      reorder: this.drag.projectReorder(project, ids),
+      reorder: this.drag.projectReorder(project),
       onHover: this.setHovered,
       toggleFold: this.toggleFold,
       links: spaceLinksOf(model),
@@ -557,7 +565,7 @@ export default class Spaces extends View {
       loading: this.isWaiting(),
       draw: (row) => keepRow(row, this.drawProjectRow(modelOf(row), ids, cursor, now)),
       drawMain: (project, main) =>
-        keepRow(main, this.drawMain(project, modelOf(main), ids, keys, cursor, now)),
+        keepRow(main, this.drawMain(project, modelOf(main), keys, cursor, now)),
       foldDrag: (project) => {
         const drag = this.drag.dragFor('project');
 
@@ -570,7 +578,7 @@ export default class Spaces extends View {
         };
       },
       attachFoldDrag: (element, project) => {
-        attachReorder(element, this.drag.projectReorder(project, ids));
+        attachReorder(element, this.drag.projectReorder(project));
       },
       pullFailed: (git) => pullFailedAt(state, git),
       retryPull: this.retryPull,
@@ -595,9 +603,8 @@ export default class Spaces extends View {
 
     if (this.revealCursor && cursorIndex >= 0) {
       this.scroll.scroll_to_item(cursorIndex);
+      this.revealCursor = false;
     }
-
-    this.revealCursor = false;
 
     const activeIndex = activeElement === null ? -1 : elements.indexOf(activeElement);
 

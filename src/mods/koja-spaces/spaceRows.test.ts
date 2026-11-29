@@ -37,9 +37,9 @@ interface BaseStateLike {
   links: SpaceLinks;
 }
 
-type ReorderStart = (space: SpaceInfo, ids: readonly string[]) => void;
+type ReorderStart = (space: SpaceInfo) => void;
 type ReorderMove = (space: SpaceInfo, cx: unknown) => void;
-type ReorderDrop = (space: SpaceInfo, ids: readonly string[], cx: unknown) => void;
+type ReorderDrop = (space: SpaceInfo, cx: unknown) => void;
 
 type InteractionLike =
   | {
@@ -292,9 +292,9 @@ describe('row', () => {
   });
 
   test('a row with no project name attaches the drag with the ids it was given', () => {
-    const starts: [SpaceInfo, readonly string[]][] = [];
+    const starts: SpaceInfo[] = [];
     const moves: SpaceInfo[] = [];
-    const drops: [SpaceInfo, readonly string[]][] = [];
+    const drops: SpaceInfo[] = [];
 
     const rowElement = loaded.row(
       listedSpace(true),
@@ -302,14 +302,14 @@ describe('row', () => {
       {
         ...stateWith(),
         interaction: reorder(
-          (space, ids) => {
-            starts.push([space, ids]);
+          (space) => {
+            starts.push(space);
           },
           (space) => {
             moves.push(space);
           },
-          (space, ids) => {
-            drops.push([space, ids]);
+          (space) => {
+            drops.push(space);
           },
         ),
       },
@@ -328,13 +328,9 @@ describe('row', () => {
 
     rowElement.mouseHandlers['on_mouse_up:left']?.[0]?.({}, {});
 
-    expect(starts).toHaveLength(1);
-    expect(starts[0]?.[0].id).toBe('a');
-    expect(starts[0]?.[1]).toEqual(['a', 'b']);
+    expect(starts.map((space) => space.id)).toEqual(['a']);
     expect(moves.map((space) => space.id)).toEqual(['a']);
-    expect(drops).toHaveLength(1);
-    expect(drops[0]?.[0].id).toBe('a');
-    expect(drops[0]?.[1]).toEqual(['a', 'b']);
+    expect(drops.map((space) => space.id)).toEqual(['a']);
   });
 });
 

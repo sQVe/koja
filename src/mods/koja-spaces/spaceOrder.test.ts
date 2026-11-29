@@ -66,8 +66,10 @@ const allIds = (list: ListedSpace[]): string[] => list.map((row) => row.space.id
 describe('sidebar order publishing', () => {
   test('publishes the shown spaces top to bottom, project by project', () => {
     const store = memoryStore();
+    const order = createOrderPublisher(store.set);
 
-    createOrderPublisher(store.set).publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja', 'first-worktree', 'second-worktree'],
@@ -79,8 +81,10 @@ describe('sidebar order publishing', () => {
   test('keeps the main space of a folded project shown and publishes its other spaces as hidden', () => {
     const store = memoryStore();
     const folded = [repositoryOf(null, repoPath).key];
+    const order = createOrderPublisher(store.set);
 
-    createOrderPublisher(store.set).publish(projectsOf(repoList(), folded), allIds(repoList()));
+    order.plan(projectsOf(repoList(), folded), allIds(repoList()));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja'],
@@ -100,7 +104,10 @@ describe('sidebar order publishing', () => {
       listed('tau', otherRepo),
     ];
 
-    createOrderPublisher(store.set).publish(projectsOf(list), allIds(list));
+    const order = createOrderPublisher(store.set);
+
+    order.plan(projectsOf(list), allIds(list));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['koja', 'koja-worktree', 'tau', 'tau-worktree'],
@@ -113,7 +120,10 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const list = [listed('first-worktree', gitOf(true)), listed('second-worktree', gitOf(true))];
 
-    createOrderPublisher(store.set).publish(projectsOf(list), allIds(list));
+    const order = createOrderPublisher(store.set);
+
+    order.plan(projectsOf(list), allIds(list));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['first-worktree', 'second-worktree'],
@@ -129,8 +139,10 @@ describe('sidebar order publishing', () => {
       writes.push(value);
     });
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
-    order.publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
 
     expect(writes).toHaveLength(1);
   });
@@ -140,8 +152,10 @@ describe('sidebar order publishing', () => {
     const order = createOrderPublisher(store.set);
     const folded = [repositoryOf(null, repoPath).key];
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
-    order.publish(projectsOf(repoList(), folded), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
+    order.plan(projectsOf(repoList(), folded), allIds(repoList()));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja'],
@@ -155,8 +169,10 @@ describe('sidebar order publishing', () => {
     const order = createOrderPublisher(store.set);
     const shorter = repoList().filter((row) => row.space.id !== 'second-worktree');
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
-    order.publish(projectsOf(shorter), allIds(shorter));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
+    order.plan(projectsOf(shorter), allIds(shorter));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja', 'first-worktree'],
@@ -171,8 +187,10 @@ describe('sidebar order publishing', () => {
     const folded = [repositoryOf(null, repoPath).key];
     const shorter = repoList().filter((row) => row.space.id !== 'second-worktree');
 
-    order.publish(projectsOf(repoList(), folded), allIds(repoList()));
-    order.publish(projectsOf(repoList(), folded), allIds(shorter));
+    order.plan(projectsOf(repoList(), folded), allIds(repoList()));
+    order.flush();
+    order.plan(projectsOf(repoList(), folded), allIds(shorter));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja'],
@@ -187,7 +205,8 @@ describe('sidebar order publishing', () => {
 
     expect(order.published()).toBeNull();
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
     order.clear();
 
     expect(order.published()).toBeNull();
@@ -197,7 +216,9 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const order = createOrderPublisher(store.set);
 
-    const written = order.publish(projectsOf(repoList()), allIds(repoList()));
+    const written = order.plan(projectsOf(repoList()), allIds(repoList()));
+
+    order.flush();
 
     expect(order.published()).toEqual(written);
     expect(readSpaceOrder(store.get)).toEqual(written);
@@ -207,7 +228,8 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const order = createOrderPublisher(store.set);
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
     order.clear();
 
     expect(readSpaceOrder(store.get)).toBeNull();
@@ -217,14 +239,66 @@ describe('sidebar order publishing', () => {
     const store = memoryStore();
     const order = createOrderPublisher(store.set);
 
-    order.publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
     order.clear();
-    order.publish(projectsOf(repoList()), allIds(repoList()));
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
 
     expect(readSpaceOrder(store.get)).toEqual({
       shown: ['notes', 'koja', 'first-worktree', 'second-worktree'],
       hidden: [],
       roots: ['notes', 'koja'],
     });
+  });
+
+  test('planning an order writes nothing', () => {
+    const store = memoryStore();
+
+    createOrderPublisher(store.set).plan(projectsOf(repoList()), allIds(repoList()));
+
+    expect(store.values['spaces.order']).toBeUndefined();
+  });
+
+  test('a flush writes the planned order once', () => {
+    const store = memoryStore();
+    const order = createOrderPublisher(store.set);
+
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
+
+    expect(readSpaceOrder(store.get)).toEqual({
+      shown: ['notes', 'koja', 'first-worktree', 'second-worktree'],
+      hidden: [],
+      roots: ['notes', 'koja'],
+    });
+  });
+
+  test('does not report an order as published when the write throws', () => {
+    const order = createOrderPublisher(() => {
+      throw new Error('write failed');
+    });
+
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+
+    expect(() => {
+      order.flush();
+    }).toThrow('write failed');
+
+    expect(order.published()).toBeNull();
+  });
+
+  test('a second flush writes nothing', () => {
+    const writes: unknown[] = [];
+
+    const order = createOrderPublisher((_key, value) => {
+      writes.push(value);
+    });
+
+    order.plan(projectsOf(repoList()), allIds(repoList()));
+    order.flush();
+    order.flush();
+
+    expect(writes).toHaveLength(1);
   });
 });

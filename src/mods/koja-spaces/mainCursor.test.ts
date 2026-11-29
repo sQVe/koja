@@ -12,14 +12,18 @@ import {
   resetKojaSpaces,
   restoreKojaSpaces,
   rowHeightSmall,
+  runTimers,
   selected,
   send,
   setupKojaSpaces,
+  showFacts,
   space,
   spaceChildIndex,
   spaceNames,
   state,
+  storedFacts,
 } from '../../../tests/kojaSpacesView.ts';
+import { placeOf } from '../../data/gitIdentity.ts';
 
 await setupKojaSpaces();
 
@@ -140,6 +144,8 @@ describe('koja-spaces list cursor', () => {
     expect(spaceNames(view)).toEqual(['name-b']);
     expect(drawnTexts(view.render())).toContain('7 more');
 
+    runTimers(250);
+
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['b'],
       hidden: ['a', 'c', 'd', 'e', 'f', 'g', 'h'],
@@ -153,6 +159,8 @@ describe('koja-spaces list cursor', () => {
     const view = await loadView();
 
     expect(spaceNames(view)).toEqual(['name-a', 'name-c', 'name-w']);
+
+    runTimers(250);
 
     expect(state.sharedValues['spaces.order']).toEqual({
       shown: ['a', 'c', 'w'],
@@ -185,6 +193,30 @@ describe('koja-spaces list cursor', () => {
     expect(cursorNames(view)).toEqual(['name-w']);
     expect(plain).toBeGreaterThanOrEqual(3);
     expect(state.scrollCalls).toEqual([plain]);
+  });
+
+  test('a draw with no cursor row keeps the pending reveal until the rows return', async () => {
+    const view = await loadView();
+    const spaces = state.spaceList;
+    const facts = storedFacts([]);
+
+    for (const entry of spaces) {
+      facts.git.places[placeOf(entry.machine, entry.folder).key] = { kind: 'none' };
+    }
+
+    showFacts(facts);
+
+    await send('list-down');
+    await send('list-down');
+
+    state.spaceList = [];
+    view.render();
+
+    state.spaceList = spaces;
+    view.render();
+
+    expect(cursorNames(view)).toEqual(['name-d']);
+    expect(state.scrollCalls).toContain(spaceChildIndex(view, 'd'));
   });
 
   test('the draw in which the sidebar became marked asks to show the cursor row, once', async () => {

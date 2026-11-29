@@ -18,9 +18,23 @@ const startIndex = (
   cursor: string | null,
   active: string | null,
 ): number => {
-  const candidates = [cursor, active].map((id) => (id === null ? -1 : shown.indexOf(id)));
+  if (cursor !== null) {
+    const index = shown.indexOf(cursor);
 
-  return candidates.find((index) => index >= 0) ?? 0;
+    if (index !== -1) {
+      return index;
+    }
+  }
+
+  if (active !== null) {
+    const index = shown.indexOf(active);
+
+    if (index !== -1) {
+      return index;
+    }
+  }
+
+  return 0;
 };
 
 export const cursorRow = (
