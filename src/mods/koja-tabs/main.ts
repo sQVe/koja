@@ -417,12 +417,12 @@ export default class Tabs extends View {
     const normalMode = inNormalMode(shared);
     const visiblePanels = panels.filter((panel) => enabled.includes(panel.id));
     const panelButtons = visiblePanels.map((panel) => this.panelButton(panel, root));
-    const modeToken = normalMode ? 'blocked' : 'ansi2';
-    const modeLabel = normalMode ? 'Normal' : 'Insert';
 
-    const modeMark = h_flex()
-      .mx(spacing.small)
-      .child(modePill({ label: modeLabel, tone: modeToken }));
+    const mode: { label: string; tone: 'blocked' | 'ansi2' } = normalMode
+      ? { label: 'Normal', tone: 'blocked' }
+      : { label: 'Insert', tone: 'ansi2' };
+
+    const modeMark = h_flex().mx(spacing.small).child(modePill(mode));
 
     return h_flex()
       .flex_none()
