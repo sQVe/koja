@@ -8,7 +8,11 @@ import {
   drawn,
   drawnIcons,
   drawnTexts,
+  drawnTooltips,
   drawnTree,
+  elementsWithStyle,
+  elementWithText,
+  numberStyle,
 } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
@@ -169,7 +173,7 @@ const hostOf = (overrides: Partial<ProjectRowsHostLike>): ProjectRowsHostLike =>
 const drawnOf = (overrides: Partial<ProjectRowsHostLike>): DrawnElement =>
   drawnTree(loaded.projectRows(hostOf(overrides)));
 
-const pullError = 'Could not read PRs';
+const pullError = 'Could not read PRs. Showing the last known facts.';
 
 describe('projectRows', () => {
   test('a project with only its main space draws its header and no space row', () => {
@@ -278,6 +282,43 @@ describe('projectRows', () => {
     expect(texts.filter((text) => text === pullError)).toHaveLength(1);
   });
 
+  test('a failed read line starts at the header text, out of the mark column', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+
+    const tree = drawnOf({ projects, pullFailed: () => true });
+
+    const line = elementsWithStyle(tree, 'pl').find((part) => drawnTexts(part).includes(pullError));
+
+    const header = elementsWithStyle(tree, 'id').find((part) =>
+      String(part.styles['id']?.[0]).startsWith('project-'),
+    );
+
+    if (line === undefined || header === undefined) {
+      throw new Error('The tree draws no failed read line under its project header.');
+    }
+
+    const headerEdge =
+      numberStyle(header, 'mx') +
+      numberStyle(header, 'border') +
+      numberStyle(header, 'pl') +
+      numberStyle(header.kids[0], 'w') +
+      numberStyle(header, 'gap');
+
+    expect(numberStyle(line, 'pl')).toBe(headerEdge);
+  });
+
+  test('a failed read line wraps its text instead of cutting it', () => {
+    const projects = projectsOf([listed('a', 'koja')]);
+    const tree = drawnOf({ projects, pullFailed: () => true });
+    const text = elementWithText(tree, pullError);
+
+    if (text === null) {
+      throw new Error('The tree draws no failed read line text.');
+    }
+
+    expect(text.styles['truncate']).toBeUndefined();
+  });
+
   test('Retry calls the PR retry once with the project git', () => {
     const projects = projectsOf([listed('a', 'koja')]);
     const retried: unknown[] = [];
@@ -360,6 +401,14 @@ describe('projectRows', () => {
     expect(hovers).toEqual([[id, true]]);
     expect(drawnIcons(still)).not.toContain('chevron-down.svg');
     expect(drawnIcons(hovered)).toContain('chevron-down.svg');
+  });
+
+  test('a project header gives its full project name as a tooltip', () => {
+    const tree = drawnOf({
+      projects: projectsOf([listed('a', 'stack-repo-with-a-long-name')]),
+    });
+
+    expect(drawnTooltips(tree)).toEqual(['stack-repo-with-a-long-name']);
   });
 
   test('draws Loading while no project shows and a space still waits', () => {

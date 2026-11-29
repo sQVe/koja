@@ -4,7 +4,7 @@ import { div } from 'gpui-kit';
 
 import { highlightRuns } from './highlight.ts';
 import { formatKeys } from './keys.ts';
-import type { Color } from './palette.ts';
+import type { Color, ThemeToken } from './palette.ts';
 import { spacing, textSize } from './size.ts';
 import { withTextRole } from './textRole.ts';
 import { colors } from './theme.ts';
@@ -26,10 +26,14 @@ export const bodyText = (text: string, color = colors().muted): Element =>
     .child(text);
 
 // A link that must fit a narrow space cuts in the middle so both ends stay visible.
-export const linkText = (text: string, cut?: 'middle'): Element => {
+export const linkText = (
+  text: string,
+  cut?: 'middle',
+  color: ThemeToken = 'foreground',
+): Element => {
   const cuts = cut === 'middle';
   const box = cuts ? div().min_w(0) : div().flex_none();
-  const link = withTextRole(box, 'detail', 'foreground').underline().cursor_pointer().child(text);
+  const link = withTextRole(box, 'detail', color).underline().cursor_pointer().child(text);
 
   if (!cuts) {
     return link;

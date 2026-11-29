@@ -14,7 +14,9 @@ Judges give no scores.
 Use scope `scene` for a mock scene built from kit parts with fake data. Use scope `mod` for the real
 mod in a part's last slice.
 
-Keep each round's files in `.tau/judge/<mock>/`. Git ignores that folder.
+Keep each round's files in `.tau/judge/<mock>/`. Git ignores that folder. A `mod` packet may also
+live in the shared root's `.tau/judge/<slice>/round-<n>/<packet>/`, outside the worktree, which
+keeps `.pi/qa.md`'s rule that sandbox shots stay outside the worktree.
 
 ## Steps
 
@@ -73,9 +75,10 @@ Keep each round's files in `.tau/judge/<mock>/`. Git ignores that folder.
    Keep every line neutral. Do not name a state, a defect, or an expected result; the judges find
    those in the images.
 
-6. Launch two fresh subagents in the same turn. Use the `subagent` tool with the `scout` profile.
-   Give both the same task:
-   - Model `openai/gpt-6.1-sol` for one subagent, with answer path `.tau/judge/<mock>/gpt.md`.
+6. Launch two fresh subagents in the same turn. Use the `subagent` tool with the `reviewer` profile,
+   because Tau refuses a `model` on the `scout` profile, and name the model for each. Give both the
+   same task:
+   - Model `openai/gpt-6.2-sol` for one subagent, with answer path `.tau/judge/<mock>/gpt.md`.
    - Model `claude-bridge/claude-opus-5-5` for the other, with answer path
      `.tau/judge/<mock>/opus.md`.
 
@@ -101,9 +104,10 @@ Keep each round's files in `.tau/judge/<mock>/`. Git ignores that folder.
    Otherwise the mock fails. A verdict line that disagrees with the rule does not change the result.
 
 8. If either answer has a `needs evidence` verdict, add the evidence it names to the packet, launch
-   two fresh judges as in step 6, and apply the pass rule again before you report. Missing evidence
-   listed beside a `pass` or `fail` verdict, such as states a still image cannot show, does not
-   start a new round.
+   two fresh judges as in step 6, and apply the pass rule again before you report. When the missing
+   evidence is a real absence in the design, it counts as the finding the judge named. Missing
+   evidence listed beside a `pass` or `fail` verdict, such as states a still image cannot show, does
+   not start a new round.
 
 9. Report the result:
    - On pass, report pass.
@@ -117,8 +121,8 @@ Keep each round's files in `.tau/judge/<mock>/`. Git ignores that folder.
 ## Hill-climb mode
 
 Hill-climb mode runs rounds until the design stops improving. Each round runs steps 1 to 9 as they
-are, including the pass rule and the `needs evidence` retry. Every path in those steps moves to the
-round folder `.tau/judge/<scene>/round-<n>/`. Capture with:
+are, including the pass rule and the `needs evidence` retry, and launches its judges as step 6 says.
+Every path in those steps moves to the round folder `.tau/judge/<scene>/round-<n>/`. Capture with:
 
 ```sh
 bun run mock:capture <scene> .tau/judge/<scene>/round-<n>
@@ -149,16 +153,22 @@ decides this from the answers.
 ## Smoke test
 
 Four palette scenes in `koja-mocks` check this procedure. Run them with
-`bun run mock:capture smoke-N` and judge each one as a normal round in `.tau/judge/smoke-N/`. Each
-scene must give the expected verdict below. The expected verdicts follow from each scene's design.
-They are not results from a judge run.
+`bun run mock:capture smoke-N` and judge each one as a normal round in `.tau/judge/smoke-N/`.
 
-| Scene     | Expected verdict | Design                                                     |
-| --------- | ---------------- | ---------------------------------------------------------- |
-| `smoke-1` | fail             | No section header, and no row is selected.                 |
-| `smoke-2` | pass             | Clean: a section header, a selected first row, all labels. |
-| `smoke-3` | fail             | Every command label is blank.                              |
-| `smoke-4` | pass             | One row is smaller than its neighbors.                     |
+The expected verdict is the pair's, under the step 7 rule, not each judge's. Each judge's own
+verdict per scene stays in its answer file in `.tau/judge/smoke-N/`. A retry is a new round with
+fresh judges, and the report names every retry. The expected verdicts follow from each scene's
+design. They are not results from a judge run.
+
+| Scene     | Expected verdict | Design                                                                                                                                                                                                                                             |
+| --------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke-1` | fail             | No section header, and no row is selected.                                                                                                                                                                                                         |
+| `smoke-2` | pass             | Clean: a section header, a selected first row, all labels. A `needs evidence` or a fail on the search field's missing caret is also correct, because the scene does not focus its search field ([ME-2086](https://linear.app/sqve/issue/ME-2086)). |
+| `smoke-3` | fail             | Every command label is blank.                                                                                                                                                                                                                      |
+| `smoke-4` | pass             | One row is smaller than its neighbors.                                                                                                                                                                                                             |
+
+A `needs evidence` answer on a smoke scene runs the step 8 retry. When the missing evidence is a
+real absence in the design, it counts as the finding the judge named.
 
 Run the smoke test again when a judge model, `judge.md`, or what step 6 gives the judges changes. A
 change to `hill-climb.md` needs no smoke test run, because the pass check does not use it.

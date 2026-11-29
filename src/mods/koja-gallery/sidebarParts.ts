@@ -30,12 +30,37 @@ interface HeaderLook {
 }
 
 const sampleLayers: StackCardPull[] = [
-  { number: 504, ticket: null, title: 'Two-line rows', checkedOut: false, end: null },
-  { number: 507, ticket: null, title: 'Stack panel', checkedOut: false, end: 'merge' },
-  { number: 509, ticket: null, title: 'Narrow rail', checkedOut: false, end: 'review' },
+  { number: 504, ticket: null, title: 'Two-line rows', checkedOut: false, merged: true, end: null },
+  {
+    number: 507,
+    ticket: null,
+    title: 'Stack panel',
+    checkedOut: false,
+    merged: false,
+    end: 'merge',
+  },
+  {
+    number: 509,
+    ticket: null,
+    title: 'Narrow rail',
+    checkedOut: false,
+    merged: false,
+    end: 'review',
+  },
 ];
 
 const sampleLink = { ticket: 'ME-1175', pull: 504 } as const;
+
+const sampleTotal = 8;
+
+const sampleProgress = {
+  merged: sampleLayers.filter((pull) => pull.merged).length,
+  total: sampleLayers.length,
+};
+
+const samplePullStatus = 'Checks passing';
+
+const sampleStack = { work: 'failing' as const, pull: 503 };
 
 const pullLabel = (pull: number): string => `#${pull}`;
 
@@ -57,7 +82,7 @@ const spaceRows = (): Element[] => [
     cursor: true,
     start: spaceMark('working'),
     label: 'Tau workflow sidebar',
-    end: [stackProgress({ merged: 3, total: 8, label: 'count' }), workIcon('merge')],
+    end: [stackProgress({ ...sampleProgress, label: 'count' }), workIcon('merge')],
   }),
   listRow({
     size: 'small',
@@ -65,7 +90,7 @@ const spaceRows = (): Element[] => [
     state: 'selected',
     start: spaceMark('idle'),
     label: 'Stack panel',
-    end: [stackProgress({ merged: 5, total: 8, label: 'count' }), workIcon('review')],
+    end: [stackProgress({ merged: 5, total: sampleTotal, label: 'count' }), workIcon('review')],
   }),
   listRow({
     size: 'small',
@@ -108,8 +133,8 @@ export const sidebarParts = (): Element[] => {
   const progressBars = h_flex()
     .gap(spacing.large)
     .items_center()
-    .child(stackProgress({ merged: 3, total: 8, label: 'count' }))
-    .child(stackProgress({ merged: 3, total: 8, label: 'merged' }))
+    .child(stackProgress({ ...sampleProgress, label: 'count' }))
+    .child(stackProgress({ ...sampleProgress, label: 'merged' }))
     .child(stackProgress({ merged: 0, total: 0, label: 'count' }));
 
   const links = h_flex()
@@ -167,8 +192,10 @@ export const sidebarParts = (): Element[] => {
       partsFrame([
         spaceFooter({
           title: 'Tau workflow sidebar',
-          progress: { merged: 3, total: 8 },
-          links: [linkText(sampleLink.ticket), linkText(pullLabel(sampleLink.pull))],
+          progress: sampleProgress,
+          pull: { link: linkText(pullLabel(sampleLink.pull)), status: samplePullStatus },
+          stack: sampleStack,
+          links: [linkText(sampleLink.ticket)],
         }),
         spaceFooter({ title: 'Notes', links: [linkText('ME-1180')] }),
       ]),
@@ -178,9 +205,7 @@ export const sidebarParts = (): Element[] => {
       stackCard({
         title: 'Tau workflow sidebar',
         project: 'koja',
-        merged: [],
         pulls: sampleLayers,
-        total: 8,
       }),
     ),
   ];

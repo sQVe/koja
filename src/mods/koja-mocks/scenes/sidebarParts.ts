@@ -19,9 +19,10 @@ import {
   viewSwitch,
   workIcon,
 } from '../../../kit/index.ts';
+import type { WorkNeed } from '../../../kit/index.ts';
 import { stackCardFixture } from '../stackCardFixture.ts';
-import type { FakeProject, FakeSpace, RowLook } from './sidebarPartsData.ts';
-import { fakeProjects, selectedLinks } from './sidebarPartsData.ts';
+import type { FakeProject, FakeSpace, FakeStack, RowLook } from './sidebarPartsData.ts';
+import { fakeProjects, selectedLinks, selectedPull } from './sidebarPartsData.ts';
 
 const views = [
   { id: 'projects', label: 'Projects' },
@@ -51,16 +52,36 @@ const hoveredRowCenter = (): number => {
   return top;
 };
 
+const stackNeedOf = (stack: FakeStack | undefined): { work: WorkNeed; pull: number } | null =>
+  stack !== undefined && 'work' in stack ? { work: stack.work, pull: stack.pull } : null;
+
+const stackProgressOf = (stack: FakeStack): { merged: number; total: number } => ({
+  merged: stack.merged,
+  total: stack.total,
+});
+
+const workMarkOf = (space: FakeSpace): Element => {
+  const stackNeed = stackNeedOf(space.stack);
+
+  if (space.need !== undefined) {
+    return workIcon(space.need);
+  }
+
+  if (stackNeed !== null) {
+    return workIcon(stackNeed.work, { pull: stackNeed.pull, stack: true });
+  }
+
+  return emptyWorkSlot();
+};
+
 const spaceEnd = (space: FakeSpace): Element[] => {
   const end: Element[] = [];
 
   if (space.stack !== undefined) {
-    end.push(stackProgress({ ...space.stack, label: 'count' }));
+    end.push(stackProgress({ ...stackProgressOf(space.stack), label: 'count' }));
   }
 
-  const needSlot = space.need === undefined ? emptyWorkSlot() : workIcon(space.need);
-
-  end.push(needSlot);
+  end.push(workMarkOf(space));
 
   return end;
 };
@@ -107,12 +128,17 @@ const switchLine = (): Element =>
 const spacesWithLook = (look: RowLook): FakeSpace[] =>
   fakeProjects.flatMap((project) => project.spaces).filter((space) => space.look === look);
 
-const selectedFooter = (selected: FakeSpace): Element =>
-  spaceFooter({
+const selectedFooter = (selected: FakeSpace): Element => {
+  const stackNeed = stackNeedOf(selected.stack);
+
+  return spaceFooter({
     title: selected.title,
-    ...(selected.stack === undefined ? {} : { progress: selected.stack }),
+    ...(selected.stack === undefined ? {} : { progress: stackProgressOf(selected.stack) }),
+    pull: { link: linkText(`#${selectedPull.number}`), status: selectedPull.status },
+    ...(stackNeed === null ? {} : { stack: stackNeed }),
     links: selectedLinks.map((link) => linkText(link)),
   });
+};
 
 const sidebar = (): Element => {
   const groups = v_flex()

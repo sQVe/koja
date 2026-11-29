@@ -1,9 +1,10 @@
 import type { DataState } from '../src/data/consumer.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../src/data/gitIdentity.ts';
+import type { StackNeed } from '../src/data/pullNeeds.ts';
 import type { Pull } from '../src/data/pulls.ts';
 import { emptyFacts, snapshotVersion } from '../src/data/snapshot.ts';
 import type { TicketFacts } from '../src/data/snapshot.ts';
-import type { SpaceStack } from '../src/data/spaceStack.ts';
+import type { OwnPull, SpaceStack } from '../src/data/spaceStack.ts';
 import type { ListModel, RowModel } from '../src/mods/koja-spaces/listModel.ts';
 import {
   groupProjects,
@@ -11,6 +12,7 @@ import {
   shownRows,
   shownSpaces,
 } from '../src/mods/koja-spaces/projects.ts';
+import { ownPullStatus } from '../src/mods/koja-spaces/pullStatus.ts';
 import type { GitInfo, ListedSpace } from '../src/mods/koja-spaces/tree.ts';
 import { space } from './kojaSpacesView.ts';
 import { stackOf, stackPullOf } from './pickerFixtures.ts';
@@ -50,31 +52,59 @@ const listedSpaceOf = (options: {
   };
 };
 
+const ownPullOf = (options: { pull?: Pull | null; stack?: SpaceStack | null }): OwnPull | null => {
+  const pull = options.pull ?? null;
+  const checkedOut = options.stack?.pulls.find((entry) => entry.checkedOut) ?? null;
+
+  if (checkedOut !== null) {
+    if (checkedOut.number === null) {
+      return null;
+    }
+
+    const own = pull !== null && pull.number === checkedOut.number ? pull : null;
+
+    return { number: checkedOut.number, url: checkedOut.url, pull: own };
+  }
+
+  return pull === null ? null : { number: pull.number, url: pull.url, pull };
+};
+
 export const rowModelOf = (options: {
   id: string;
   title?: string;
   pull?: Pull | null;
   ticket?: TicketFacts | null;
   stack?: SpaceStack | null;
+  need?: StackNeed | null;
+  needPull?: number | null;
+  failed?: boolean;
   linked?: boolean;
   branch?: string | null;
   folder?: string;
-}): RowModel => ({
-  row: listedSpaceOf({
-    id: options.id,
-    ...(options.linked === undefined ? {} : { linked: options.linked }),
-    ...(options.branch === undefined ? {} : { branch: options.branch }),
-    ...(options.folder === undefined ? {} : { folder: options.folder }),
-  }),
-  // `modelOf` fills the project name from the grouping, as the sidebar does.
-  project: '',
-  title: options.title ?? `name-${options.id}`,
-  pull: options.pull ?? null,
-  ticket: options.ticket ?? null,
-  ticketTitle: options.ticket?.title ?? null,
-  need: null,
-  stack: options.stack ?? null,
-});
+}): RowModel => {
+  const ownPull = ownPullOf(options);
+
+  return {
+    row: listedSpaceOf({
+      id: options.id,
+      ...(options.linked === undefined ? {} : { linked: options.linked }),
+      ...(options.branch === undefined ? {} : { branch: options.branch }),
+      ...(options.folder === undefined ? {} : { folder: options.folder }),
+    }),
+    // `modelOf` fills the project name from the grouping, as the sidebar does.
+    project: '',
+    title: options.title ?? `name-${options.id}`,
+    pull: ownPull?.pull ?? null,
+    ticket: options.ticket ?? null,
+    ticketTitle: options.ticket?.title ?? null,
+    need: options.need ?? null,
+    needPull: options.needPull ?? null,
+    ownPull,
+    ownStatus: ownPull === null ? null : ownPullStatus(ownPull.pull),
+    stack: options.stack ?? null,
+    failed: options.failed ?? false,
+  };
+};
 
 export const modelOf = (rows: RowModel[]): ListModel => {
   const projects = groupProjects(

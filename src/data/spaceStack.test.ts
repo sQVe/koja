@@ -10,7 +10,7 @@ import type { StackBranch } from './stacks.ts';
 
 interface Fixture {
   stack: string[];
-  branch: string;
+  branch: string | null;
   pulls?: Pull[];
   pullNumbers?: Record<string, number | null>;
   restacks?: Record<string, StackBranch['restack']>;
@@ -381,16 +381,123 @@ describe('worktreeStackFactsOf', () => {
   });
 
   test('gives the branch need for a worktree outside any stack', () => {
-    const facts = factsOf({
-      stack: [],
-      branch: 'me-1-one',
-      pulls: [pullFacts({ number: 11, headRefName: 'me-1-one', review: 'changesRequested' })],
-    });
+    const pull = pullFacts({ number: 11, headRefName: 'me-1-one', review: 'changesRequested' });
+
+    const facts = factsOf({ stack: [], branch: 'me-1-one', pulls: [pull] });
 
     expect(worktreeStackFactsOf(facts, worktree.key)).toEqual({
       stack: null,
       title: null,
       need: 'review',
+      ownPull: { number: 11, url: pull.url, pull },
     });
+  });
+
+  test('prefers the open pull request on the branch', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('main', 1, 'MERGED'), pullOf('main', 2, 'OPEN')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(2);
+  });
+
+  test('falls back to the newest when none is open', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('main', 1, 'MERGED'), pullOf('main', 2, 'CLOSED')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(1);
+  });
+
+  test('ignores a pull request on another branch', () => {
+    const facts = factsOf({
+      stack: [],
+      branch: 'main',
+      pulls: [pullOf('other', 1, 'OPEN'), pullOf('main', 2, 'OPEN')],
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(2);
+  });
+
+  test('answers null when only another branch has a pull request', () => {
+    const facts = factsOf({ stack: [], branch: 'main', pulls: [pullOf('other', 1, 'OPEN')] });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
+  });
+
+  test('answers null without a branch', () => {
+    const facts = factsOf({ stack: [], branch: null, pulls: [pullOf('main', 1, 'OPEN')] });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
+  });
+
+  test('answers null for a repository with no PR facts', () => {
+    const facts = { ...factsOf({ stack: [], branch: 'main' }), pulls: {} };
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
+  });
+
+  test('the own pull prefers the recorded number over a live fork', () => {
+    const fork = pullFacts({
+      number: 99,
+      headRefName: 'me-1-one',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    const recorded = pullFacts({
+      number: 11,
+      headRefName: 'me-1-one',
+      checks: { kind: 'read', value: 'failing' },
+    });
+
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pulls: [fork, recorded],
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toEqual({
+      number: 11,
+      url: recorded.url,
+      pull: recorded,
+    });
+  });
+
+  test('the own pull falls back to the recorded number when no head branch matches', () => {
+    const recorded = pullFacts({ number: 11, headRefName: 'me-1-old' });
+
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pulls: [recorded],
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull?.number).toBe(11);
+  });
+
+  test('the own pull keeps the recorded number when no pull carries it', () => {
+    const facts = factsOf({
+      stack: ['me-1-one'],
+      branch: 'me-1-one',
+      pullNumbers: { 'me-1-one': 11 },
+    });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toEqual({
+      number: 11,
+      url: null,
+      pull: null,
+    });
+  });
+
+  test('a stack branch with no pull has no own pull', () => {
+    const facts = factsOf({ stack: ['me-1-one'], branch: 'me-1-one' });
+
+    expect(worktreeStackFactsOf(facts, worktree.key)?.ownPull).toBeNull();
   });
 });

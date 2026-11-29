@@ -36,7 +36,10 @@ const modulePath = './workIcon.ts';
 
 const { emptyWorkSlot, workIcon } = (await import(modulePath)) as {
   emptyWorkSlot: () => DrawnElement;
-  workIcon: (need: WorkNeed, options?: { bare?: boolean }) => DrawnElement;
+  workIcon: (
+    need: WorkNeed,
+    options?: { bare?: boolean; pull?: number | null; stack?: boolean },
+  ) => DrawnElement;
 };
 
 afterAll(() => {
@@ -46,7 +49,7 @@ afterAll(() => {
 const needs: { need: WorkNeed; icon: string; color: string; tooltip: string }[] = [
   { need: 'conflict', icon: 'triangle-alert.svg', color: palette.blocked, tooltip: 'Conflict' },
   { need: 'failing', icon: 'circle-x.svg', color: palette.blocked, tooltip: 'CI failing' },
-  { need: 'review', icon: 'message-square.svg', color: palette.ansi3, tooltip: 'Review needed' },
+  { need: 'review', icon: 'message-square.svg', color: palette.ansi3, tooltip: 'Review feedback' },
   { need: 'restack', icon: 'layers.svg', color: palette.ansi3, tooltip: 'Restack needed' },
   { need: 'merge', icon: 'git-merge.svg', color: palette.done, tooltip: 'Ready to merge' },
 ];
@@ -73,6 +76,16 @@ describe('workIcon', () => {
 
     expect(tooltip?.path).toBeNull();
     expect(tooltip?.tooltipText).toBe('CI failing');
+  });
+
+  test('a need with a PR names that PR beside the need in its tooltip', () => {
+    expect(drawnTooltips(workIcon('failing', { pull: 503 }))).toEqual(['#503 · CI failing']);
+  });
+
+  test('a need raised by a lower stack PR says Stack before its PR', () => {
+    expect(drawnTooltips(workIcon('failing', { pull: 503, stack: true }))).toEqual([
+      'Stack: #503 · CI failing',
+    ]);
   });
 
   test('a bare need keeps no slot of its own, while the default keeps one', () => {

@@ -8,12 +8,14 @@ import type { DragState } from '../../kit/drag.ts';
 import { dragLine } from '../../kit/drag.ts';
 import type { DropMark, StackCardModel } from '../../kit/index.ts';
 import {
+  colors,
   controlSize,
   detailText,
   emptyWorkSlot,
   listRow,
   projectHeader,
   spaceMark,
+  spacing,
   stackCard,
   stackProgress,
   workIcon,
@@ -21,6 +23,7 @@ import {
 import type { Project } from './projects.ts';
 import { rowCut } from './rows.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
+import type { SetCardClosed } from './spaceMenu.ts';
 import { bindSpaceMenu } from './spaceMenu.ts';
 import type { ListedSpace } from './tree.ts';
 
@@ -46,8 +49,13 @@ export type RowInteraction =
 export interface RowState extends RowBaseState {
   title: string;
   need: StackNeed | null;
+  needPull: number | null;
+  // The row's PR facts come from a failed read, so its facts draw muted.
+  failed: boolean;
   progress: { merged: number; total: number } | null;
   card: StackCardModel | null;
+  cardClosedFor: string | null;
+  setCardClosed: SetCardClosed;
   links: SpaceLinks;
   interaction: RowInteraction;
 }
@@ -69,8 +77,63 @@ export interface HeaderState extends RowBaseState {
 const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): DropMark | undefined =>
   state.refused === id ? 'refused' : dragLine(state.drag, id, ids);
 
+const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
+  needPull !== null && needPull !== ownPull;
+
+// A failed Inbox row restores its project name and age and drops its progress, so its title keeps a
+// narrower floor than a working Inbox row's.
+const titleFloorOf = (projectName: string | null, failed: boolean): number | undefined => {
+  if (projectName === null) {
+    return undefined;
+  }
+
+  return failed ? controlSize.failedInboxRowLabelMinWidth : controlSize.rowLabelMinWidth;
+};
+
+// A failed Inbox row has no room for its progress once its project name and age are drawn.
+const dropsProgress = (projectName: string | null, failed: boolean): boolean =>
+  projectName !== null && failed;
+
 const projectDetail = (projectName: string): Element =>
-  detailText(projectName).max_w(controlSize.factValueMaxWidth).truncate();
+  detailText(projectName)
+    .flex_shrink(spacing.medium)
+    .min_w(spacing.xlarge)
+    .max_w(controlSize.factValueMaxWidth)
+    .truncate()
+    .tooltip(projectName);
+
+const projectAndAgeOf = (projectName: string | null, age: string | null): Element[] => {
+  const details: Element[] = [];
+
+  if (projectName !== null) {
+    details.push(projectDetail(projectName));
+  }
+
+  if (age !== null) {
+    details.push(detailText(age));
+  }
+
+  return details;
+};
+
+// A stack row's card lists the stack's titles, so its own title tooltip would cover them.
+const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
+  state.card === null ? { labelTooltip: state.title } : {};
+
+const needPullEndOf = (state: RowState, ownPull: number | null): Element[] => {
+  if (state.need === null || state.needPull === null) {
+    return [];
+  }
+
+  const number = `#${state.needPull}`;
+  const label = stackNeedOf(state.needPull, ownPull) ? `Stack ${number}` : number;
+
+  if (state.failed) {
+    return [detailText(label, colors().muted)];
+  }
+
+  return [detailText(label)];
+};
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
   element
@@ -110,8 +173,13 @@ const attachInteraction = (
   }
 };
 
-const cardWrap = (element: Element, space: SpaceInfo, card: StackCardModel | null): Element => {
-  if (card === null) {
+const cardWrap = (
+  element: Element,
+  space: SpaceInfo,
+  card: StackCardModel | null,
+  closed: boolean,
+): Element => {
+  if (card === null || closed) {
     return element;
   }
 
@@ -131,25 +199,26 @@ export const row = (
 ): Element => {
   const { space } = listed;
   const drop = dropMark(state, space.id, ids);
-  const end: Element[] = [];
+  const end = projectAndAgeOf(projectName, state.age);
 
-  if (projectName !== null) {
-    end.push(projectDetail(projectName));
+  if (state.progress !== null && !dropsProgress(projectName, state.failed)) {
+    end.push(stackProgress({ ...state.progress, label: 'count', muted: state.failed }));
   }
 
-  if (state.age !== null) {
-    end.push(detailText(state.age));
-  }
-
-  if (state.progress !== null) {
-    end.push(stackProgress({ ...state.progress, label: 'count' }));
-  }
-
-  const workSlot = state.need === null ? emptyWorkSlot() : workIcon(state.need);
+  const workSlot =
+    state.need === null
+      ? emptyWorkSlot()
+      : workIcon(state.need, {
+          pull: state.needPull,
+          muted: state.failed,
+          stack: stackNeedOf(state.needPull, pull?.number ?? null),
+        });
 
   end.push(workSlot);
+  end.push(...needPullEndOf(state, pull?.number ?? null));
 
   const rowState = space.active ? 'selected' : 'normal';
+  const labelMinWidth = titleFloorOf(projectName, state.failed);
 
   const element = listRow({
     size: 'small',
@@ -157,7 +226,9 @@ export const row = (
     state: rowState,
     start: spaceMark(listed.status),
     label: state.title,
+    ...titleTooltipOptionOf(state),
     cut: rowCut(space.named, pull, ticketTitle),
+    ...(labelMinWidth === undefined ? {} : { labelMinWidth }),
     ...(drop === undefined ? {} : { drop }),
     dragged: state.drag.source === space.id && state.drag.over !== space.id,
     cursor: state.cursor === space.id,
@@ -165,9 +236,15 @@ export const row = (
   }).id(`space-${space.id}`);
 
   attachInteraction(element, space, ids, state.interaction);
-  bindSpaceMenu(element, space, state.links);
+  bindSpaceMenu(element, space, state.links, state.setCardClosed);
 
-  return cardWrap(element, space, state.card);
+  element.on_hover((hovered, cx) => {
+    if (!hovered) {
+      state.setCardClosed(space.id, false, cx);
+    }
+  });
+
+  return cardWrap(element, space, state.card, state.cardClosedFor === space.id);
 };
 
 const foldable = (project: Project): boolean => project.spaces.length + project.hidden > 0;
@@ -201,7 +278,7 @@ export const headerRow = (
 
   attachReorder(element, state.reorder);
 
-  bindSpaceMenu(element, space, state.links);
+  bindSpaceMenu(element, space, state.links, null);
 
   if (foldable(project)) {
     element.on_hover((hovered, cx) => {

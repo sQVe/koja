@@ -1,6 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { drawnTexts, elementsWithId, elementsWithStyle, rightPress } from '../../../tests/drawn.ts';
+import {
+  drawnTexts,
+  elementsWithId,
+  elementsWithStyle,
+  elementWithText,
+  hoverOut,
+  rightPress,
+} from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
@@ -9,6 +16,7 @@ import {
   resetKojaSpaces,
   restoreKojaSpaces,
   setupKojaSpaces,
+  space,
   state,
 } from '../../../tests/kojaSpacesView.ts';
 import { rowOf, useStackSpaces } from '../../../tests/stackViewFixtures.ts';
@@ -52,7 +60,28 @@ describe('koja-spaces stack card', () => {
 
     expect(texts).toContain('#503');
     expect(texts).toContain('#504');
+    expect(texts).toContain('Fixture PR 504');
     expect(texts).toContain('#505');
+  });
+
+  test('a long stack row title stays readable in its card header', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+    const longName = 'A long named space title that the row cuts to fit its line';
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      { ...space('w', false, '/code/koja-top'), name: longName },
+    ];
+
+    const view = await loadView();
+    const card = cardOf(view, 'w');
+
+    if (card === null) {
+      throw new Error('The stack row draws no card.');
+    }
+
+    expect(elementWithText(card, longName)?.tooltipText).toBe(longName);
   });
 
   test("a stack space's row wraps its card with the space's id and a left anchor", async () => {
@@ -94,7 +123,91 @@ describe('koja-spaces stack card', () => {
 
     expect(texts).toContain('#503');
     expect(texts).toContain('#504');
+    expect(texts).toContain('Fixture PR 504');
     expect(texts).toContain('#505');
+  });
+});
+
+describe('koja-spaces stack card close', () => {
+  test('a right press on a row draws it without its stack card', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+  });
+
+  test('the card returns after the pointer leaves the row', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+
+    hoverOut(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).not.toBeNull();
+  });
+
+  test('a right press and an exit on the same rendered row reopen its card', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    const view = await loadView();
+    const row = rowOf(view, 'w');
+
+    rightPress(row, context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+
+    hoverOut(row, context);
+
+    expect(cardOf(view, 'w')).not.toBeNull();
+  });
+
+  test('leaving another row keeps the closed card closed', async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      space('w', false, '/code/koja-top'),
+      space('v', false, '/code/koja-top'),
+    ];
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'w'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+
+    hoverOut(rowOf(view, 'v'), context);
+
+    expect(cardOf(view, 'w')).toBeNull();
+  });
+
+  test("a right press on one row keeps the other rows' cards", async () => {
+    anotherOwner();
+    useStackSpaces(true);
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      space('w', false, '/code/koja-top'),
+      space('v', false, '/code/koja-top'),
+    ];
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'v'), context);
+
+    expect(cardOf(view, 'v')).toBeNull();
+    expect(cardOf(view, 'w')).not.toBeNull();
   });
 });
 

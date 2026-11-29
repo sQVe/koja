@@ -260,9 +260,14 @@ export const click = (element: DrawnElement, context: unknown = quietContext): v
   element.clickHandlers[0]?.({}, context);
 };
 
-const dispatchMouse = (element: DrawnElement, name: string, cx: unknown): void => {
+const dispatchMouse = (
+  element: DrawnElement,
+  name: string,
+  cx: unknown,
+  event: unknown = {},
+): void => {
   for (const handler of element.mouseHandlers[name] ?? []) {
-    handler({}, cx);
+    handler(event, cx);
   }
 };
 
@@ -272,9 +277,25 @@ export const press = (element: DrawnElement, cx: unknown): void => {
   dispatchMouse(element, 'on_mouse_up:left', cx);
 };
 
+// A right press at a window point, as Herdr reports it; the fake does not pass events to parents.
+export const rightPressAt = (
+  element: DrawnElement,
+  position: { x: number; y: number },
+  cx: unknown,
+): void => {
+  dispatchMouse(element, 'on_mouse_down:right', cx, { button: 'right', click_count: 1, position });
+};
+
 // A right press on the element alone; the fake does not pass events to parents.
 export const rightPress = (element: DrawnElement, cx: unknown): void => {
-  dispatchMouse(element, 'on_mouse_down:right', cx);
+  rightPressAt(element, { x: 0, y: 0 }, cx);
+};
+
+// The pointer leaving the element alone; the fake does not pass events to parents.
+export const hoverOut = (element: DrawnElement, cx: unknown): void => {
+  for (const handler of element.hoverHandlers) {
+    handler(false, cx);
+  }
 };
 
 export const openedUrls = (element: DrawnElement, text: string): string[] => {

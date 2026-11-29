@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { rightPress } from '../../../tests/drawn.ts';
+import { rightPress, rightPressAt } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
   loadView,
@@ -87,6 +87,10 @@ const pressRow = (view: FakeView, id: string): void => {
   rightPress(rowOf(view, id), context);
 };
 
+const pressRowAt = (view: FakeView, id: string, pointerY: number): void => {
+  rightPressAt(rowOf(view, id), { x: 100, y: pointerY }, context);
+};
+
 const rowLinks = {
   tab: 'space',
   target: { id: 'w' },
@@ -127,6 +131,40 @@ describe('koja-spaces space menu links', () => {
         },
       }),
     ]);
+  });
+
+  test('a space menu opens at the sidebar edge, at the pointer height', async () => {
+    useStackLinks();
+    state.sidebarWidth = 268;
+
+    const view = await loadView();
+
+    pressRowAt(view, 'w', 120);
+
+    expect(state.overlayCalls).toEqual([expect.objectContaining({ at: { x: 268, y: 120 } })]);
+  });
+
+  test('a project header menu opens at the same edge', async () => {
+    useStackLinks();
+    state.sidebarWidth = 300;
+
+    const view = await loadView();
+
+    pressRowAt(view, 'm', 48);
+
+    expect(state.overlayCalls).toEqual([expect.objectContaining({ at: { x: 300, y: 48 } })]);
+  });
+
+  test('the menu edge follows the app zoom', async () => {
+    useStackLinks();
+    state.sidebarWidth = 268;
+    state.zoom = 2;
+
+    const view = await loadView();
+
+    pressRowAt(view, 'w', 120);
+
+    expect(state.overlayCalls).toEqual([expect.objectContaining({ at: { x: 536, y: 120 } })]);
   });
 
   test('an Inbox row opens the menu with the same links', async () => {

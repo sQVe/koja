@@ -8,8 +8,10 @@ import {
   drawn,
   drawnIcons,
   drawnTexts,
+  drawnTooltips,
   elementWithIcon,
   elementWithText,
+  elementWithTooltip,
   elementsWithBorder,
   press,
   spinning,
@@ -137,6 +139,19 @@ describe('projectHeader', () => {
 
     expect(drawnTexts(folded)).toContain('2 more');
     expect(drawnTexts(open)).not.toContain('2 more');
+  });
+
+  test('the name carries its full text as a tooltip, and the machine does not', () => {
+    const fold = projectHeader(options);
+    const space = projectHeader(spaceOptions({}));
+    const remote = projectHeader({ ...options, machine: 'build-box' });
+    const tip = elementWithTooltip(remote);
+
+    expect(drawnTooltips(fold)).toEqual(['koja']);
+    expect(drawnTooltips(space)).toEqual(['koja']);
+    expect(drawnTooltips(remote)).toEqual(['koja']);
+    expect(tip?.texts).toEqual(['koja']);
+    expect(drawnTexts(tip ?? drawn())).not.toContain('build-box');
   });
 
   test('fold headers show directional drop lines and dim only while dragged', () => {

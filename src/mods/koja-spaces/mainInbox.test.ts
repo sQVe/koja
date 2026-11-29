@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { click, clickablesWithText, drawnTexts, elementsWithId } from '../../../tests/drawn.ts';
+import {
+  click,
+  clickablesWithText,
+  drawnTexts,
+  elementsWithId,
+  elementsWithStyle,
+} from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
@@ -18,6 +24,7 @@ import {
   storedFacts,
 } from '../../../tests/kojaSpacesView.ts';
 import { placeOf } from '../../data/gitIdentity.ts';
+import { spacing } from '../../kit/size.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
@@ -111,6 +118,28 @@ describe('koja-spaces Inbox view', () => {
 
     expect(drawnTexts(row)).toContain('herdr');
     expect(drawnTexts(row)).not.toContain('upstream');
+  });
+
+  test('an Inbox row gives its title a floor and lets the project name shrink', async () => {
+    state.store.set(sidebarViewKey, 'inbox');
+
+    const view = await loadView();
+    const row = elementsWithId(view.render(), 'space-c')[0] as DrawnElement;
+    const title = elementsWithStyle(row, 'flex_1')[0];
+    const project = elementsWithStyle(row, 'flex_shrink')[0];
+    const titleFloor = Number(title?.styles['min_w']?.[0] ?? 0);
+    const projectFloor = Number(project?.styles['min_w']?.[0] ?? 0);
+
+    expect(titleFloor).toBeGreaterThan(projectFloor);
+    expect(projectFloor).toBe(spacing.xlarge);
+  });
+
+  test('a Projects row keeps no label floor', async () => {
+    const view = await loadView();
+    const row = elementsWithId(view.render(), 'space-c')[0] as DrawnElement;
+    const title = elementsWithStyle(row, 'flex_1')[0];
+
+    expect(title?.styles['min_w']?.[0]).toBe(0);
   });
 
   test('the cursor moves in Inbox order', async () => {

@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { click, clickablesWithText, drawnTexts } from '../../../tests/drawn.ts';
+import {
+  click,
+  clickablesWithText,
+  drawnTexts,
+  elementWithText,
+  elementsWithId,
+} from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import {
   anotherOwner,
@@ -21,6 +27,7 @@ import { repositoryOf } from '../../data/gitIdentity.ts';
 import type { PullRetryRequest } from '../../data/pullRetry/pullRetry.ts';
 import { pullRetryOutcomesKey, pullRetryRequestsKey } from '../../data/pullRetry/pullRetry.ts';
 import type { RepositoryPulls } from '../../data/snapshot.ts';
+import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
 
@@ -109,13 +116,60 @@ describe('koja-spaces pull facts', () => {
     expect(drawnTexts(view.render())).toContain('Fixture pull request');
   });
 
+  test('a row title carries its full text as a tooltip', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [fixturePull], failed: false });
+
+    state.spaceList = [
+      space('m', true, '/code/koja'),
+      { ...space('w', false, '/code/koja-fix'), named: false },
+    ];
+
+    const view = await loadView();
+    const [row] = elementsWithId(view.render(), 'space-w');
+
+    if (row === undefined) {
+      throw new Error('The sidebar draws no row for the space.');
+    }
+
+    expect(elementWithText(row, 'Fixture pull request')?.tooltipText).toBe('Fixture pull request');
+  });
+
   test("shows Could not read PRs from the snapshot's failed PR facts", async () => {
     anotherOwner();
     usePullFacts({ pulls: [], failed: true });
 
     const view = await loadView();
 
-    expect(drawnTexts(view.render())).toContain('Could not read PRs');
+    expect(drawnTexts(view.render())).toContain(
+      'Could not read PRs. Showing the last known facts.',
+    );
+  });
+
+  test('shows one Could not read PRs line in Inbox for a failed repository', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [], failed: true });
+    state.store.set(sidebarViewKey, 'inbox');
+
+    const view = await loadView();
+
+    const lines = drawnTexts(view.render()).filter(
+      (text) => text === 'Could not read PRs for koja. Showing the last known facts.',
+    );
+
+    expect(lines).toHaveLength(1);
+  });
+
+  test('Inbox draws no failed read line when the PR read worked', async () => {
+    anotherOwner();
+    usePullFacts({ pulls: [fixturePull], failed: false });
+    state.store.set(sidebarViewKey, 'inbox');
+
+    const view = await loadView();
+    const texts = drawnTexts(view.render());
+    const shown = texts.some((text) => text.startsWith('Could not read PRs'));
+
+    expect(shown).toBe(false);
   });
 
   test("Retry writes one request with this copy's consumer and the repository key", async () => {

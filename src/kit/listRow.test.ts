@@ -12,9 +12,12 @@ interface RowOptions {
   inset: boolean;
   state: 'normal' | 'selected' | 'disabled';
   label: string;
+  labelMinWidth?: number;
   hovered?: boolean;
   cursor?: boolean;
 }
+
+const hFlexElements: RecordedElement[] = [];
 
 const recorded = (): RecordedElement => {
   const element: RecordedElement = { hoverLook: null, styles: {} };
@@ -58,7 +61,17 @@ const palette = {
 
 Object.assign(globalThis, { kojaModName: 'koja' });
 
-await mock.module('gpui-base', () => gpuiBaseFake({ h_flex: () => recorded() }));
+await mock.module('gpui-base', () =>
+  gpuiBaseFake({
+    h_flex: () => {
+      const element = recorded();
+
+      hFlexElements.push(element);
+
+      return element;
+    },
+  }),
+);
 
 await mock.module('gpui-kit', () => gpuiKitFake({ div: () => recorded() }));
 
@@ -77,6 +90,16 @@ afterAll(() => {
 
 const row = (options: Partial<RowOptions>): RecordedElement =>
   listRow({ size: 'small', inset: true, state: 'normal', label: 'row', ...options });
+
+const labelGroupMinWidth = (options: Partial<RowOptions>): unknown => {
+  hFlexElements.length = 0;
+
+  row(options);
+
+  const group = hFlexElements.find((element) => Object.hasOwn(element.styles, 'flex_1'));
+
+  return group?.styles['min_w'];
+};
 
 describe('listRow', () => {
   test('a row at rest draws no visible outline and hovers to a selected outline', () => {
@@ -127,5 +150,13 @@ describe('listRow', () => {
 
     expect(element.styles['border_color']).toBe(palette.accent);
     expect(element.styles['rounded']).toBeUndefined();
+  });
+
+  test('a row given a label minimum holds its label at that width', () => {
+    expect(labelGroupMinWidth({ labelMinWidth: 136 })).toBe(136);
+  });
+
+  test('a row without a label minimum lets its label shrink to nothing', () => {
+    expect(labelGroupMinWidth({})).toBe(0);
   });
 });

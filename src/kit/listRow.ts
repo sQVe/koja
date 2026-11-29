@@ -19,8 +19,13 @@ export interface ListRowOptions extends HoverOptions {
   inset: boolean;
   state: RowState;
   label: Element | string;
+  // The label's full text, for a label the row may cut.
+  labelTooltip?: string;
   // Identifiers such as branches and paths cut in the middle, so both ends stay visible.
   cut?: 'middle' | 'end';
+  // A label with a floor keeps its width, so a shrinkable end item such as a project name gives up
+  // its width first.
+  labelMinWidth?: number;
   muted?: boolean;
   detail?: string;
   depth?: number;
@@ -62,7 +67,7 @@ const dropLineAt = (edge: 'top' | 'bottom', palette: Palette): Element => {
   return (edge === 'top' ? line.top(spacing.none) : line.bottom(spacing.none)).bg(palette.accent);
 };
 
-const labelElement = (options: ListRowOptions): Element => {
+const labelBox = (options: ListRowOptions): Element => {
   if (typeof options.label !== 'string') {
     return options.label;
   }
@@ -76,6 +81,12 @@ const labelElement = (options: ListRowOptions): Element => {
   return label.child(options.label);
 };
 
+const labelElement = (options: ListRowOptions): Element => {
+  const label = labelBox(options);
+
+  return options.labelTooltip === undefined ? label : label.tooltip(options.labelTooltip);
+};
+
 const detailElement = (detail: string, palette: Palette): Element =>
   div()
     .flex_shrink(spacing.medium)
@@ -86,7 +97,9 @@ const detailElement = (detail: string, palette: Palette): Element =>
     .child(detail);
 
 const labelGroup = (options: ListRowOptions, palette: Palette): Element => {
-  const group = h_flex().min_w(0).gap(spacing.small).items_center().flex_1();
+  const minWidth = options.labelMinWidth ?? 0;
+
+  const group = h_flex().min_w(minWidth).gap(spacing.small).items_center().flex_1();
 
   group.child(labelElement(options));
 

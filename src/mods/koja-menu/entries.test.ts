@@ -204,15 +204,15 @@ describe('menu selection', () => {
     bindings = {};
 
     const before = menuEntries(spaceMenu, null, host);
-    const selectedEntry = before[selectedIndex(before, 'Close')];
+    const selectedEntry = before[selectedIndex(before, 'Close space')];
     const beforeLabel = labelOf(selectedEntry);
 
-    expect(beforeLabel).toBe('Close');
+    expect(beforeLabel).toBe('Close space');
 
     const after = menuEntries(spaceMenu, 'linked', host);
     const afterLabel = labelOf(after[selectedIndex(after, beforeLabel)]);
 
-    expect(afterLabel).toBe('Close');
+    expect(afterLabel).toBe('Close space');
   });
 
   test('fall back to the first entry when the selected entry is gone', () => {
@@ -231,9 +231,9 @@ describe('menu selection', () => {
 
     const entries = menuEntries(spaceMenu, 'linked', host);
 
-    expect(stepSelection(entries, 'Close', 1)).toBe('Rename');
+    expect(stepSelection(entries, 'Close space', 1)).toBe('Rename');
     expect(stepSelection(entries, 'New worktree', -1)).toBe('Rename');
-    expect(stepSelection(entries, 'Rename', -1)).toBe('Close');
+    expect(stepSelection(entries, 'Rename', -1)).toBe('Close space');
   });
 
   test('answer no selection for an empty menu', () => {
@@ -514,7 +514,7 @@ describe('menu commands', () => {
     const menu: MenuProps = { kind: 'tab', target: target({ id: 'id-1', space: 'space-1' }) };
     const entries = actionsOf(menu, null);
 
-    expect(rowLabels(menu, null)).toEqual(['Rename', 'New tab', 'Close']);
+    expect(rowLabels(menu, null)).toEqual(['Rename', 'New tab', 'Close tab']);
 
     for (const item of entries) {
       item.action(context);
@@ -527,6 +527,7 @@ describe('menu commands', () => {
     ]);
 
     expect(entries.at(-1)?.group).toBe(true);
+    expect(entries.at(-1)?.icon).toBe('x');
   });
 
   test('run the space commands each checkout allows', () => {
@@ -535,7 +536,7 @@ describe('menu commands', () => {
     runCalls = [];
     const withoutCheckout = actionsOf(spaceMenu, null);
 
-    expect(rowLabels(spaceMenu, null)).toEqual(['Rename', 'Close']);
+    expect(rowLabels(spaceMenu, null)).toEqual(['Rename', 'Close space']);
 
     runEntries(spaceMenu, null);
 
@@ -554,7 +555,7 @@ describe('menu commands', () => {
       'Rename',
       'New worktree',
       'Open worktree',
-      'Close',
+      'Close space',
     ]);
 
     const main = actionsOf(spaceMenu, 'main');
@@ -577,7 +578,7 @@ describe('menu commands', () => {
       'New worktree',
       'Open worktree',
       'Remove worktree',
-      'Close',
+      'Close space',
     ]);
 
     runEntries(spaceMenu, 'linked');
@@ -640,16 +641,16 @@ describe('failed checkout read', () => {
     expect(rowLabels(spaceMenu, 'failed')).toEqual([
       'Rename',
       'Could not read the checkout',
-      'Close',
+      'Close space',
     ]);
   });
 
   test('step past the error line', () => {
     const entries = menuEntries(spaceMenu, 'failed', host);
 
-    expect(stepSelection(entries, 'Rename', 1)).toBe('Close');
-    expect(stepSelection(entries, 'Close', 1)).toBe('Rename');
-    expect(stepSelection(entries, 'Close', -1)).toBe('Rename');
+    expect(stepSelection(entries, 'Rename', 1)).toBe('Close space');
+    expect(stepSelection(entries, 'Close space', 1)).toBe('Rename');
+    expect(stepSelection(entries, 'Close space', -1)).toBe('Rename');
   });
 });
 

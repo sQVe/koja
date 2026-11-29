@@ -1,14 +1,18 @@
-import type { Element } from 'gpui-kit';
+import type { Context, Element } from 'gpui-kit';
 
 import { detailText, sectionHeader, sidebarSize } from '../../../kit/index.ts';
 import { groupedList } from '../groupedList.ts';
 import type { InboxGroup } from '../inbox.ts';
+import type { FailedRead } from '../listModel.ts';
 import type { ShownRow } from '../projects.ts';
-import type { ListedSpace } from '../tree.ts';
+import { pullErrorRow } from '../pullError.ts';
+import type { GitInfo, ListedSpace } from '../tree.ts';
 
 export interface InboxRowsHost {
   groups: InboxGroup[];
   loading: boolean;
+  failed: FailedRead[];
+  retry: (git: GitInfo, cx: Context) => void;
   draw: (row: ListedSpace, project: string) => Element;
 }
 
@@ -28,8 +32,39 @@ const groupBlock = (group: InboxGroup, host: InboxRowsHost): Element[] => [
   ...group.spaces.map((entry) => inboxRow(entry, host)),
 ];
 
+const retryFailed = (host: InboxRowsHost, cx: Context): void => {
+  for (const entry of host.failed) {
+    host.retry(entry.git, cx);
+  }
+};
+
+const failedLine = (host: InboxRowsHost): Element[] => {
+  if (host.failed.length === 0) {
+    return [];
+  }
+
+  const projects = host.failed.map((entry) => entry.name);
+
+  return [
+    pullErrorRow(
+      'group',
+      (cx) => {
+        retryFailed(host, cx);
+      },
+      projects,
+    ),
+  ];
+};
+
 export const inboxRows = (host: InboxRowsHost): Element[] => {
   const blocks = host.groups.map((group) => groupBlock(group, host));
+  const line = failedLine(host);
 
-  return groupedList(blocks, host.loading);
+  if (line.length === 0) {
+    return groupedList(blocks, host.loading);
+  }
+
+  const [first = [], ...rest] = blocks;
+
+  return groupedList([[...line, ...first], ...rest], host.loading);
 };

@@ -5,8 +5,6 @@ import { showsTitle } from './rows.ts';
 
 const isMerged = (pull: StackPull): boolean => pull.state === 'merged';
 
-const mergedNumbers = (pull: StackPull): number[] => (pull.number === null ? [] : [pull.number]);
-
 const endOf = (pull: StackPull): StackCardPull['end'] => {
   if (pull.need !== null) {
     return pull.need;
@@ -24,15 +22,14 @@ const cardPullOf = (pull: StackPull): StackCardPull => ({
   ticket: pull.ticket,
   title: showsTitle(pull.title) ? pull.title : pull.branch,
   checkedOut: pull.checkedOut,
+  merged: isMerged(pull),
   end: endOf(pull),
 });
 
 const cardOf = (stack: SpaceStack, project: string, title: string): StackCardModel => ({
   title,
   project,
-  merged: stack.pulls.filter(isMerged).flatMap(mergedNumbers),
-  pulls: stack.pulls.filter((pull) => !isMerged(pull)).map(cardPullOf),
-  total: stack.total,
+  pulls: stack.pulls.map(cardPullOf),
 });
 
 export const stackCardOf = (model: RowModel, title: string): StackCardModel | null => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { drawnTexts, elementsWithId, openedUrls } from '../../../tests/drawn.ts';
+import { drawnTexts, drawnTooltips, elementsWithId, openedUrls } from '../../../tests/drawn.ts';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
@@ -17,6 +17,7 @@ import {
 import { pullFacts } from '../../../tests/pullFacts.ts';
 import { stacksOf } from '../../../tests/stackFixtures.ts';
 import { repositoryOf } from '../../data/gitIdentity.ts';
+import type { Pull } from '../../data/pulls.ts';
 import type { TicketFacts } from '../../data/snapshot.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
@@ -180,6 +181,31 @@ const useStackTickets = (): void => {
   ];
 };
 
+const useStackPulls = (recorded: Pull, other: Pull | null): void => {
+  anotherOwner();
+
+  const kojaRepository = repositoryOf(null, '/code/koja/.git');
+  const pulls = other === null ? [recorded] : [other, recorded];
+
+  const facts = storedFacts(
+    [
+      { folder: '/code/koja', commonDirectory: '/code/koja/.git', linked: false, branch: 'main' },
+      {
+        folder: '/code/me-11-eleven',
+        commonDirectory: '/code/koja/.git',
+        linked: true,
+        branch: 'me-11-eleven',
+      },
+    ],
+    { [kojaRepository.key]: { pulls, failed: false } },
+  );
+
+  facts.stacks = stacksOf(kojaRepository, ['me-11-eleven'], 'none', { 'me-11-eleven': 11 });
+  showFacts(facts);
+
+  state.spaceList = [space('m', false, '/code/koja'), space('w', true, '/code/me-11-eleven')];
+};
+
 describe('koja-spaces selected footer', () => {
   test("the selected space's footer is drawn under the list", async () => {
     usePullOnActiveSpace();
@@ -251,4 +277,49 @@ describe('koja-spaces selected footer', () => {
       expect(openedUrls(footer, 'ME-666')).toEqual(['https://linear.app/koja/issue/ME-666']);
     },
   );
+
+  test('the footer pairs the recorded PR link with the recorded PR status, not the fork', async () => {
+    const recorded = pullFacts({
+      number: 11,
+      headRefName: 'me-11-eleven',
+      checks: { kind: 'read', value: 'failing' },
+    });
+
+    const fork = pullFacts({
+      number: 99,
+      headRefName: 'me-11-eleven',
+      checks: { kind: 'read', value: 'passing' },
+    });
+
+    useStackPulls(recorded, fork);
+
+    const view = await loadView();
+    const texts = drawnTexts(footerOf(view));
+
+    expect(texts).toContain('#11');
+    expect(texts).toContain('· CI failing');
+    expect(texts).not.toContain('· Checks passing');
+
+    const [row] = elementsWithId(view.render(), 'space-w');
+    const rowEnd = row?.kids.findLast((kid) => drawnTooltips(kid).length > 0);
+    const tooltips = rowEnd === undefined ? [] : drawnTooltips(rowEnd);
+
+    expect(tooltips).toEqual(['#11 · CI failing']);
+  });
+
+  test('the footer draws the own PR line when no live pull matches its head branch', async () => {
+    const recorded = pullFacts({
+      number: 11,
+      headRefName: 'me-11-old',
+      checks: { kind: 'read', value: 'failing' },
+    });
+
+    useStackPulls(recorded, null);
+
+    const view = await loadView();
+    const texts = drawnTexts(footerOf(view));
+
+    expect(texts).toContain('#11');
+    expect(texts).toContain('· CI failing');
+  });
 });

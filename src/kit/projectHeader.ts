@@ -46,13 +46,16 @@ const machineParts = (options: HeaderBase): Element[] =>
     ? []
     : [icon('server', 'small').text_color(colors().dim), roleText('detail', options.machine)];
 
-const nameLabel = (options: HeaderBase, tone: 'foreground' | 'muted'): Element =>
-  h_flex()
+const nameLabel = (options: HeaderBase, tone: 'foreground' | 'muted'): Element => {
+  const name = roleText('sectionHeading', options.name, tone).tooltip(options.name);
+
+  return h_flex()
     .min_w(0)
     .gap(spacing.small)
     .items_center()
-    .child(roleText('sectionHeading', options.name, tone))
+    .child(name)
     .children(machineParts(options));
+};
 
 const needsAttention = (status: Status | null): boolean =>
   status === 'working' || status === 'blocked' || status === 'done';

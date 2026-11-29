@@ -300,7 +300,7 @@ const paneEntries = (host: MenuHost, target: MenuTarget): MenuEntry[] => {
 const tabEntries = (host: MenuHost, target: MenuTarget): MenuEntry[] => [
   commandEntry(host, 'Rename', 'square-pen', 'tab.rename', { id: target.id }),
   commandEntry(host, 'New tab', 'plus', 'tab.new', { space: target.space }),
-  commandEntry(host, 'Close', 'x', 'tab.close', { id: target.id }, true),
+  commandEntry(host, 'Close tab', 'x', 'tab.close', { id: target.id }, true),
 ];
 
 const worktreeEntry = (
@@ -412,7 +412,7 @@ const spaceEntries = (host: MenuHost, menu: MenuProps, checkout: Checkout): Menu
   // The PR watch entry goes after `Open PR on GitHub` and before `Copy branch name`.
   ...linkEntries(menu),
   ...worktreeItems(host, menu.target, checkout),
-  commandEntry(host, 'Close', 'x', 'space.close', { id: menu.target.id }, true),
+  commandEntry(host, 'Close space', 'x', 'space.close', { id: menu.target.id }, true),
 ];
 
 const globalEntries = (host: MenuHost): MenuEntry[] => [

@@ -1,0 +1,235 @@
+import { afterAll, describe, expect, mock, test } from 'bun:test';
+
+import type { SpaceInfo, Status } from 'herdr';
+
+import type { DrawnElement } from '../../../tests/drawn.ts';
+import {
+  drawn,
+  drawnTexts,
+  elementsWithStyle,
+  elementWithIcon,
+  textColorOf,
+} from '../../../tests/drawn.ts';
+import {
+  gpuiBaseFake,
+  gpuiKitFake,
+  herdrFake,
+  realKitIndexFake,
+} from '../../../tests/moduleFakes.ts';
+import { pullFacts } from '../../../tests/pullFacts.ts';
+import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
+import type { StackNeed } from '../../data/pullNeeds.ts';
+import type { Pull } from '../../data/pulls.ts';
+import { controlSize } from '../../kit/size.ts';
+import type { GitInfo, ListedSpace } from './tree.ts';
+
+interface RowStateLike {
+  drag: { source: string | null; over: string | null };
+  refused: string | null;
+  cursor: string | null;
+  age: string | null;
+  title: string;
+  need: StackNeed | null;
+  needPull: number | null;
+  failed: boolean;
+  progress: { merged: number; total: number } | null;
+  card: null;
+  cardClosedFor: string | null;
+  setCardClosed: () => void;
+  links: { ticket: null; pull: null; branch: null };
+  interaction: { kind: 'select'; select: () => void };
+}
+
+const themeColors = {
+  accent: '#000000',
+  ansi3: '#333333',
+  blocked: '#444444',
+  border: '#888888',
+  dim: '#666666',
+  done: '#555555',
+  foreground: '#111111',
+  hover: '#999999',
+  muted: '#222222',
+  selected: '#777777',
+};
+
+Object.assign(globalThis, { kojaModName: 'koja' });
+
+await mock.module('gpui-base', () =>
+  gpuiBaseFake({ h_flex: () => drawn(), v_flex: () => drawn() }),
+);
+
+await mock.module('gpui-kit', () =>
+  gpuiKitFake({ div: () => drawn(), svg: (path: string) => drawn(path) }),
+);
+
+await mock.module('herdr', () => herdrFake({ theme: () => themeColors }));
+
+const kitParts = [
+  'icon',
+  'listRow',
+  'size',
+  'stackProgress',
+  'statusMark',
+  'text',
+  'textRole',
+  'theme',
+  'workIcon',
+];
+
+await mock.module('../../kit/index.ts', () => realKitIndexFake(kitParts));
+
+const loaded = (await import('./spaceRows.ts')) as unknown as {
+  row: (
+    row: ListedSpace,
+    ids: readonly string[],
+    state: RowStateLike,
+    pull: Pull | null,
+    ticketTitle: null,
+    projectName: string | null,
+  ) => DrawnElement;
+};
+
+afterAll(() => {
+  mock.restore();
+});
+
+const git: GitInfo = {
+  branch: 'feature-login',
+  worktreeKey: worktreeOf(null, '/code/koja').key,
+  repo: repositoryOf(null, '/code/koja/.git'),
+  root: '/code/koja',
+  linked: true,
+};
+
+const listedSpace = (status: Status | null): ListedSpace => {
+  const space: SpaceInfo = {
+    id: 'a',
+    index: 1,
+    name: 'login',
+    named: true,
+    folder: '/code/koja',
+    machine: null,
+    branch: 'feature-login',
+    active: false,
+    status,
+    tabs: [],
+  };
+
+  return { space, git, status, place: placeOf(null, '/code/koja') };
+};
+
+const ownPull = pullFacts({ number: 505, headRefName: 'feature-login' });
+
+const stateWith = (
+  failed: boolean,
+  age: string | null = null,
+  needPull = 503,
+  progress: { merged: number; total: number } | null = null,
+): RowStateLike => ({
+  drag: { source: null, over: null },
+  refused: null,
+  cursor: null,
+  age,
+  title: 'login',
+  need: 'failing',
+  needPull,
+  failed,
+  progress,
+  card: null,
+  cardClosedFor: null,
+  setCardClosed: () => undefined,
+  links: { ticket: null, pull: null, branch: null },
+  interaction: { kind: 'select', select: () => undefined },
+});
+
+const rowOf = (failed: boolean, needPull = 503): DrawnElement =>
+  loaded.row(listedSpace('idle'), ['a'], stateWith(failed, null, needPull), ownPull, null, null);
+
+const rowWithProjectOf = (
+  failed: boolean,
+  age: string | null = null,
+  progress: { merged: number; total: number } | null = null,
+): DrawnElement =>
+  loaded.row(
+    listedSpace('idle'),
+    ['a'],
+    stateWith(failed, age, 503, progress),
+    ownPull,
+    null,
+    'koja',
+  );
+
+const titleFloorOf = (failed: boolean): unknown =>
+  elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
+
+const projectRowTitleFloorOf = (failed: boolean): unknown =>
+  elementsWithStyle(rowOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
+
+describe('row PR facts', () => {
+  test('a row with a need names the raising PR after its work mark', () => {
+    const end = rowOf(false, 505).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['#505']);
+    expect(textColorOf(end, '#505')).toBe(themeColors.dim);
+    expect(elementWithIcon(end, 'circle-x.svg')).toBeNull();
+  });
+
+  test("a row whose need comes from another PR says the number is the stack's", () => {
+    const end = rowOf(false, 503).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['Stack #503']);
+    expect(textColorOf(end, 'Stack #503')).toBe(themeColors.dim);
+  });
+
+  test("a failed row whose need comes from another PR says the stack's number in muted ink", () => {
+    const end = rowOf(true, 503).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['Stack #503']);
+    expect(textColorOf(end, 'Stack #503')).toBe(themeColors.muted);
+  });
+
+  test('a failed row whose need is its own names its own PR in muted ink', () => {
+    const end = rowOf(true, 505).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['#505']);
+    expect(textColorOf(end, '#505')).toBe(themeColors.muted);
+  });
+
+  test('a failed Inbox row keeps a narrow title floor, and a working one keeps the wide floor', () => {
+    expect(titleFloorOf(true)).toBe(controlSize.failedInboxRowLabelMinWidth);
+    expect(titleFloorOf(false)).toBe(controlSize.rowLabelMinWidth);
+  });
+
+  test('a failed Projects row keeps no title floor', () => {
+    expect(projectRowTitleFloorOf(true)).toBe(0);
+  });
+
+  test('a failed Inbox row restores its project name and age and drops its progress', () => {
+    const failed = drawnTexts(rowWithProjectOf(true, '5m', { merged: 1, total: 3 }));
+
+    expect(failed).toContain('koja');
+    expect(failed).toContain('5m');
+    expect(failed).not.toContain('1/3');
+
+    const working = drawnTexts(rowWithProjectOf(false, '5m', { merged: 1, total: 3 }));
+
+    expect(working).toContain('koja');
+    expect(working).toContain('5m');
+    expect(working).toContain('1/3');
+  });
+
+  test('a failed Projects row keeps its age and progress', () => {
+    const row = loaded.row(
+      listedSpace('idle'),
+      ['a'],
+      stateWith(true, '5m', 503, { merged: 1, total: 3 }),
+      null,
+      null,
+      null,
+    );
+
+    expect(drawnTexts(row)).toContain('5m');
+    expect(drawnTexts(row)).toContain('1/3');
+  });
+});

@@ -72,3 +72,37 @@ describe('gallery fact line specimen', () => {
     expect(separatorsIn(part, 'fix-crash')).toBe(0);
   });
 });
+
+describe('gallery stack progress specimens', () => {
+  test('the row, its footer, and its card draw the same stack progress', () => {
+    const parts = sidebarParts() as unknown as DrawnElement[];
+
+    const rows = sampleNamed(
+      parts,
+      'Space rows: cursor with a need, selected, and a row with no need',
+    );
+
+    const footer = sampleNamed(parts, 'Selected-space footer with a stack, then with none');
+    const card = sampleNamed(parts, 'Stack card with its arrow at the middle');
+
+    expect(drawnTexts(rows)).toContain('1/3');
+    expect(drawnTexts(footer)).toContain('1/3 merged');
+    expect(drawnTexts(card)).toContain('1/3 merged');
+  });
+});
+
+describe('gallery selected footer specimen', () => {
+  test('draws the own PR status above a distinct stack PR', () => {
+    const part = sampleNamed(
+      sidebarParts() as unknown as DrawnElement[],
+      'Selected-space footer with a stack, then with none',
+    );
+
+    const texts = drawnTexts(part);
+
+    expect(texts).toContain('#504');
+    expect(texts).toContain('· Checks passing');
+    expect(texts).toContain('Stack: #503 · CI failing');
+    expect(texts).toContain('ME-1175');
+  });
+});

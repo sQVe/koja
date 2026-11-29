@@ -21,7 +21,8 @@ shot is the authoritative image. The crop shows detail.
 - The kit owns every size, corner radius, and text size, and it draws every status mark and list
   row.
 - Colors come from Herdr's theme tokens. The window uses one flat base color.
-- Panes and the side panel are rounded cards with a faint outline.
+- Panes and the side panel are rounded cards with a faint outline. The sidebar and the tab bar sit
+  flat on the frame color (ADR 0009).
 - Focus shows as the accent border and a brighter header. Other panes use muted text.
 - Tabs, toggles, icon buttons, and inset rows are pills.
 - A space with no agent shows a hollow ring. Rows outside the sidebar keep an empty mark slot.
