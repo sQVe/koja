@@ -189,7 +189,8 @@ The panes, the side panel, and the terminals share the pane body color `#dfe1e5`
 - While normal mode is on, each of the first nine tabs draws the key that selects it, `t1` to `t9`,
   as one keycap after its label. One cap holds the two-key sequence so the strip keeps its rhythm;
   this is the one hint that draws no cap per key. A tab past the ninth draws none, because the key
-  table holds no key for it.
+  table holds no key for it. A settled tab draws none either and holds no place in the count,
+  because the select key counts only the tabs that are not settled.
 - The key that opens key help draws as a `?` keycap at the start of the bar's controls, before the
   new-tab control, with a tooltip that names it. Key help is a global normal key, so no part card
   holds it.
