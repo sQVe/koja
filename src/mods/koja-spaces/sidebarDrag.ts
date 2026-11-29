@@ -33,7 +33,7 @@ export interface SidebarDragHandle {
   endDrag: () => void;
 }
 
-const readingTooltip = 'Still reading this project. Drop again in a moment.';
+const readingTooltip = 'Still reading Git facts. Drop again in a moment.';
 
 export const createSidebarDrag = (deps: SidebarDragDeps): SidebarDragHandle => {
   let drag: SidebarDrag = { kind: 'space', state: noDrag };

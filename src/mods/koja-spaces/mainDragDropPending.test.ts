@@ -34,7 +34,7 @@ afterAll(() => {
   restoreKojaSpaces();
 });
 
-const reading = 'Still reading this project. Drop again in a moment.';
+const reading = 'Still reading Git facts. Drop again in a moment.';
 
 // The facts hold only the spaces whose reads answered; a space named in `unread` is skipped.
 const useSpaces = (ids: string[], unread: readonly string[] = []): void => {
