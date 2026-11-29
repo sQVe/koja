@@ -137,6 +137,7 @@ describe('advanceWaitTimes', () => {
   });
 
   test('stores a status whose id is __proto__ as an own entry', () => {
+    // A plain __proto__ key would set the prototype instead of an own key, so the computed key is required.
     const statuses: Record<string, Status | null> = { ['__proto__']: 'blocked' };
     const times = advanced(emptyWaitTimes, statuses, null, start);
 

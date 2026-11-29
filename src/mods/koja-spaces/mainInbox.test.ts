@@ -77,16 +77,11 @@ describe('koja-spaces Inbox view', () => {
     expect(state.store.get(sidebarViewKey)).toBe('inbox');
   });
 
-  test('a project without a main space draws the header id the Inbox view leaves out', async () => {
-    const view = await loadView();
-    const headerId = drawnProjectHeaderId(view);
-
-    expect(elementsWithId(view.render(), headerId)).toHaveLength(1);
-  });
-
   test('a stored Inbox view opens in Inbox', async () => {
     const projectsView = await loadView();
     const headerId = drawnProjectHeaderId(projectsView);
+
+    expect(elementsWithId(projectsView.render(), headerId)).toHaveLength(1);
 
     state.store.set(sidebarViewKey, 'inbox');
 

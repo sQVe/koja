@@ -270,18 +270,14 @@ const installGlobals = (): void => {
 };
 
 // A folder watch reports only when files change, so the fake must not resolve on its own.
-const doNothing = (): void => undefined;
-
 const neverChanges = (): FolderWatch => {
-  let release: () => void = doNothing;
+  const settled = Promise.withResolvers<string[]>();
 
-  const pending = new Promise<string[]>((resolve) => {
-    release = () => {
-      resolve([]);
-    };
+  return Object.assign(settled.promise, {
+    cancel: () => {
+      settled.resolve([]);
+    },
   });
-
-  return Object.assign(pending, { cancel: release });
 };
 
 const mockHostModules = async (): Promise<void> => {

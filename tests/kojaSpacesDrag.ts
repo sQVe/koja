@@ -3,6 +3,11 @@ import type { DrawnElement } from './drawn.ts';
 import { pressable, state } from './kojaSpacesView.ts';
 import type { FakeView, MouseHandler } from './kojaSpacesView.ts';
 
+interface SpaceMove extends Record<string, unknown> {
+  id: string;
+  index: number;
+}
+
 const doNothing = (): void => undefined;
 
 export const context = { notify: doNothing, stop_propagation: doNothing };
@@ -30,14 +35,16 @@ export const moveOver = (element: DrawnElement): void => {
   handler?.({}, context);
 };
 
-export const moves = (): unknown[] =>
-  state.runCalls.filter((call) => call.command === 'space.move').map((call) => call.args);
+export const moves = (): SpaceMove[] =>
+  state.runCalls
+    .filter((call) => call.command === 'space.move' && call.args !== undefined)
+    .map((call) => call.args as SpaceMove);
 
 // Applies the moves as Herdr does: each index is the one-based final place in the whole order.
 export const orderAfterMoves = (): string[] => {
   const order = state.spaceList.map((candidate) => candidate.id);
 
-  for (const move of moves() as { id: string; index: number }[]) {
+  for (const move of moves()) {
     const rest = order.filter((id) => id !== move.id);
 
     rest.splice(move.index - 1, 0, move.id);
