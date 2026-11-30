@@ -60,6 +60,17 @@ export interface Checkout {
   branch?: string;
 }
 
+interface SpaceFixture {
+  project: string;
+  machine: string | null;
+  linked: boolean;
+}
+
+interface UseSpacesOptions {
+  unread?: readonly string[];
+  remoteProjects?: readonly string[];
+}
+
 export const themeColors = {
   accent: '#0a0a0a',
   foreground: '#111111',
@@ -256,6 +267,43 @@ export const storedFacts = (
 
 export const showFacts = (facts: Facts): void => {
   state.sharedValues[snapshotKey] = { version: snapshotVersion, revision: 1, facts };
+};
+
+const spaceFixture = (id: string, remoteProjects: readonly string[]): SpaceFixture => {
+  // An id is `<project>` for a main checkout or `<project>-<n>` for a linked worktree, so a project
+  // name must not contain a hyphen.
+  const [project = id, worktree] = id.split('-');
+
+  return {
+    project,
+    machine: remoteProjects.includes(project) ? 'remote' : null,
+    linked: worktree !== undefined,
+  };
+};
+
+// The facts hold only the spaces whose reads answered; a space named in `unread` is skipped.
+export const useSpaces = (ids: string[], options: UseSpacesOptions = {}): void => {
+  const unread = options.unread ?? [];
+  const remoteProjects = options.remoteProjects ?? [];
+  const fixtures = ids.map((id) => ({ id, ...spaceFixture(id, remoteProjects) }));
+  const checkouts: Checkout[] = [];
+
+  for (const { id, project, machine, linked } of fixtures) {
+    if (unread.includes(id)) {
+      continue;
+    }
+
+    checkouts.push({
+      folder: `/code/${id}`,
+      machine,
+      commonDirectory: `/code/${project}/.git`,
+      linked,
+    });
+  }
+
+  showFacts(storedFacts(checkouts));
+
+  state.spaceList = fixtures.map(({ id, machine }) => space(id, false, `/code/${id}`, machine));
 };
 
 export const anotherOwner = (): void => {

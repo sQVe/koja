@@ -21,8 +21,10 @@ export interface ShownRow {
   project: string;
 }
 
+export const placeProjectKey = (placeKey: string): string => `place:${placeKey}`;
+
 const projectKey = (row: ListedSpace): string =>
-  row.git === null ? `place:${row.place.key}` : row.git.repo.key;
+  row.git === null ? placeProjectKey(row.place.key) : row.git.repo.key;
 
 const isMain = (row: ListedSpace): row is ListedSpace & { git: GitInfo } =>
   row.git !== null && !row.git.linked;
@@ -83,7 +85,7 @@ export const groupProjects = (list: ListedSpace[], foldedKeys: FoldedKeys): Proj
   return [...byKey].map(([key, rows]) => projectOf(key, rows, foldedKeys));
 };
 
-const rowsOfProject = (project: Project): ListedSpace[] =>
+export const rowsOfProject = (project: Project): ListedSpace[] =>
   project.main === null ? project.spaces : [project.main, ...project.spaces];
 
 export const shownRows = (projects: Project[]): ShownRow[] =>

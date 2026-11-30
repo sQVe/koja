@@ -2,7 +2,7 @@ import type { DataState } from '../../data/consumer.ts';
 import type { Place } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { GitFacts, RepositoryPulls } from '../../data/snapshot.ts';
-import type { GitInfo } from './tree.ts';
+import type { GitInfo, ListedSpace } from './tree.ts';
 
 export interface KeptNeed {
   branch: string | null;
@@ -115,3 +115,7 @@ export const answeredPlaces = (state: DataState): Set<string> => {
 
   return new Set(Object.keys(facts.places));
 };
+
+// A place the Git host never scans has no facts to wait for, so it counts as read.
+export const unreadPlace = (answered: ReadonlySet<string>, row: ListedSpace): boolean =>
+  row.git === null && row.place.folder !== '' && !answered.has(row.place.key);

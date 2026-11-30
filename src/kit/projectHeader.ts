@@ -16,6 +16,7 @@ import { watchMark } from './watchMark.ts';
 
 interface HeaderBase {
   name: string;
+  nameTooltip?: string;
   machine?: string;
   folded: boolean;
   hidden: number;
@@ -50,7 +51,8 @@ const machineParts = (options: HeaderBase): Element[] =>
     : [icon('server', 'small').text_color(colors().dim), roleText('detail', options.machine)];
 
 const nameLabel = (options: HeaderBase, tone: 'foreground' | 'muted'): Element => {
-  const name = roleText('sectionHeading', options.name, tone).tooltip(options.name);
+  const tooltip = options.nameTooltip ?? options.name;
+  const name = roleText('sectionHeading', options.name, tone).tooltip(tooltip);
 
   return h_flex()
     .min_w(0)
