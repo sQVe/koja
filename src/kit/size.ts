@@ -100,8 +100,11 @@ export const controlSize = {
   paneLabelMinWidth: 12,
   // Holds about 16 characters of a row title in the 268 px sidebar, ahead of a project name.
   rowLabelMinWidth: 136,
-  // Holds about 9 characters of a failed Inbox row's title while its project name keeps about 8.
-  failedInboxRowLabelMinWidth: 60,
+  // Holds about 9 characters of an Inbox row's title while its project name keeps about 10, when
+  // the row's end also draws a count, a mark or a stack number.
+  inboxRowLabelMinWidth: 60,
+  // Holds about 10 characters of the project name an Inbox row ends with.
+  inboxProjectNameMaxWidth: 60,
   sceneAction: 28,
   searchField: 40,
   sectionHeader: 26,

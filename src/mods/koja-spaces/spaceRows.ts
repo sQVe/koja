@@ -21,6 +21,7 @@ import {
   watchMark,
   workIcon,
 } from '../../kit/index.ts';
+import type { Color } from '../../kit/palette.ts';
 import type { WatchAction } from '../../kit/space/watches.ts';
 import type { Project } from './projects.ts';
 import { rowCut } from './rows.ts';
@@ -85,14 +86,20 @@ const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): Drop
 const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
   needPull !== null && needPull !== ownPull;
 
-// A failed Inbox row restores its project name and age and drops its progress, so its title keeps a
-// narrower floor than a working Inbox row's.
-const titleFloorOf = (projectName: string | null, failed: boolean): number | undefined => {
+// The end facts an Inbox row draws beside its project name, which its title gives up its width to.
+const drawsEndFacts = (state: RowState): boolean =>
+  state.progress !== null || state.need !== null || state.watch !== null;
+
+// A failed or busy Inbox row keeps a narrower title floor, so its project name and its end facts
+// fit in the sidebar's width.
+const titleFloorOf = (state: RowState, projectName: string | null): number | undefined => {
   if (projectName === null) {
     return undefined;
   }
 
-  return failed ? controlSize.failedInboxRowLabelMinWidth : controlSize.rowLabelMinWidth;
+  return state.failed || drawsEndFacts(state)
+    ? controlSize.inboxRowLabelMinWidth
+    : controlSize.rowLabelMinWidth;
 };
 
 // A failed Inbox row has no room for its progress once its project name and age are drawn.
@@ -101,11 +108,18 @@ const dropsProgress = (projectName: string | null, failed: boolean): boolean =>
 
 const projectDetail = (projectName: string): Element =>
   detailText(projectName)
-    .flex_shrink(spacing.medium)
-    .min_w(spacing.xlarge)
-    .max_w(controlSize.factValueMaxWidth)
+    .max_w(controlSize.inboxProjectNameMaxWidth)
     .truncate()
     .tooltip(projectName);
+
+// A dim fact that yields its width to the project name, and cuts with an ellipsis.
+const yieldingDetail = (text: string, color?: Color): Element =>
+  detailText(text, color).min_w(0).flex_shrink(spacing.medium).truncate();
+
+// A stack number cuts in the middle, so its digits stay visible when the row is tight. The work mark
+// beside it keeps the need's full text as a tooltip.
+const stackNumberDetail = (text: string, color?: Color): Element =>
+  yieldingDetail(text, color).text_ellipsis_middle();
 
 const projectAndAgeOf = (projectName: string | null, age: string | null): Element[] => {
   const details: Element[] = [];
@@ -115,7 +129,7 @@ const projectAndAgeOf = (projectName: string | null, age: string | null): Elemen
   }
 
   if (age !== null) {
-    details.push(detailText(age));
+    details.push(yieldingDetail(age));
   }
 
   return details;
@@ -125,19 +139,31 @@ const projectAndAgeOf = (projectName: string | null, age: string | null): Elemen
 const titleTooltipOptionOf = (state: RowState): { labelTooltip?: string } =>
   state.card === null ? { labelTooltip: state.title } : {};
 
-const needPullEndOf = (state: RowState, ownPull: number | null): Element[] => {
+const needPullLabel = (
+  needPull: number,
+  ownPull: number | null,
+  projectName: string | null,
+): string => {
+  const number = `#${needPull}`;
+
+  return stackNeedOf(needPull, ownPull) && projectName === null ? `Stack ${number}` : number;
+};
+
+const needPullEndOf = (
+  state: RowState,
+  ownPull: number | null,
+  projectName: string | null,
+): Element[] => {
   if (state.need === null || state.needPull === null) {
     return [];
   }
 
-  const number = `#${state.needPull}`;
-  const label = stackNeedOf(state.needPull, ownPull) ? `Stack ${number}` : number;
+  // An Inbox row is narrow, so it names only the number; the work mark's tooltip says the number is
+  // the stack's.
+  const label = needPullLabel(state.needPull, ownPull, projectName);
+  const color = state.failed ? colors().muted : undefined;
 
-  if (state.failed) {
-    return [detailText(label, colors().muted)];
-  }
-
-  return [detailText(label)];
+  return [stackNumberDetail(label, color)];
 };
 
 export const attachReorder = (element: Element, callbacks: ReorderCallbacks): void => {
@@ -218,7 +244,7 @@ const rowEndOf = (state: RowState, pull: Pull | null, projectName: string | null
     end.push(watchMark(state.watch));
   }
 
-  end.push(...needPullEndOf(state, pull?.number ?? null));
+  end.push(...needPullEndOf(state, pull?.number ?? null, projectName));
 
   return end;
 };
@@ -236,7 +262,7 @@ export const row = (
   const end = rowEndOf(state, pull, projectName);
 
   const rowState = space.active ? 'selected' : 'normal';
-  const labelMinWidth = titleFloorOf(projectName, state.failed);
+  const labelMinWidth = titleFloorOf(state, projectName);
 
   const element = listRow({
     size: 'small',

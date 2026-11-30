@@ -20,7 +20,7 @@ import { pullFacts } from '../../../tests/pullFacts.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
-import { controlSize } from '../../kit/size.ts';
+import { controlSize, spacing } from '../../kit/size.ts';
 import type { WatchAction } from '../../kit/space/watches.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
@@ -166,6 +166,19 @@ const rowWithProjectOf = (
 const titleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
 
+const projectOnlyTitleFloorOf = (): unknown =>
+  elementsWithStyle(
+    loaded.row(
+      listedSpace('idle'),
+      ['a'],
+      { ...stateWith(false), need: null, needPull: null },
+      ownPull,
+      null,
+      'koja',
+    ),
+    'flex_1',
+  )[0]?.styles['min_w']?.[0];
+
 const projectRowTitleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
 
@@ -185,6 +198,12 @@ describe('row PR facts', () => {
     expect(textColorOf(end, 'Stack #503')).toBe(themeColors.dim);
   });
 
+  test("an Inbox row names only the stack's number, because its work mark says it is the stack's", () => {
+    const end = rowWithProjectOf(false).kids.at(-1) as DrawnElement;
+
+    expect(drawnTexts(end)).toEqual(['#503']);
+  });
+
   test("a failed row whose need comes from another PR says the stack's number in muted ink", () => {
     const end = rowOf(true, 503).kids.at(-1) as DrawnElement;
 
@@ -200,8 +219,21 @@ describe('row PR facts', () => {
   });
 
   test('a failed Inbox row keeps a narrow title floor, and a working one keeps the wide floor', () => {
-    expect(titleFloorOf(true)).toBe(controlSize.failedInboxRowLabelMinWidth);
-    expect(titleFloorOf(false)).toBe(controlSize.rowLabelMinWidth);
+    expect(titleFloorOf(true)).toBe(controlSize.inboxRowLabelMinWidth);
+    expect(projectOnlyTitleFloorOf()).toBe(controlSize.rowLabelMinWidth);
+  });
+
+  test('a working Inbox row whose end draws a need keeps the narrow title floor', () => {
+    expect(titleFloorOf(false)).toBe(controlSize.inboxRowLabelMinWidth);
+  });
+
+  test('a row cuts its stack number in the middle instead of clipping it at the edge', () => {
+    const end = rowOf(false, 503).kids.at(-1) as DrawnElement;
+
+    expect(end.styles['min_w']).toEqual([0]);
+    expect(end.styles['flex_shrink']).toEqual([spacing.medium]);
+    expect(end.styles['truncate']).toEqual([]);
+    expect(end.styles['text_ellipsis_middle']).toEqual([]);
   });
 
   test('a failed Projects row keeps no title floor', () => {

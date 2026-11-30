@@ -256,7 +256,7 @@ describe('row', () => {
     expect(drawnTexts(project)).toEqual(['koja']);
     expect(drawnTexts(age)).toEqual(['4m']);
     expect(elementsWithStyle(slot, 'size')).toHaveLength(1);
-    expect(project.styles['max_w']).toEqual([controlSize.factValueMaxWidth]);
+    expect(project.styles['max_w']).toEqual([controlSize.inboxProjectNameMaxWidth]);
   });
 
   test('a row with a project name attaches no drag', () => {

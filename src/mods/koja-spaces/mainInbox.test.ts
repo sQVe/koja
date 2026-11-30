@@ -23,7 +23,7 @@ import {
   state,
   storedFacts,
 } from '../../../tests/kojaSpacesView.ts';
-import { spacing } from '../../kit/size.ts';
+import { controlSize } from '../../kit/size.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
@@ -139,12 +139,12 @@ describe('koja-spaces Inbox view', () => {
     const view = await loadView();
     const row = elementsWithId(view.render(), 'space-c')[0] as DrawnElement;
     const title = elementsWithStyle(row, 'flex_1')[0];
-    const project = elementsWithStyle(row, 'flex_shrink')[0];
+    const project = elementsWithStyle(row, 'max_w')[0];
     const titleFloor = Number(title?.styles['min_w']?.[0] ?? 0);
-    const projectFloor = Number(project?.styles['min_w']?.[0] ?? 0);
+    const projectWidth = Number(project?.styles['max_w']?.[0] ?? 0);
 
-    expect(titleFloor).toBeGreaterThan(projectFloor);
-    expect(projectFloor).toBe(spacing.xlarge);
+    expect(titleFloor).toBeGreaterThan(projectWidth);
+    expect(projectWidth).toBe(controlSize.inboxProjectNameMaxWidth);
   });
 
   test('a Projects row keeps no label floor', async () => {
