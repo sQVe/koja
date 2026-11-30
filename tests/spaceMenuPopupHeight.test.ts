@@ -77,8 +77,6 @@ const propsOf = (links: SpaceLinks): MenuProps => ({
   ...(links.branch === null ? {} : { branch: links.branch }),
 });
 
-// Where each row ends inside the card, as the card stacks it: its own padding and border, the gap
-// between children, the separator above a group's first row, and a line for each row.
 const rowBottoms = (items: readonly MenuEntry[]): number[] => {
   const bottoms: number[] = [];
   let top = cardInset;

@@ -119,7 +119,6 @@ const rowSpaceLinks = {
 
 const notesFolder = '/code/notes';
 
-// A folder that is not a Git repository answers with no worktree rows, unlike an unread place.
 const useNonGitSpace = (): void => {
   const facts = storedFacts([]);
 

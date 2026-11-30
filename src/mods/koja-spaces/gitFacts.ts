@@ -10,7 +10,6 @@ export interface KeptNeed {
   need: StackNeed;
 }
 
-// The checkout a space menu draws its worktree rows from; undefined while its place is unread.
 export type CheckoutState = 'main' | 'linked' | 'failed' | null;
 
 export const pullFactsOf = (state: DataState): Record<string, RepositoryPulls> => {

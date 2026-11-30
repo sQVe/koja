@@ -26,11 +26,8 @@ const linkRows = (links: SpaceLinks): number => {
   return ticketRows + pullRows + branchRows;
 };
 
-// A linked worktree draws New worktree, Open worktree, and Remove worktree; a failed read draws one
-// error line in place of them.
 const worktreeRowCounts = { main: 2, linked: 3, failed: 1, none: 0 } as const;
 
-// An unread place may turn out to be any of them, so it takes the most.
 const worktreeRows = (checkout: CheckoutState | undefined): number => {
   if (checkout === undefined) {
     return worktreeRowCounts.linked;

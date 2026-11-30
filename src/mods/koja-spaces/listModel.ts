@@ -31,7 +31,6 @@ export interface RowModel {
   ownPull: OwnPull | null;
   ownStatus: string | null;
   stack: SpaceStack | null;
-  // The checkout the space menu sizes its worktree rows from; undefined while unread.
   checkout: CheckoutState | undefined;
   // The row's PR facts come from a failed read.
   failed: boolean;
