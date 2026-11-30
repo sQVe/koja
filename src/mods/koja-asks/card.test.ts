@@ -4,8 +4,8 @@ import type { Ask } from '../../data/asks.ts';
 import { needsYouHint } from '../../kit/needsYou.ts';
 import type { JumpFacts } from '../../kit/needsYou/needsYouJump.ts';
 import { needsYouTarget } from '../../kit/needsYou/needsYouJump.ts';
-import { askCardSize, spacing } from '../../kit/size.ts';
-import type { AskRow, CardText, CardWindow } from './card.ts';
+import { askCardSize, controlSize, spacing } from '../../kit/size.ts';
+import type { AskRow, CardGeometry, CardText, CardWindow } from './card.ts';
 import {
   cardGeometry,
   cardHeight,
@@ -59,6 +59,11 @@ const sources = (
   sidebar: { sizePx: 268, hidden: false },
   panel: { sizePx: 368, hidden: panelHidden },
 });
+
+const liveBand = askCardSize.liveRows * askCardSize.terminalLineHeight;
+
+const bottomEdge = (geometry: CardGeometry, zoom: number): number =>
+  (geometry.at?.y ?? 0) + geometry.height * zoom;
 
 const heightAt =
   (card: CardText) =>
@@ -193,7 +198,7 @@ describe('listHeight', () => {
     );
 
     const geometry = cardGeometry(sources(1280, 820), listHeightAt(many));
-    const available = 820 - spacing.small - askCardSize.paneClearance;
+    const available = 820 - spacing.small - askCardSize.paneClearance - liveBand;
 
     expect(listHeight(many, askCardSize.maximumWidth)).toBeGreaterThan(available);
     expect(geometry.height).toBe(available);
@@ -218,7 +223,7 @@ describe('cardGeometry', () => {
 
     expect(geometry.at).toEqual({
       x: 564,
-      y: 820 - spacing.small - askCardSize.paneClearance - height,
+      y: 820 - spacing.small - askCardSize.paneClearance - liveBand - height,
     });
   });
 
@@ -242,8 +247,50 @@ describe('cardGeometry', () => {
 
     expect(geometry.at).toEqual({
       x: (268 + (1280 - 268 - askCardSize.maximumWidth) / 2) * 2,
-      y: 1640 - (spacing.small + askCardSize.paneClearance + height) * 2,
+      y: 1640 - (spacing.small + askCardSize.paneClearance + liveBand + height) * 2,
     });
+  });
+
+  test('keeps three terminal rows clear above the window bottom at zoom 1 and zoom 2', () => {
+    for (const zoom of [1, 2]) {
+      const windowHeight = 820 * zoom;
+
+      const geometry = cardGeometry(sources(1280 * zoom, windowHeight, true, zoom), heightAt(text));
+
+      const height = cardHeight(text, askCardSize.maximumWidth);
+
+      // 51 px is three 17 px terminal rows, pinned here so a smaller reserve fails the test.
+      const clearance = (spacing.small + askCardSize.paneClearance + 51) * zoom;
+
+      expect(geometry.height).toBe(height);
+      expect(bottomEdge(geometry, zoom)).toBe(windowHeight - clearance);
+    }
+  });
+
+  test('clamps a long list to the height above the band at a non-default zoom', () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      row({ identity: `t${index}:permission:bun run up` }),
+    );
+
+    const geometry = cardGeometry(sources(2560, 400, true, 2), listHeightAt(many));
+    const available = 400 / 2 - spacing.small - askCardSize.paneClearance - liveBand;
+
+    expect(listHeight(many, askCardSize.maximumWidth)).toBeGreaterThan(available);
+    expect(geometry.height).toBe(available);
+  });
+
+  test('keeps the floor height and a non-negative y when the window is too short for the band', () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      row({ identity: `t${index}:permission:bun run up` }),
+    );
+
+    const geometry = cardGeometry(sources(1280, 100), listHeightAt(many));
+
+    const floor =
+      askCardSize.cardInset + controlSize.button + spacing.small + askCardSize.bodyLineHeight;
+
+    expect(geometry.height).toBe(floor);
+    expect(geometry.at?.y).toBe(0);
   });
 
   test('opens centered when the window size is unknown', () => {

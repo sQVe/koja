@@ -83,6 +83,14 @@ const {
   rowGap,
 } = askCardSize;
 
+// The card's live band is a fixed reserve of terminal rows in a windowed window, not one that
+// follows the prompt: reading the cursor row would replace the user's selection.
+const liveBand = askCardSize.liveRows * terminalLineHeight;
+
+// The title row and the question's first line. A window too short to clear the band keeps this
+// height and lets the card cover the live line, rather than clip the question.
+const minimumCardHeight = cardInset + controlSize.button + spacing.small + bodyLineHeight;
+
 // A conservative advance per character, so the estimate never falls below the height GPUI draws.
 const bodyGlyph = 7.5;
 
@@ -251,10 +259,16 @@ export const cardGeometry = (
   const panel = boxWidth(sources.panel);
   const mainWidth = Math.max(0, sources.window.width / zoom - left - panel);
   const cardWidth = Math.min(maximumWidth, Math.max(0, mainWidth - 2 * paneClearance));
-  const availableHeight = sources.window.height / zoom - spacing.small - paneClearance;
-  const height = Math.min(heightAt(cardWidth), Math.max(0, availableHeight));
+
+  const availableHeight = sources.window.height / zoom - spacing.small - paneClearance - liveBand;
+
+  const height = Math.min(heightAt(cardWidth), Math.max(minimumCardHeight, availableHeight));
   const x = (left + (mainWidth - cardWidth) / 2) * zoom;
-  const y = Math.max(0, sources.window.height - (spacing.small + paneClearance + height) * zoom);
+
+  const y = Math.max(
+    0,
+    sources.window.height - (spacing.small + paneClearance + liveBand + height) * zoom,
+  );
 
   return { width: cardWidth, height, at: { x: Math.round(x), y: Math.round(y) } };
 };

@@ -290,6 +290,7 @@ export const askCardSize = {
   textInset: iconSize.small + spacing.small,
   bodyLineHeight: 18,
   terminalLineHeight: 17,
+  liveRows: 3,
   detailLineHeight: 16,
   // What the card's own padding and border take from its width and add to its height.
   cardInset: 2 * (overlayCardSize.padding + overlayCardSize.border),
