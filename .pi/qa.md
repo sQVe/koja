@@ -183,13 +183,12 @@ printf '%s\n' '{"data":{"rateLimit":{"cost":1,"remaining":4999,"resetAt":"2030-0
 SH
 chmod +x "$fixtureHome/fake-gh"
 ln -s "$fixtureHome/fake-gh" "/var/tmp/ruta-$RUTA_NAME/bin/gh"
-scripts/sandbox-machine up
+SANDBOX_FIXTURE_ORIGIN=https://example.invalid/qa/remote-fixture.git scripts/sandbox-machine up
 cat > "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh" <<'SH'
 #!/bin/sh
 printf '%s\n' '{"data":{"rateLimit":{"cost":1,"remaining":4999,"resetAt":"2030-01-01T00:00:00Z"},"repository":{"open0":{"nodes":[{"number":8,"state":"OPEN","isDraft":false,"title":"Remote fixture pull request","url":"https://example.invalid/qa/remote-fixture/pull/8","headRefName":"remote-branch","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","reviewDecision":null,"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]},"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[]}}]},"latest0":{"nodes":[]}}}}'
 SH
 chmod +x "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh"
-bun run sandbox hc exec --on qa-remote sh -c 'cd "$HOME/remote-fixture" && git --git-dir="$HOME/remote-fixture/.git" --work-tree="$HOME/remote-fixture" remote add origin https://example.invalid/qa/remote-fixture.git'
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new "{\"folder\":\"/var/tmp/ruta-$RUTA_NAME/machine/home/remote-fixture\",\"machine\":\"qa-remote\"}"
@@ -202,6 +201,7 @@ bun run sandbox identity
   unnamed row that does. The sandbox puts its `bin` first on `PATH`, and `scripts/sandbox-machine`
   puts `/var/tmp/ruta-<name>/machine/bin` first on the machine's `PATH`, so each read runs a fake
   `gh` and no read reaches GitHub. The local fake appends each call to `$fixtureHome/gh-calls`.
+  `SANDBOX_FIXTURE_ORIGIN` gives the remote fixture its origin while `up` creates it.
 - Check that it is up: within 60 s of the spaces opening, the row under the `pr-rows` header reads
   `Fixture pull request`, and the row under the `remote-fixture` header with the `qa-remote` label
   reads `Remote fixture pull request`. No `Could not read PRs` line shows.

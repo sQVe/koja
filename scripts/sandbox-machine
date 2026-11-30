@@ -896,7 +896,7 @@ make_fixture() {
     unset $local_env_vars
     export HOME=$machine/home
 
-    "$here/sandbox-fixture-repo" "$fixture" remote-branch
+    "$here/sandbox-fixture-repo" "$fixture" remote-branch ${SANDBOX_FIXTURE_ORIGIN:+"$SANDBOX_FIXTURE_ORIGIN"}
     printf '# remote fixture\n' > "$fixture/README.md"
     git --git-dir="$fixture/.git" --work-tree="$fixture" add README.md
     git --git-dir="$fixture/.git" --work-tree="$fixture" commit -q -m 'Add the fixture readme'
