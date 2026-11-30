@@ -67,8 +67,8 @@ worktrees share one repository config.
   next `bun run sandbox up`, which rewrites the record. Version 1 and version 2 records still parse,
   but their success flag never counts as a completed install.
 - A by-hand session must pass `RUTA_NAME` when no verification run names the sandbox.
-- Running a fixture recipe a second time on the same sandbox fails, so a recipe needs a fresh
-  sandbox.
+- A recipe that asks the helper to create a fixture repository fails on a second run against the
+  same sandbox, so it needs a fresh sandbox.
 
 ## Alternatives considered
 
@@ -86,5 +86,5 @@ window runs this content.
 ### Let each recipe create its repository
 
 Each recipe runs `git init` and `git config` with its own clean Git environment and pinned paths.
-Rejected because each copy must repeat every guard, and one copy that missed a guard wrote a fixture
-identity into the shared repository config.
+Rejected because each copy must repeat every guard, and a copy that misses one can write fixture
+settings into the shared repository config.
