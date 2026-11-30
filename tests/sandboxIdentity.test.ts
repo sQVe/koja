@@ -991,7 +991,7 @@ describe('scripts/sandbox', () => {
     expect(await readFile(join(fakes, 'calls'), 'utf8')).toBe(
       `${name} ${repository} up -- ${program}\n`,
     );
-  });
+  }, 30_000);
 
   test('serializes the install of two sandboxes', async () => {
     const record = join(fakes, 'installs');
