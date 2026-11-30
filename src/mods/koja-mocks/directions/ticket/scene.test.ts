@@ -738,6 +738,14 @@ describe('ticket role contracts', () => {
   });
 });
 
+const draftDetails = (scene: TicketState): string[] => {
+  const slice = ticketView(scene).slices.find((item) => item.readiness === 'PR draft');
+  const now = section(paneOf(scene), 'Now');
+  const item = required(now.kids, (part) => drawnTexts(part).includes(slice?.title ?? ''));
+
+  return drawnTexts(item.kids[1] ?? drawn());
+};
+
 describe('ticket scene structure', () => {
   test.each(states.filter((state) => ticketView(state).item.readAge !== null))(
     '%s gives section labels row-sized strong semibold text',
@@ -1374,14 +1382,6 @@ describe('ticket scene structure', () => {
   test.each(['container', 'sync-failed', 'tikk', 'long', 'normal', 'wide'] satisfies TicketState[])(
     '%s keeps all three draft facts in metadata order',
     (state) => {
-      const draftDetails = (scene: TicketState): string[] => {
-        const slice = ticketView(scene).slices.find((item) => item.readiness === 'PR draft');
-        const now = section(paneOf(scene), 'Now');
-        const item = required(now.kids, (part) => drawnTexts(part).includes(slice?.title ?? ''));
-
-        return drawnTexts(item.kids[1] ?? drawn());
-      };
-
       const narrowFacts = (draftDetails('container')[0] ?? '').split(' · ');
 
       expect(narrowFacts).toHaveLength(3);

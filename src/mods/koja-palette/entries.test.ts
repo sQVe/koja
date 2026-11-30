@@ -319,13 +319,21 @@ describe('allEntries', () => {
 
 const palette = (mod: string, entries: unknown[]): ModPalette => ({ mod, entries });
 
+const entriesOf = (entries: unknown[], mod = 'koja-gallery'): Entry[] =>
+  allEntries(host(), [palette(mod, entries)]);
+
+const added = (value: unknown): boolean =>
+  entriesOf([value]).some((item) => item.title === 'Do the thing');
+
+const groupOf = (group: string): string | undefined =>
+  entriesOf([{ title: 'Do the thing', command: 'koja-gallery.open', group }]).find(
+    (item) => item.title === 'Do the thing',
+  )?.group;
+
+const offered = (command: string, title: string): boolean =>
+  entriesOf([{ title, command, args: { name: null } }]).some((item) => item.title === title);
+
 describe('mod entries', () => {
-  const entriesOf = (entries: unknown[], mod = 'koja-gallery'): Entry[] =>
-    allEntries(host(), [palette(mod, entries)]);
-
-  const added = (value: unknown): boolean =>
-    entriesOf([value]).some((item) => item.title === 'Do the thing');
-
   test('adds an entry for a command the app knows, in the Mod group', () => {
     commandList = [{ name: 'tab.new', args: [{ name: 'name', required: false }], about: '' }];
 
@@ -341,11 +349,6 @@ describe('mod entries', () => {
 
   test('keeps a group the entry declares, but not Recent', () => {
     commandList = [];
-
-    const groupOf = (group: string): string | undefined =>
-      entriesOf([{ title: 'Do the thing', command: 'koja-gallery.open', group }]).find(
-        (item) => item.title === 'Do the thing',
-      )?.group;
 
     expect(groupOf('Work')).toBe('Work');
     expect(groupOf('Recent')).toBe('Mod');
@@ -402,9 +405,6 @@ describe('mod entries', () => {
       { name: 'layout.clone', args: [{ name: 'name', required: true }], about: '' },
       { name: 'mod.clone', args: [{ name: 'name', required: true }], about: '' },
     ];
-
-    const offered = (command: string, title: string): boolean =>
-      entriesOf([{ title, command, args: { name: null } }]).some((item) => item.title === title);
 
     expect(offered('layout.clone', 'Duplicate the layout')).toBe(true);
     expect(offered('mod.clone', 'Duplicate the mod')).toBe(true);

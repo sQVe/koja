@@ -34,7 +34,7 @@
     "@changesets/cli": "3.1.0",
     "@hughescr/stryker-bun-runner": "1.6.0",
     "@sqve/mutation": "0.2.0",
-    "@sqve/stomme-ts-style": "0.4.0",
+    "@sqve/stomme-ts-style": "1.0.0",
     "@stryker-mutator/api": "10.1.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/instrumenter": "10.1.1",
@@ -43,10 +43,10 @@
     "knip": "6.49.0",
     "oxc-parser": "0.160.0",
     "typescript": "7.0.2",
-    "vite-plus": "0.3.0"
+    "vite-plus": "1.6.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.3.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0"
   },
   "engines": {
     "bun": ">=1.4.2"

@@ -736,19 +736,19 @@ describe('the ask host', () => {
   });
 });
 
+const initCard = (normalMode = false): { render: () => DrawnElement } => {
+  const hint = normalMode ? { keys: [')'], text: 'Go to this ask' } : null;
+
+  propsValue = { ask, more: null, rows: null, hint, width: 420, overlay: 'overlay-1' };
+
+  const view = new loaded.default();
+
+  view.init(propsValue, context);
+
+  return view;
+};
+
 describe('the ask card', () => {
-  const initCard = (normalMode = false): { render: () => DrawnElement } => {
-    const hint = normalMode ? { keys: [')'], text: 'Go to this ask' } : null;
-
-    propsValue = { ask, more: null, rows: null, hint, width: 420, overlay: 'overlay-1' };
-
-    const view = new loaded.default();
-
-    view.init(propsValue, context);
-
-    return view;
-  };
-
   test('a click goes to the asking pane, marks the ask handled, and closes the card', () => {
     values['koja-asks.open'] = { id: 'overlay-1', identity: ask.identity, signature: 'sig' };
 
@@ -825,17 +825,17 @@ describe('the ask card', () => {
   });
 });
 
+const initList = (): { render: () => DrawnElement } => {
+  propsValue = { ask: secondAsk, more: null, rows, width: 420, overlay: 'overlay-1' };
+
+  const view = new loaded.default();
+
+  view.init(propsValue, context);
+
+  return view;
+};
+
 describe('the ask list', () => {
-  const initList = (): { render: () => DrawnElement } => {
-    propsValue = { ask: secondAsk, more: null, rows, width: 420, overlay: 'overlay-1' };
-
-    const view = new loaded.default();
-
-    view.init(propsValue, context);
-
-    return view;
-  };
-
   test('a click on a row goes to that ask, marks it handled, and closes the list', () => {
     values['koja-asks.open'] = { id: 'overlay-1', identity: secondAsk.identity, signature: 'sig' };
     values['koja-asks.list'] = true;

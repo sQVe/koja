@@ -54,6 +54,9 @@ const needs: { need: WorkNeed; icon: string; color: string; tooltip: string }[] 
   { need: 'merge', icon: 'git-merge.svg', color: palette.done, tooltip: 'Ready to merge' },
 ];
 
+const sizedContainers = (need: WorkNeed, options: { bare?: boolean }): number =>
+  elementsWithStyle(workIcon(need, options), 'size').filter((part) => part.path === null).length;
+
 describe('workIcon', () => {
   test('each need draws its icon in its color with its tooltip', () => {
     const drawnNeeds = needs.map((expected) => {
@@ -89,10 +92,6 @@ describe('workIcon', () => {
   });
 
   test('a bare need keeps no slot of its own, while the default keeps one', () => {
-    const sizedContainers = (need: WorkNeed, options: { bare?: boolean }): number =>
-      elementsWithStyle(workIcon(need, options), 'size').filter((part) => part.path === null)
-        .length;
-
     expect(sizedContainers('failing', {})).toBe(1);
     expect(sizedContainers('failing', { bare: true })).toBe(0);
   });

@@ -85,6 +85,26 @@ const partsOf = (element: DrawnElement): DrawnElement[] => [
 const textAfter = (texts: string[], text: string): string | undefined =>
   texts[texts.indexOf(text) + 1];
 
+const chevrons = (state: string): number =>
+  drawnIcons(spaceScene(spaceStates[state], koja)).filter((name) => name === 'chevron-down').length;
+
+const stackHeaderTexts = (state: string, firstRow: string): string[] => {
+  const texts = textsOf(state);
+  const stack = texts.indexOf('Stack');
+
+  return texts.slice(stack + 1, texts.indexOf(firstRow, stack));
+};
+
+const stackHeaderPart = (state: string): DrawnElement | undefined =>
+  partsOf(spaceScene(spaceStates[state], koja)).find((part) => {
+    const texts = drawnTexts(part);
+
+    return texts[0] === 'Stack' && texts.length === 2;
+  });
+
+const managerState = (texts: string[]): string | undefined =>
+  textAfter(texts.slice(texts.indexOf('Workers')), 'Claude Code');
+
 describe('the space panel', () => {
   test.each(Object.keys(spaceStates))('%s is named Space and has no commit bar', (state) => {
     const texts = textsOf(state);
@@ -120,10 +140,6 @@ describe('the space panel', () => {
   });
 
   test('the done count in the Workers header carries a chevron that lists them', () => {
-    const chevrons = (state: string): number =>
-      drawnIcons(spaceScene(spaceStates[state], koja)).filter((name) => name === 'chevron-down')
-        .length;
-
     expect(chevrons('busy') - chevrons('base')).toBe(1);
   });
 
@@ -154,27 +170,13 @@ describe('the space panel', () => {
   });
 
   test('the stack header counts merged PRs in words, with no need words', () => {
-    const headerOf = (state: string, firstRow: string): string[] => {
-      const texts = textsOf(state);
-      const stack = texts.indexOf('Stack');
-
-      return texts.slice(stack + 1, texts.indexOf(firstRow, stack));
-    };
-
-    expect(headerOf('busy', '#48')).toEqual(['5/12 merged']);
-    expect(headerOf('base', '#44')).toEqual(['3/8 merged']);
+    expect(stackHeaderTexts('busy', '#48')).toEqual(['5/12 merged']);
+    expect(stackHeaderTexts('base', '#44')).toEqual(['3/8 merged']);
   });
 
   test('the stack header marks each needing PR in stack order and names it on hover', () => {
-    const headerOf = (state: string): DrawnElement | undefined =>
-      partsOf(spaceScene(spaceStates[state], koja)).find((part) => {
-        const texts = drawnTexts(part);
-
-        return texts[0] === 'Stack' && texts.length === 2;
-      });
-
-    const busy = headerOf('busy');
-    const base = headerOf('base');
+    const busy = stackHeaderPart('busy');
+    const base = stackHeaderPart('base');
 
     const busyIcons = busy === undefined ? [] : drawnIcons(busy);
     const busyTooltips = busy === undefined ? [] : drawnTooltips(busy);
@@ -300,9 +302,6 @@ describe('the space panel', () => {
   });
 
   test('the manager line shows its state word', () => {
-    const managerState = (texts: string[]): string | undefined =>
-      textAfter(texts.slice(texts.indexOf('Workers')), 'Claude Code');
-
     expect(managerState(textsOf('base'))).toBe('running');
 
     const idle = { ...spaceStates.base, workers: [doneWorker('Audit the icons')] };

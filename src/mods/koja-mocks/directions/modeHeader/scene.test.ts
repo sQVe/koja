@@ -220,6 +220,12 @@ const narrowed = (fit: HeaderFit, focus: PaneFocus = unfocused): DrawnElement =>
 const paneTexts = (pane: DrawnElement): string[] =>
   drawnTexts(pane.kids[0] ?? drawn()).filter((text) => text !== '');
 
+const cutIn = (name: ModeSceneName): boolean => {
+  const header = headerOf(modeScene(name), agentPane) ?? drawn();
+
+  return hasStyle(elementWithText(header, branch) ?? undefined, 'text_ellipsis_middle');
+};
+
 describe('the mode header scenes', () => {
   test.each(scenes)(
     'header-mode-$name shows the mode, one text per pending key, then the pane fields',
@@ -352,12 +358,6 @@ describe('the mode header scenes', () => {
   });
 
   test('header-mode-pending cuts the branch to make room for the keycaps', () => {
-    const cutIn = (name: ModeSceneName): boolean => {
-      const header = headerOf(modeScene(name), agentPane) ?? drawn();
-
-      return hasStyle(elementWithText(header, branch) ?? undefined, 'text_ellipsis_middle');
-    };
-
     expect(cutIn('pending')).toBe(true);
     expect(cutIn('normal')).toBe(false);
   });

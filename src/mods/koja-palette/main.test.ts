@@ -493,11 +493,11 @@ describe('palette scroll thumb', () => {
   });
 });
 
-describe('mod palettes', () => {
-  const withCommand = (name: string, args: { name: string; required: boolean }[] = []): void => {
-    catalogCommands = [...defaultCommands, { name, args, about: '' }];
-  };
+const withCommand = (name: string, args: { name: string; required: boolean }[] = []): void => {
+  catalogCommands = [...defaultCommands, { name, args, about: '' }];
+};
 
+describe('mod palettes', () => {
   const resizeArgs = [
     { name: 'id', required: true },
     { name: 'px', required: true },

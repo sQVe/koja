@@ -365,6 +365,12 @@ const headerState = (hovers: string[]): HeaderStateLike => ({
   reorder: { start: () => undefined, move: () => undefined, drop: () => undefined },
 });
 
+const headerOf = (main: ListedSpace, state: Partial<HeaderStateLike>): DrawnElement =>
+  loaded.headerRow(projectWith([listedSpace(true)]), main, [git.repo.key, 'other-project'], {
+    ...headerState([]),
+    ...state,
+  });
+
 describe('headerRow', () => {
   test('shows the agent mark of the main space and the project name, without PR or branch', () => {
     const header = loaded.headerRow(projectWith([]), mainSpace, ['main'], headerState([]));
@@ -424,12 +430,6 @@ describe('headerRow', () => {
 
     expect(header.hoverHandlers).toEqual([]);
   });
-
-  const headerOf = (main: ListedSpace, state: Partial<HeaderStateLike>): DrawnElement =>
-    loaded.headerRow(projectWith([listedSpace(true)]), main, [git.repo.key, 'other-project'], {
-      ...headerState([]),
-      ...state,
-    });
 
   const activeMain: ListedSpace = { ...mainSpace, space: { ...mainSpace.space, active: true } };
 

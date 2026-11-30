@@ -44,6 +44,9 @@ const dataWithState = (state: 'open' | 'unknown'): PickerData => {
   });
 };
 
+const reasonTexts = (data: PickerData): string[] =>
+  drawnTexts(listOf('ME-1182', data)).filter((text) => text !== 'koja');
+
 describe('list with a stack reason', () => {
   test('a found space row draws its reason', () => {
     const found = listOf('504', dataWith());
@@ -80,9 +83,6 @@ describe('list with a stack reason', () => {
   });
 
   test('a reason with an unknown state leaves out the state', () => {
-    const reasonTexts = (data: PickerData): string[] =>
-      drawnTexts(listOf('ME-1182', data)).filter((text) => text !== 'koja');
-
     const unknown = reasonTexts(dataWithState('unknown'));
     const known = reasonTexts(dataWithState('open'));
 
