@@ -12,6 +12,7 @@ import type {
 import type { SpaceLinks } from '../src/mods/koja-spaces/spaceLinks.ts';
 import type { LinkProps } from '../src/mods/koja-spaces/spaceMenu.ts';
 import { rightPress } from './drawn.ts';
+import type { FakeView } from './kojaSpacesView.ts';
 import {
   loadSpaceMenu,
   loadView,
@@ -100,6 +101,26 @@ const lowestBottom = (props: LinkProps, checkout: Checkout): number => {
   return Math.max(...rowBottoms(items));
 };
 
+const openAndMeasure = async (view: FakeView, rowId: string): Promise<MenuProps> => {
+  rightPress(rowOf(view, rowId), context);
+
+  const [opened] = state.overlayCalls as { props: unknown; height: number }[];
+
+  if (opened === undefined) {
+    throw new Error('The right click opened no space menu.');
+  }
+
+  const props = entries.readMenuProps(opened.props);
+  const items = entries.menuEntries(props, 'linked', host);
+  const labels = items.map((item) => (entries.isAction(item) ? item.label : item.text));
+  const lowest = Math.max(...rowBottoms(items));
+
+  expect(labels.at(-1)).toBe('Close space');
+  expect(lowest).toBeLessThanOrEqual(viewHeightOf(opened.height, state.zoom) - cardInset);
+
+  return props;
+};
+
 describe('koja-spaces space menu popup height', () => {
   test('every entry the space menu builds is reachable at the popup height', async () => {
     const zooms = [0.5, 1, 2] as const;
@@ -111,20 +132,7 @@ describe('koja-spaces space menu popup height', () => {
 
       const view = await loadView();
 
-      rightPress(rowOf(view, 'w'), context);
-
-      const [opened] = state.overlayCalls as { props: unknown; height: number }[];
-
-      if (opened === undefined) {
-        throw new Error('The right click opened no space menu.');
-      }
-
-      const items = entries.menuEntries(entries.readMenuProps(opened.props), 'linked', host);
-      const labels = items.map((item) => (entries.isAction(item) ? item.label : item.text));
-      const lowest = Math.max(...rowBottoms(items));
-
-      expect(labels.at(-1)).toBe('Close space');
-      expect(lowest).toBeLessThanOrEqual(viewHeightOf(opened.height, zoom) - cardInset);
+      await openAndMeasure(view, 'w');
     }
   });
 
@@ -139,20 +147,11 @@ describe('koja-spaces space menu popup height', () => {
 
     const view = await loadView();
 
-    rightPress(rowOf(view, 'n'), context);
+    const props = await openAndMeasure(view, 'n');
 
-    const [opened] = state.overlayCalls as { props: unknown; height: number }[];
-
-    if (opened === undefined) {
-      throw new Error('The right click opened no space menu.');
-    }
-
-    const items = entries.menuEntries(entries.readMenuProps(opened.props), 'linked', host);
-    const labels = items.map((item) => (entries.isAction(item) ? item.label : item.text));
-    const lowest = Math.max(...rowBottoms(items));
-
-    expect(labels.at(-1)).toBe('Close space');
-    expect(lowest).toBeLessThanOrEqual(viewHeightOf(opened.height, 1) - cardInset);
+    expect(props.branch).toBeNull();
+    expect(props.pull).toBeNull();
+    expect(props.ticket).toBeNull();
   });
 
   test('one cap covers every checkout the menu can draw', () => {
