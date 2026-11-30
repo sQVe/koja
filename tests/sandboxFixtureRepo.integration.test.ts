@@ -55,9 +55,10 @@ const environmentFor = (overrides: Record<string, string> = {}): Record<string, 
 const run = async (
   program: string[],
   overrides: Record<string, string> = {},
+  cwd = checkout,
 ): Promise<RunResult> => {
   const child = Bun.spawn(program, {
-    cwd: checkout,
+    cwd,
     env: environmentFor(overrides),
     stdout: 'pipe',
     stderr: 'pipe',
@@ -72,8 +73,11 @@ const run = async (
   return { exitCode, stderr, stdout };
 };
 
-const runFixture = (argv: string[], overrides: Record<string, string> = {}): Promise<RunResult> =>
-  run(['bash', script, ...argv], overrides);
+const runFixture = (
+  argv: string[],
+  overrides: Record<string, string> = {},
+  cwd = checkout,
+): Promise<RunResult> => run(['bash', script, ...argv], overrides, cwd);
 
 const runGit = (argv: string[]): Promise<RunResult> => run(['git', ...argv]);
 
@@ -294,6 +298,15 @@ describe('scripts/sandbox-fixture-repo', () => {
     expect((await configIn(fixtureGit(), 'remote.origin.url')).exitCode).toBe(1);
   });
 
+  test('keeps a trailing newline in the folder name', async () => {
+    const odd = join(enclosing, 'odd\n');
+    const result = await runFixture([odd, 'fixture-branch']);
+
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(join(odd, '.git'))).toBe(true);
+    expect(existsSync(join(enclosing, 'odd'))).toBe(false);
+  });
+
   test('refuses an invalid branch name before creating anything', async () => {
     const snapshot = await snapshotEnclosing();
     const result = await runFixture([fixture, 'feature..x', url]);
@@ -305,8 +318,64 @@ describe('scripts/sandbox-fixture-repo', () => {
     await expectEnclosingUnchanged(snapshot);
   });
 
+  test('refuses a checkout history branch name before creating anything', async () => {
+    const history = join(root, 'history');
+
+    await mkdir(history);
+
+    expect((await runGit(['init', '-q', history])).exitCode).toBe(0);
+
+    expect(
+      (
+        await runGit([
+          '-C',
+          history,
+          '-c',
+          'user.name=Fixture',
+          '-c',
+          'user.email=fixture@example.invalid',
+          'commit',
+          '-q',
+          '--allow-empty',
+          '-m',
+          'First',
+        ])
+      ).exitCode,
+    ).toBe(0);
+
+    expect((await runGit(['-C', history, 'checkout', '-q', '-b', 'second'])).exitCode).toBe(0);
+    expect((await runGit(['-C', history, 'checkout', '-q', '-b', 'third'])).exitCode).toBe(0);
+
+    const snapshot = await snapshotEnclosing();
+    const result = await runFixture([fixture, '@{-1}', url], {}, history);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('@{-1}');
+    expect(existsSync(fixture)).toBe(false);
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
   test('refuses a folder whose git init creates no .git', async () => {
     const shim = await writeGitShim('exit 0');
+    const snapshot = await snapshotEnclosing();
+
+    const result = await runFixture([fixture, 'fixture-branch', url], {
+      PATH: pathWith(shim),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('git init did not create');
+    expect(result.stderr).toContain(await realpath(fixture));
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('refuses a folder whose git init leaves a .git symlink', async () => {
+    const shim = await writeGitShim(
+      [`ln -s '${enclosingGit()}' '${fixtureGit()}'`, 'exit 0'].join('\n'),
+    );
+
     const snapshot = await snapshotEnclosing();
 
     const result = await runFixture([fixture, 'fixture-branch', url], {

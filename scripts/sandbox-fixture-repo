@@ -22,13 +22,17 @@ fi
 local_env_vars=$(git rev-parse --local-env-vars)
 unset $local_env_vars
 
-if ! git check-ref-format --branch "$branch" >/dev/null 2>&1; then
+validated_branch=$(git check-ref-format --branch "$branch" 2>/dev/null || true)
+
+if [[ $validated_branch != "$branch" ]]; then
   echo "sandbox-fixture-repo: '$branch' is not a valid branch name" >&2
   exit 2
 fi
 
-mkdir -p "$folder"
-folder=$(realpath -e -- "$folder")
+mkdir -p -- "$folder"
+folder=$(realpath -e -- "$folder" && printf x)
+folder=${folder%x}
+folder=${folder%$'\n'}
 
 has_entry() {
   [[ -e $1 || -L $1 ]]

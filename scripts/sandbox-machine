@@ -887,7 +887,7 @@ wait_for_ssh() {
 }
 
 make_fixture() {
-  if [[ -d $fixture/.git ]]; then
+  if [[ -d $fixture/.git && ! -L $fixture/.git ]]; then
     return 0
   fi
 
