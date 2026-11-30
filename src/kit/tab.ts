@@ -16,6 +16,8 @@ export interface TabOptions extends HoverOptions {
   icon: Element | null;
   status: AttentionStatus | null;
   close: Element | null;
+  // The key that selects this tab, drawn after the label while that key is live.
+  hint?: Element;
 }
 
 const startSlot = (iconElement: Element | null): Element => {
@@ -65,6 +67,10 @@ export const tab = (options: TabOptions): Element => {
   const label = div().max_w(controlSize.tabLabelMaxWidth).truncate().child(options.label);
 
   element.child(startSlot(leading)).child(label);
+
+  if (options.hint !== undefined) {
+    element.child(options.hint);
+  }
 
   return element.child(endSlot(options));
 };

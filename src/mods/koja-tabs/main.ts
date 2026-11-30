@@ -18,6 +18,7 @@ import {
   iconToggle,
   inNormalMode,
   indicator,
+  keycap,
   layoutRoot,
   listOf,
   newMenuOpenKey,
@@ -35,6 +36,7 @@ import {
   trafficLightsPadding,
 } from '../../kit/index.ts';
 import type { LayoutNode } from '../../kit/layout.ts';
+import { keyHelpKey, tabSelectKey } from '../../kit/normalKeys.ts';
 import { parsedJson } from '../../kit/parsedJson.ts';
 import type { PanelMemory } from './panelMemory.ts';
 import { initialPanelMemory, panelMemory } from './panelMemory.ts';
@@ -206,7 +208,7 @@ export default class Tabs extends View {
     this.revealOnChange(active.index, active.id);
 
     const tabItems = shown.map((tabInfo, index) => {
-      const item = this.tabItem(space, tabInfo, statuses.tabs[tabInfo.id] ?? null, index);
+      const item = this.tabItem(space, tabInfo, statuses.tabs[tabInfo.id] ?? null, shown);
 
       return index <= active.index ? item.on_size_change(this.revealOnSizeChange) : item;
     });
@@ -299,12 +301,13 @@ export default class Tabs extends View {
     space: SpaceInfo | undefined,
     tabInfo: TabInfo,
     status: Status | null,
-    index: number,
+    shown: readonly TabInfo[],
   ): Element {
     const paneList = panes();
     const program = tabProgram(tabInfo, paneList);
     const hasIcon = program?.icon !== null && program !== undefined;
     const tabIcon = hasIcon ? programIcon(program, 'small') : null;
+    const hint = this.tabHint(shown, tabInfo);
 
     return tab({
       label: tabLabel(tabInfo, program, paneList, terminals()),
@@ -313,6 +316,7 @@ export default class Tabs extends View {
       icon: tabIcon,
       status,
       close: this.closeButton(tabInfo),
+      ...(hint === null ? {} : { hint }),
     })
       .id(`tab-${tabInfo.id}`)
       .on_hover((hovered, cx) => {
@@ -321,7 +325,7 @@ export default class Tabs extends View {
       })
       .on_mouse_down('left', (event, cx) => {
         cx.stop_propagation();
-        this.drag = startDrag(tabIds(space), index);
+        this.drag = startDrag(tabIds(space), shown.indexOf(tabInfo));
 
         if (event.click_count === 2) {
           askFirst('tab.rename', { id: tabInfo.id });
@@ -365,6 +369,27 @@ export default class Tabs extends View {
       });
   }
 
+  // The table has no key past its last digit, and tab.select counts only the tabs that are not
+  // settled, so a settled tab holds no hint and the count skips it.
+  private tabHint(shown: readonly TabInfo[], tabInfo: TabInfo): Element | null {
+    if (!inNormalMode(shared) || tabInfo.settled) {
+      return null;
+    }
+
+    const position = shown
+      .filter((candidate) => !candidate.settled)
+      .findIndex((candidate) => candidate.id === tabInfo.id);
+
+    const key = tabSelectKey(position);
+
+    return key === null ? null : keycap(key);
+  }
+
+  // Key help is a global normal key, so no part card holds it.
+  private helpHint(normalMode: boolean): Element[] {
+    return normalMode ? [keycap(keyHelpKey.keys.join('')).tooltip('Key help')] : [];
+  }
+
   private controls(enabled: string[], root: LayoutNode): Element {
     const newButton = iconToggle({
       name: 'plus',
@@ -401,6 +426,7 @@ export default class Tabs extends View {
       .pl(spacing.small)
       .pr(spacing.xsmall)
       .items_center()
+      .children(this.helpHint(normalMode))
       .child(newButton)
       .children(panelButtons)
       .child(modeMark);
