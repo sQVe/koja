@@ -293,6 +293,30 @@ describe('cardGeometry', () => {
     expect(geometry.at?.y).toBe(0);
   });
 
+  test('fits the card to a window shorter than the floor', () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      row({ identity: `t${index}:permission:bun run up` }),
+    );
+
+    const geometry = cardGeometry(sources(1280, 40), listHeightAt(many));
+
+    expect(geometry.height).toBe(40);
+    expect(geometry.at?.y).toBe(0);
+    expect(bottomEdge(geometry, 1)).toBeLessThanOrEqual(40);
+  });
+
+  test('fits the card to a short window at a non-default zoom', () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      row({ identity: `t${index}:permission:bun run up` }),
+    );
+
+    const geometry = cardGeometry(sources(2560, 80, true, 2), listHeightAt(many));
+
+    expect(geometry.height).toBe(40);
+    expect(geometry.at?.y).toBe(0);
+    expect(bottomEdge(geometry, 2)).toBeLessThanOrEqual(80);
+  });
+
   test('opens centered when the window size is unknown', () => {
     const geometry = cardGeometry({ ...sources(0, 0), window: null }, heightAt(text));
 
