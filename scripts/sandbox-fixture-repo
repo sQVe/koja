@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# The helper writes only into a .git it created in this run, and asks Git to
+# confirm that .git is its own common directory before any write.
+set -euo pipefail
+
+usage='usage: scripts/sandbox-fixture-repo <folder> <branch> [<origin url>]'
+
+if (( $# < 2 || $# > 3 )); then
+  echo "$usage" >&2
+  exit 2
+fi
+
+folder=$1
+branch=$2
+origin=${3-}
+
+if [[ -z $folder || -z $branch ]]; then
+  echo "$usage" >&2
+  exit 2
+fi
+
+unset $(git rev-parse --local-env-vars)
+
+mkdir -p "$folder"
+
+has_entry() {
+  [[ -e $1 || -L $1 ]]
+}
+
+is_plain_directory() {
+  [[ -d $1 ]] && [[ ! -L $1 ]]
+}
+
+if has_entry "$folder/.git"; then
+  echo "sandbox-fixture-repo: $folder/.git already exists, so $folder is not a new fixture repository" >&2
+  exit 1
+fi
+
+git init -q -b "$branch" --template= "$folder"
+
+if ! is_plain_directory "$folder/.git"; then
+  echo "sandbox-fixture-repo: git init did not create $folder/.git" >&2
+  exit 1
+fi
+
+git_dir=$(cd "$folder/.git" && pwd -P)
+common_dir=$(git --git-dir="$git_dir" rev-parse --path-format=absolute --git-common-dir)
+common_dir=$(cd "$common_dir" && pwd -P)
+
+if [[ $common_dir != "$git_dir" ]]; then
+  echo "sandbox-fixture-repo: $folder/.git uses the common directory $common_dir, so $folder is not its own repository" >&2
+  exit 1
+fi
+
+git --git-dir="$git_dir" config user.name 'QA Fixture'
+git --git-dir="$git_dir" config user.email qa@example.invalid
+git --git-dir="$git_dir" config commit.gpgsign false
+
+if [[ -n $origin ]]; then
+  git --git-dir="$git_dir" remote add origin "$origin"
+fi

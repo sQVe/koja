@@ -891,14 +891,15 @@ make_fixture() {
     return 0
   fi
 
-  mkdir -p "$fixture"
-  HOME=$machine/home git -C "$fixture" init -q -b remote-branch
-  HOME=$machine/home git -C "$fixture" config user.name 'QA Fixture'
-  HOME=$machine/home git -C "$fixture" config user.email qa@example.invalid
-  HOME=$machine/home git -C "$fixture" config commit.gpgsign false
-  printf '# remote fixture\n' > "$fixture/README.md"
-  HOME=$machine/home git -C "$fixture" add README.md
-  HOME=$machine/home git -C "$fixture" commit -q -m 'Add the fixture readme'
+  (
+    unset $(git rev-parse --local-env-vars)
+    export HOME=$machine/home
+
+    "$here/sandbox-fixture-repo" "$fixture" remote-branch
+    printf '# remote fixture\n' > "$fixture/README.md"
+    git --git-dir="$fixture/.git" --work-tree="$fixture" add README.md
+    git --git-dir="$fixture/.git" --work-tree="$fixture" commit -q -m 'Add the fixture readme'
+  )
 }
 
 now_ms() {
