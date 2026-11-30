@@ -98,7 +98,7 @@ beforeEach(() => {
 
 describe('listElement', () => {
   test('draws a Dismiss all button in the title row without an x', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const dismiss = elementsWithId(list, 'koja-ask-list-dismiss')[0];
     const label = 'Dismiss all';
 
@@ -118,7 +118,7 @@ describe('listElement', () => {
       throw new Error('The fixture draws no first row.');
     }
 
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const row = rowWith(list, first.ask.spaceName, 'chevron-right.svg');
     const meta = elementWithText(row, rowMeta(first));
     const cue = descendants(row).find((part) => part.path?.endsWith('chevron-right.svg') === true);
@@ -131,7 +131,7 @@ describe('listElement', () => {
   });
 
   test('ends every row title line with the go-to cue after the meta', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
 
     for (const row of rows) {
       const rowTitle = rowWith(list, row.ask.spaceName, 'message-circle-question.svg');
@@ -146,7 +146,7 @@ describe('listElement', () => {
   });
 
   test('draws the count and every ask with its space, project, age, agent, question, and command', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
 
     const cues = rows.map((row) =>
       cueWordIn(rowWith(list, row.ask.spaceName, 'chevron-right.svg')),
@@ -173,7 +173,7 @@ describe('listElement', () => {
   });
 
   test('puts the rows in a scrolling body under the title', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const body = elementsWithStyle(list, 'overflow_y_scrollbar')[0];
 
     expect(body).toBeDefined();
@@ -185,7 +185,7 @@ describe('listElement', () => {
   });
 
   test('a click on a row goes to that ask', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
 
     const row = clickablesWithText(list, 'Hill-climb mode for judges').at(-1);
 
@@ -197,7 +197,7 @@ describe('listElement', () => {
   });
 
   test('a row fills on hover and is clickable', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const clickable = new Set(elementsWithStyle(list, 'cursor_pointer'));
 
     const rowNames = rows.map((row) => row.ask.spaceName);
@@ -217,7 +217,7 @@ describe('listElement', () => {
   });
 
   test('lets the dismiss label shrink so the control stays inside a narrow card', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const dismiss = elementsWithId(list, 'koja-ask-list-dismiss')[0];
 
     expect(dismiss).toBeDefined();
@@ -234,7 +234,7 @@ describe('listElement', () => {
   });
 
   test('the list dismiss control dismisses every ask without a jump', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
 
     const dismiss = elementsWithStyle(list, 'id').find(
       (part) => part.styles['id']?.[0] === 'koja-ask-list-dismiss',
@@ -262,7 +262,7 @@ describe('wrapped lines', () => {
   });
 
   test('draws a row detail and command inside the width the height model uses', () => {
-    const list = listElement(rows, actions);
+    const list = listElement(rows, actions, null);
     const boxes = lineBoxes(list, ['Claude Code · Allow this command?', 'bun run sandbox up']);
 
     for (const box of boxes) {

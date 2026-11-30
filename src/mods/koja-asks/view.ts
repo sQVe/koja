@@ -19,6 +19,7 @@ import {
   withTextRole,
 } from '../../kit/index.ts';
 import type { NeedsYouHint } from '../../kit/needsYou.ts';
+import { nextNeedsYouKey } from '../../kit/normalKeys.ts';
 import { detailGlyph, iconSize } from '../../kit/size.ts';
 import type { AskRow, CardMore } from './card.ts';
 import { listTitle, moreText, rowDetail, rowMeta } from './card.ts';
@@ -260,14 +261,14 @@ const listTitleRow = (rows: readonly AskRow[], actions: CardActions): Element =>
     .child(dismiss);
 };
 
-const rowTitleLine = (row: AskRow): Element => {
+const rowTitleLine = (row: AskRow, marked: boolean): Element => {
   const mark = askMark();
   const box = div().min_w(0).flex_1().truncate().line_height(`${listLineHeight}px`);
   const spaceLabel = withTextRole(box, 'title').child(row.ask.spaceName);
 
   const meta = roleText('detail', rowMeta(row), 'dim').flex_shrink(1);
 
-  return h_flex()
+  const line = h_flex()
     .h(listLineHeight)
     .gap(spacing.small)
     .items_center()
@@ -275,6 +276,8 @@ const rowTitleLine = (row: AskRow): Element => {
     .child(spaceLabel)
     .child(meta)
     .children(goToCueParts());
+
+  return marked ? line.child(keycaps(nextNeedsYouKey.keys)) : line;
 };
 
 const rowDetailLine = (row: AskRow): Element => {
@@ -289,20 +292,25 @@ const rowDetailLine = (row: AskRow): Element => {
   return withTextRole(box, 'body', 'muted').child(rowDetail(row));
 };
 
-const rowElement = (row: AskRow, actions: CardActions): Element => {
-  const element = v_flex()
+const rowElement = (row: AskRow, actions: CardActions, marked: boolean): Element => {
+  const frame = v_flex()
     .flex_none()
     .px(rowPaddingX)
     .py(rowPaddingY)
     .gap(rowGap)
     .rounded(radius.default)
-    .cursor_pointer()
-    .hover((box) => box.bg(colors().hover))
+    .cursor_pointer();
+
+  const filled = marked
+    ? frame.bg(colors().selected)
+    : frame.hover((box) => box.bg(colors().hover));
+
+  const element = filled
     .on_mouse_down('left', stopPress)
     .on_click(() => {
       actions.goToRow(row.ask);
     })
-    .child(rowTitleLine(row))
+    .child(rowTitleLine(row, marked))
     .child(rowDetailLine(row));
 
   if (row.ask.command !== null) {
@@ -312,14 +320,18 @@ const rowElement = (row: AskRow, actions: CardActions): Element => {
   return element;
 };
 
-export const listElement = (rows: readonly AskRow[], actions: CardActions): Element => {
+export const listElement = (
+  rows: readonly AskRow[],
+  actions: CardActions,
+  mark: string | null,
+): Element => {
   const body = v_flex()
     .id('koja-ask-list-rows')
     .flex_1()
     .min_h(0)
     .gap(listGap)
     .overflow_y_scrollbar()
-    .children(rows.map((row) => rowElement(row, actions)));
+    .children(rows.map((row) => rowElement(row, actions, row.ask.identity === mark)));
 
   const column = v_flex()
     .flex_1()

@@ -12,6 +12,7 @@ import {
   cardHintOf,
   cardSignature,
   listHeight,
+  listMarkOf,
   moreText,
   windowBoundsOf,
 } from './card.ts';
@@ -116,6 +117,42 @@ describe('cardHintOf', () => {
 
   test('draws no hint without a pane to jump to', () => {
     expect(cardHintOf({ target: null, askPane: 'p1', spaceName: null })).toBeNull();
+  });
+});
+
+describe('listMarkOf', () => {
+  const rows = [row(), row({ identity: 't2:question:x', paneId: 'p2' }, '5m')];
+
+  test('marks the row the jump key lands on', () => {
+    const target = { space: 's1', tab: 'k1', pane: 'p2' };
+
+    expect(listMarkOf({ normalMode: true, rows, target })).toBe('t2:question:x');
+  });
+
+  test('marks the row the card hint names as this ask', () => {
+    const target = { space: 's1', tab: 'k1', pane: 'p1' };
+    const marked = listMarkOf({ normalMode: true, rows, target });
+
+    const hint = cardHintOf({ target, askPane: 'p1', spaceName: 'Build window shell' });
+
+    expect(hint?.text).toBe('Go to this ask');
+    expect(marked).toBe('t1:permission:bun run sandbox up');
+  });
+
+  test('marks no row when the jump key lands outside the list', () => {
+    const target = { space: 's3', tab: 'k9', pane: 'p9' };
+
+    expect(listMarkOf({ normalMode: true, rows, target })).toBeNull();
+  });
+
+  test('marks no row in insert mode', () => {
+    const target = { space: 's1', tab: 'k1', pane: 'p2' };
+
+    expect(listMarkOf({ normalMode: false, rows, target })).toBeNull();
+  });
+
+  test('marks no row without a pane to jump to', () => {
+    expect(listMarkOf({ normalMode: true, rows, target: null })).toBeNull();
   });
 });
 
@@ -226,7 +263,7 @@ describe('cardGeometry', () => {
 describe('cardSignature', () => {
   test('changes when the geometry changes and stays the same for identical inputs', () => {
     const geometry = cardGeometry(sources(1280, 820), heightAt(text));
-    const content = { text, rows: null };
+    const content = { text, rows: null, mark: null };
     const signature = cardSignature(ask, content, geometry);
     const moved = cardSignature(ask, content, { ...geometry, at: { x: 1, y: 2 } });
 
@@ -237,22 +274,24 @@ describe('cardSignature', () => {
   test('stays the same when only the ages of a listed queue change', () => {
     const rows = [row(), row({ identity: 't2:question:x' }, '5m')];
     const geometry = cardGeometry(sources(1280, 820), listHeightAt(rows));
-    const signature = cardSignature(ask, { text, rows }, geometry);
+    const signature = cardSignature(ask, { text, rows, mark: null }, geometry);
 
     const aged = [row({}, '3m'), row({ identity: 't2:question:x' }, '6m')];
 
-    expect(cardSignature(ask, { text, rows: aged }, geometry)).toBe(signature);
+    expect(cardSignature(ask, { text, rows: aged, mark: null }, geometry)).toBe(signature);
   });
 
   test('changes when a listed ask is replaced', () => {
     const rows = [row(), row({ identity: 't2:question:x' }, '5m')];
     const geometry = cardGeometry(sources(1280, 820), listHeightAt(rows));
-    const signature = cardSignature(ask, { text, rows }, geometry);
+    const signature = cardSignature(ask, { text, rows, mark: null }, geometry);
 
     const replaced = [row(), row({ identity: 't3:question:y' }, '5m')];
     const replacedGeometry = cardGeometry(sources(1280, 820), listHeightAt(replaced));
 
-    expect(cardSignature(ask, { text, rows: replaced }, replacedGeometry)).not.toBe(signature);
+    expect(cardSignature(ask, { text, rows: replaced, mark: null }, replacedGeometry)).not.toBe(
+      signature,
+    );
   });
 
   test('changes when the jump target moves to another space', () => {
@@ -260,18 +299,35 @@ describe('cardSignature', () => {
     const here = { ...text, hint: { keys: [')'], text: 'Go to this ask' } };
     const there = { ...text, hint: { keys: [')'], text: 'Go to Hill-climb' } };
 
-    expect(cardSignature(ask, { text: here, rows: null }, geometry)).not.toBe(
-      cardSignature(ask, { text: there, rows: null }, geometry),
+    expect(cardSignature(ask, { text: here, rows: null, mark: null }, geometry)).not.toBe(
+      cardSignature(ask, { text: there, rows: null, mark: null }, geometry),
     );
+  });
+
+  test('changes when the list mark moves to another row', () => {
+    const rows = [row(), row({ identity: 't2:question:x' }, '5m')];
+    const geometry = cardGeometry(sources(1280, 820), listHeightAt(rows));
+    const unmarked = cardSignature(ask, { text, rows, mark: null }, geometry);
+
+    const here = cardSignature(
+      ask,
+      { text, rows, mark: 't1:permission:bun run sandbox up' },
+      geometry,
+    );
+
+    const there = cardSignature(ask, { text, rows, mark: 't2:question:x' }, geometry);
+
+    expect(here).not.toBe(unmarked);
+    expect(there).not.toBe(here);
   });
 
   test('changes when the jump hint appears', () => {
     const geometry = cardGeometry(sources(1280, 820), heightAt(text));
-    const plain = cardSignature(ask, { text, rows: null }, geometry);
+    const plain = cardSignature(ask, { text, rows: null, mark: null }, geometry);
 
     const hinted = cardSignature(
       ask,
-      { text: { ...text, hint: needsYouHint }, rows: null },
+      { text: { ...text, hint: needsYouHint }, rows: null, mark: null },
       geometry,
     );
 

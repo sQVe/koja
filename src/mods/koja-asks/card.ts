@@ -25,6 +25,8 @@ export interface CardText {
 export interface SignatureContent {
   text: CardText;
   rows: readonly AskRow[] | null;
+  // The identity of the row the jump key lands on, which the list marks with its keycap.
+  mark: string | null;
 }
 
 export interface CardBox {
@@ -58,6 +60,12 @@ export interface CardHintFacts {
   target: JumpTarget | null;
   askPane: string;
   spaceName: string | null;
+}
+
+export interface ListMarkFacts {
+  normalMode: boolean;
+  rows: readonly AskRow[];
+  target: JumpTarget | null;
 }
 
 const {
@@ -95,6 +103,20 @@ export const rowDetail = (row: AskRow): string => `${row.ask.agent} · ${row.ask
 
 export const rowMeta = (row: AskRow): string => `${row.ask.project} · ${row.age}`;
 
+const targetsAsk = (target: JumpTarget | null, pane: string): boolean => target?.pane === pane;
+
+// The card's hint and the list's mark read the jump key's landing pane through one test, so the two
+// surfaces can never name different panes.
+export const listMarkOf = (facts: ListMarkFacts): string | null => {
+  if (!facts.normalMode) {
+    return null;
+  }
+
+  const row = facts.rows.find((candidate) => targetsAsk(facts.target, candidate.ask.paneId));
+
+  return row?.ask.identity ?? null;
+};
+
 export const cardHintOf = (facts: CardHintFacts): NeedsYouHint | null => {
   const target = facts.target;
 
@@ -104,7 +126,7 @@ export const cardHintOf = (facts: CardHintFacts): NeedsYouHint | null => {
 
   const keys = nextNeedsYouKey.keys;
 
-  if (target.pane === facts.askPane) {
+  if (targetsAsk(target, facts.askPane)) {
     return { keys, text: 'Go to this ask' };
   }
 
@@ -264,6 +286,7 @@ export const cardSignature = (
     ...askSignature(ask),
     text: content.text,
     rows: content.rows?.map(rowSignature) ?? null,
+    mark: content.mark,
     geometry,
   });
 

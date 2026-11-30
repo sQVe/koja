@@ -2,6 +2,7 @@ import { mock } from 'bun:test';
 
 import type { Ask } from '../src/data/asks.ts';
 import type { AskRow } from '../src/mods/koja-asks/card.ts';
+import type { CardActions } from '../src/mods/koja-asks/view.ts';
 import type * as viewModule from '../src/mods/koja-asks/view.ts';
 import type { DrawnElement } from './drawn.ts';
 import { descendants, drawn, drawnIcons, drawnTexts } from './drawn.ts';
@@ -22,6 +23,7 @@ export const palette = {
   hover: '#eef0f3',
   muted: '#383b43',
   popover: '#e6e8eb',
+  selected: '#dfe3ea',
 } as const;
 
 export const ask: Ask = {
@@ -66,6 +68,16 @@ export const rows: AskRow[] = [
   { ask, age: '2m' },
   { ask: secondAsk, age: '5m' },
 ];
+
+// The drawn view's actions, for a case that reads what a card or a row draws rather than what it
+// does.
+export const cardActions: CardActions = {
+  goToAsk: () => undefined,
+  dismiss: () => undefined,
+  openList: () => undefined,
+  goToRow: () => undefined,
+  dismissList: () => undefined,
+};
 
 const kitParts = [
   'button',

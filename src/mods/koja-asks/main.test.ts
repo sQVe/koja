@@ -541,9 +541,17 @@ describe('the ask host', () => {
     seedGitFacts();
 
     spacesValue = [
-      { id: 's1', folder: '/code/koja', tabs: [] },
-      { id: 's2', folder: '/code/tau/feature', tabs: [] },
+      { id: 's1', name: 'Build window shell', folder: '/code/koja', tabs: [{ id: 'k1' }] },
+      { id: 's2', name: 'Hill-climb', folder: '/code/tau/feature', tabs: [{ id: 'k3' }] },
     ];
+
+    // The jump key lands on the older ask, which the list draws second.
+    panesValue = [
+      { pane: 'p1', tab: 'k1', status: 'blocked' },
+      { pane: 'p2', tab: 'k3', status: 'idle' },
+    ];
+
+    focusedPane = 'p2';
 
     terminalsValue = [blockedTerminal, blockedTerminal2];
     agentsValue = [agent, agent2];
@@ -559,6 +567,7 @@ describe('the ask host', () => {
     expect(opened).toHaveLength(2);
 
     expect(opened[1]?.props).toMatchObject({
+      mark: null,
       rows: [
         {
           ask: {
@@ -582,6 +591,22 @@ describe('the ask host', () => {
         },
       ],
     });
+
+    // Normal mode marks the row the jump key lands on, which is not the list's first row.
+    values['koja-modal'] = true;
+
+    await tick();
+
+    expect(opened).toHaveLength(3);
+    expect(opened[2]?.props).toMatchObject({ mark: ask.identity });
+
+    // The mark re-reads the landing pane from the focus, so another focus drops it.
+    focusedPane = 'p1';
+
+    await tick();
+
+    expect(opened).toHaveLength(4);
+    expect(opened[3]?.props).toMatchObject({ mark: null });
   });
 
   test('lists a third unseen ask and skips a handled one', async () => {
@@ -653,6 +678,9 @@ describe('the ask host', () => {
     const insertFocusReads = focusReads;
     const insertHeight = opened[0]?.['height'];
     const insertOpen = values['koja-asks.open'];
+
+    // No pane is reachable here, so normal mode adds no mark and the signature stays the same.
+    expect(opened[0]?.props).toMatchObject({ mark: null });
 
     opened = [];
     closed = [];
