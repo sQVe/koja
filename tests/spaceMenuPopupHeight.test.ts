@@ -1,12 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import {
-  overlayCardSize,
-  popupFrameBorder,
-  rowHeight,
-  separatorHeight,
-  spacing,
-} from '../src/kit/size.ts';
+import { overlayCardSize, popupFrameBorder, rowHeight, separatorHeight } from '../src/kit/size.ts';
 import type {
   Checkout,
   MenuAction,
@@ -18,6 +12,7 @@ import type { SpaceLinks } from '../src/mods/koja-spaces/spaceLinks.ts';
 import type { LinkProps } from '../src/mods/koja-spaces/spaceMenu.ts';
 import { rightPress } from './drawn.ts';
 import {
+  loadSpaceMenu,
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
@@ -34,11 +29,7 @@ const entries = (await import('../src/mods/koja-menu/entries.ts')) as {
   readMenuProps: (value: unknown) => MenuProps;
 };
 
-const { linkProps, spaceMenuPopupHeight } =
-  (await import('../src/mods/koja-spaces/spaceMenu.ts')) as {
-    linkProps: (links: SpaceLinks) => LinkProps;
-    spaceMenuPopupHeight: (props: LinkProps, zoom: number) => number;
-  };
+const { linkProps, spaceMenuPopupHeight } = await loadSpaceMenu();
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -85,7 +76,7 @@ const rowBottoms = (items: readonly MenuEntry[]): number[] => {
 
   items.forEach((item, index) => {
     if (index > 0) {
-      top += spacing.xxsmall;
+      top += overlayCardSize.gap;
     }
 
     if (entries.isAction(item) && item.group) {

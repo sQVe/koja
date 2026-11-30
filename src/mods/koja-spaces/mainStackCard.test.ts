@@ -12,6 +12,7 @@ import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
   anotherOwner,
+  loadSpaceMenu,
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
@@ -22,15 +23,10 @@ import {
 import { rowOf, useStackSpaces } from '../../../tests/stackViewFixtures.ts';
 import { overlaySize } from '../../kit/size.ts';
 import { sidebarViewKey } from './sidebarView.ts';
-import type { SpaceLinks } from './spaceLinks.ts';
-import type { LinkProps } from './spaceMenu.ts';
 
 await setupKojaSpaces();
 
-const { linkProps, spaceMenuPopupHeight } = (await import('./spaceMenu.ts')) as {
-  linkProps: (links: SpaceLinks) => LinkProps;
-  spaceMenuPopupHeight: (props: LinkProps, zoom: number) => number;
-};
+const { linkProps, spaceMenuPopupHeight } = await loadSpaceMenu();
 
 beforeEach(() => {
   resetKojaSpaces();

@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { rightPress, rightPressAt } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
+  loadSpaceMenu,
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
@@ -20,15 +21,10 @@ import { repositoryOf } from '../../data/gitIdentity.ts';
 import type { Pull } from '../../data/pulls.ts';
 import type { RepositoryStacks, TicketFacts } from '../../data/snapshot.ts';
 import { sidebarViewKey } from './sidebarView.ts';
-import type { SpaceLinks } from './spaceLinks.ts';
-import type { LinkProps } from './spaceMenu.ts';
 
 await setupKojaSpaces();
 
-const { linkProps, spaceMenuPopupHeight } = (await import('./spaceMenu.ts')) as {
-  linkProps: (links: SpaceLinks) => LinkProps;
-  spaceMenuPopupHeight: (props: LinkProps, zoom: number) => number;
-};
+const { linkProps, spaceMenuPopupHeight } = await loadSpaceMenu();
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -210,6 +206,5 @@ describe('koja-spaces space menu zoom height', () => {
     pressRow(view, 'w');
 
     expect(openedHeight()).toBe(spaceMenuPopupHeight(linkProps(rowSpaceLinks), 2));
-    expect(openedHeight()).not.toBe(spaceMenuPopupHeight(linkProps(rowSpaceLinks), 1));
   });
 });

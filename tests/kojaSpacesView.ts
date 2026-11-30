@@ -9,6 +9,7 @@ import { emptyFacts, snapshotKey, snapshotVersion } from '../src/data/snapshot.t
 import { writeSection } from '../src/kit/section.ts';
 import { rowHeight } from '../src/kit/size.ts';
 import type * as selectedFooterModule from '../src/mods/koja-spaces/selectedFooter.ts';
+import type * as spaceMenuModule from '../src/mods/koja-spaces/spaceMenu.ts';
 import {
   drawn,
   drawnTexts,
@@ -22,6 +23,8 @@ import type { SavedGlobals } from './savedGlobals.ts';
 import { restoreGlobals, saveGlobals } from './savedGlobals.ts';
 
 export type MouseHandler = (event: unknown, cx: unknown) => void;
+
+type SpaceMenuModule = typeof spaceMenuModule;
 
 interface RunCall {
   command: string;
@@ -481,6 +484,10 @@ export const loadSelectedFooter = async (): Promise<
 
   return loaded.selectedFooter;
 };
+
+// The menu module imports herdr, so a test loads it after the host mocks are installed.
+export const loadSpaceMenu = async (): Promise<SpaceMenuModule> =>
+  import('../src/mods/koja-spaces/spaceMenu.ts');
 
 export const setupKojaSpaces = async (): Promise<void> => {
   if (savedGlobals.size > 0) {

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, mock, test } from 'bun:test';
 import type { DrawnElement } from '../../../tests/drawn.ts';
 import { drawn } from '../../../tests/drawn.ts';
 import { gpuiBaseFake, gpuiKitFake, herdrFake } from '../../../tests/moduleFakes.ts';
-import { popupFrameRadius, spacing } from '../size.ts';
+import { overlayCardSize, popupFrameRadius } from '../size.ts';
 
 const palette = {
   border: '#999ca7',
@@ -35,6 +35,12 @@ describe('overlayCard', () => {
     expect(card.backgroundColors).toContain(palette.popover);
     expect(card.borderColors).toContain(palette.border);
     expect(card.styles['rounded']).toEqual([popupFrameRadius]);
-    expect(card.styles['p']).toEqual([spacing.small]);
+    expect(card.styles['p']).toEqual([overlayCardSize.padding]);
+  });
+
+  test('draws the gap between its children', () => {
+    const card = overlayCard('sample');
+
+    expect(card.styles['gap']).toEqual([overlayCardSize.gap]);
   });
 });

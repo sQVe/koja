@@ -42,11 +42,14 @@ const linkRows = (props: LinkProps): number => {
 // a linked worktree. The menu reads the folder again, so the snapshot cannot promise fewer.
 const worktreeRows = 3;
 
+// Rename above the links and Close space below them.
+const fixedRows = 2;
+
 // A popup sizes to its content, so this height is only a cap and must never be below the rows the
 // menu draws.
 export const spaceMenuPopupHeight = (props: LinkProps, zoom: number): number => {
   const linkCount = linkRows(props);
-  const rows = 1 + linkCount + worktreeRows + 1;
+  const rows = fixedRows + linkCount + worktreeRows;
   const groups = 1 + (linkCount === 0 ? 0 : 1);
 
   return overlayPopupHeight(rows, groups, zoom);
