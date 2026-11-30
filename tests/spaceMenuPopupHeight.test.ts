@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
+import { placeOf } from '../src/data/gitIdentity.ts';
 import { overlayCardSize, popupFrameBorder, rowHeight, separatorHeight } from '../src/kit/size.ts';
 import type {
   Checkout,
@@ -17,7 +18,10 @@ import {
   resetKojaSpaces,
   restoreKojaSpaces,
   setupKojaSpaces,
+  showFacts,
+  space,
   state,
+  storedFacts,
 } from './kojaSpacesView.ts';
 import { rowOf, useStackSpaces } from './stackViewFixtures.ts';
 
@@ -122,6 +126,33 @@ describe('koja-spaces space menu popup height', () => {
       expect(labels.at(-1)).toBe('Close space');
       expect(lowest).toBeLessThanOrEqual(viewHeightOf(opened.height, zoom) - cardInset);
     }
+  });
+
+  test('a cap opened from a non-Git snapshot still holds a linked menu', async () => {
+    const folder = '/code/notes';
+    const facts = storedFacts([]);
+
+    facts.git.places[placeOf(null, folder).key] = { kind: 'none' };
+
+    showFacts(facts);
+    state.spaceList = [space('n', false, folder)];
+
+    const view = await loadView();
+
+    rightPress(rowOf(view, 'n'), context);
+
+    const [opened] = state.overlayCalls as { props: unknown; height: number }[];
+
+    if (opened === undefined) {
+      throw new Error('The right click opened no space menu.');
+    }
+
+    const items = entries.menuEntries(entries.readMenuProps(opened.props), 'linked', host);
+    const labels = items.map((item) => (entries.isAction(item) ? item.label : item.text));
+    const lowest = Math.max(...rowBottoms(items));
+
+    expect(labels.at(-1)).toBe('Close space');
+    expect(lowest).toBeLessThanOrEqual(viewHeightOf(opened.height, 1) - cardInset);
   });
 
   test('one cap covers every checkout the menu can draw', () => {
