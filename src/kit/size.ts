@@ -241,8 +241,8 @@ export const dialogSize = {
   markInset: iconSize.small + dialogMarkGap,
 } as const;
 
-// The padding, border, and child gap every overlay card draws, so a card's height estimate can add
-// them.
+// The padding and border every overlay card draws, and the gap it draws unless its call site
+// overrides it, so a card's height estimate can add them.
 export const overlayCardSize = {
   padding: spacing.small,
   border: spacing.hairline,
