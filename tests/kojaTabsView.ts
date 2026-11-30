@@ -125,6 +125,13 @@ const kitOverrides = {
 
     return state.plusButton;
   },
+  keycap: (key: string) => {
+    const cap = drawn();
+
+    cap.texts.push(key);
+
+    return cap;
+  },
   layoutRoot: () => {
     state.layoutReads += 1;
 
