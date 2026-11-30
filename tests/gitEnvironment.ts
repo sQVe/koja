@@ -53,6 +53,7 @@ const isGitLocalEnvironmentName = (name: string): boolean =>
 export const withoutGitEnvironment = (
   environment: Record<string, string | undefined>,
 ): Record<string, string> => {
+  // Git reads no user or system config here, so a developer's global settings cannot change a fixture.
   const cleaned: Record<string, string> = {
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
