@@ -661,8 +661,6 @@ describe('scripts/sandbox', () => {
     await installFrom(installedFrom, { home: join(sandboxRoot, 'config', 'herdr-app') });
   };
 
-  // A checkout that never ran `bun run build` has no dist/mods, so the mods this test installs are
-  // built into a folder of the test's own.
   const installThisCheckoutIntoSandbox = async (): Promise<void> => {
     const modsDirectory = join(root, 'build', 'mods');
 
