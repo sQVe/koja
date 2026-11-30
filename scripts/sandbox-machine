@@ -893,12 +893,6 @@ make_fixture() {
 
   (
     local_env_vars=$(git rev-parse --local-env-vars)
-
-    if [[ -z $local_env_vars ]]; then
-      echo "git rev-parse --local-env-vars printed no variable names" >&2
-      exit 1
-    fi
-
     unset $local_env_vars
     export HOME=$machine/home
 
