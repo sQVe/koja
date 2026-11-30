@@ -15,11 +15,11 @@ import {
   listRow,
   projectHeader,
   spaceMark,
-  spacing,
   stackCard,
   stackProgress,
   watchMark,
   workIcon,
+  yieldingDetailText,
 } from '../../kit/index.ts';
 import type { Color } from '../../kit/palette.ts';
 import type { WatchAction } from '../../kit/space/watches.ts';
@@ -115,14 +115,10 @@ const projectDetail = (projectName: string): Element =>
     .truncate()
     .tooltip(projectName);
 
-// A dim fact that yields its width to the project name, and cuts with an ellipsis.
-const yieldingDetail = (text: string, color?: Color): Element =>
-  detailText(text, color).min_w(0).flex_shrink(spacing.medium).truncate();
-
 // A stack number cuts in the middle, so its digits stay visible when the row is tight. The work mark
 // beside it keeps the need's full text as a tooltip.
 const stackNumberDetail = (text: string, color?: Color): Element =>
-  yieldingDetail(text, color).text_ellipsis_middle();
+  yieldingDetailText(text, color).text_ellipsis_middle();
 
 const projectAndAgeOf = (projectName: string | null, age: string | null): Element[] => {
   const details: Element[] = [];
@@ -132,7 +128,7 @@ const projectAndAgeOf = (projectName: string | null, age: string | null): Elemen
   }
 
   if (age !== null) {
-    details.push(yieldingDetail(age));
+    details.push(yieldingDetailText(age));
   }
 
   return details;

@@ -163,8 +163,11 @@ const rowWithProjectOf = (
     'koja',
   );
 
+const labelFloorOf = (row: DrawnElement): unknown =>
+  elementsWithStyle(row, 'flex_1')[0]?.styles['min_w']?.[0];
+
 const floorWithFactsOf = (facts: Partial<RowStateLike>): unknown =>
-  elementsWithStyle(
+  labelFloorOf(
     loaded.row(
       listedSpace('idle'),
       ['a'],
@@ -173,8 +176,7 @@ const floorWithFactsOf = (facts: Partial<RowStateLike>): unknown =>
       null,
       'koja',
     ),
-    'flex_1',
-  )[0]?.styles['min_w']?.[0];
+  );
 
 const compactFloors: [string, Partial<RowStateLike>][] = [
   ['an age', { age: '4m' }],
@@ -183,8 +185,7 @@ const compactFloors: [string, Partial<RowStateLike>][] = [
   ['a watch', { watch: 'merge' }],
 ];
 
-const projectRowTitleFloorOf = (failed: boolean): unknown =>
-  elementsWithStyle(rowOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
+const projectRowTitleFloorOf = (failed: boolean): unknown => labelFloorOf(rowOf(failed));
 
 describe('row PR facts', () => {
   test('a row with a need names the raising PR after its work mark', () => {

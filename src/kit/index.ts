@@ -195,7 +195,14 @@ export { hintFor, shortcutFor } from './shortcut.ts';
 
 export { themeChoices } from './themes.ts';
 
-export { detailText, highlightedText, keyHint, linkText, separator } from './text.ts';
+export {
+  detailText,
+  highlightedText,
+  keyHint,
+  linkText,
+  separator,
+  yieldingDetailText,
+} from './text.ts';
 
 export { roleText, textRoleNames, textRoles, withTextRole } from './textRole.ts';
 

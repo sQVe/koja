@@ -16,6 +16,16 @@ export const separator = (): Element =>
 export const detailText = (text: string, color = colors().dim): Element =>
   div().flex_none().text_size(textSize.small).text_color(color).child(text);
 
+// A detail line that gives up its width to its neighbours, for a row whose facts must fit.
+export const yieldingDetailText = (text: string, color = colors().dim): Element =>
+  div()
+    .min_w(0)
+    .flex_shrink(spacing.medium)
+    .truncate()
+    .text_size(textSize.small)
+    .text_color(color)
+    .child(text);
+
 export const bodyText = (text: string, color = colors().muted): Element =>
   div()
     .flex_none()

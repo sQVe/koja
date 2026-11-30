@@ -294,6 +294,7 @@ export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   withTextRole: noop,
   workIcon: noop,
   workNeedText: () => '',
+  yieldingDetailText: noop,
   ...overrides,
 });
 
