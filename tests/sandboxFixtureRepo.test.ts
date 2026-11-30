@@ -168,6 +168,13 @@ const preInitShapes: [string, () => Promise<void>][] = [
       await writeFile(join(fixtureGit(), 'HEAD'), 'ref: refs/heads/main\n');
     },
   ],
+  [
+    'a dangling symlink',
+    async () => {
+      await mkdir(fixture, { recursive: true });
+      await symlink(join(root, 'missing-target'), fixtureGit());
+    },
+  ],
 ];
 
 const usageRows: [string, (folder: string) => string[]][] = [
@@ -275,7 +282,25 @@ describe('scripts/sandbox-fixture-repo', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('already exists');
-    expect(result.stderr).toContain(fixture);
+    expect(result.stderr).toContain(await realpath(fixture));
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('creates its own repository without an origin', async () => {
+    const result = await runFixture([fixture, 'fixture-branch']);
+
+    expect(result.exitCode).toBe(0);
+    expect((await configIn(fixtureGit(), 'remote.origin.url')).exitCode).toBe(1);
+  });
+
+  test('refuses an invalid branch name before creating anything', async () => {
+    const snapshot = await snapshotEnclosing();
+    const result = await runFixture([fixture, 'feature..x', url]);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('feature..x');
+    expect(existsSync(fixture)).toBe(false);
 
     await expectEnclosingUnchanged(snapshot);
   });
@@ -290,7 +315,7 @@ describe('scripts/sandbox-fixture-repo', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('git init did not create');
-    expect(result.stderr).toContain(fixture);
+    expect(result.stderr).toContain(await realpath(fixture));
 
     await expectEnclosingUnchanged(snapshot);
   });

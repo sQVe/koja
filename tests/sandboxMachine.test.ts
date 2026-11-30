@@ -47,8 +47,14 @@ const newTemporaryFolder = async (prefix: string): Promise<string> => {
 const pathWith = (...folders: string[]): string =>
   [...folders, guards, '/usr/bin', '/bin', Bun.env['PATH'] ?? ''].join(':');
 
-const writeInstrumentedMachineScript = async (): Promise<string> => {
-  const folder = await newTemporaryFolder('koja-machine-scripts-');
+const copyFixtureRepoScript = async (folder: string): Promise<void> => {
+  const helper = join(folder, 'sandbox-fixture-repo');
+
+  await writeFile(helper, await readFile(fixtureRepoScript, 'utf8'), { mode: 0o755 });
+  await chmod(helper, 0o755);
+};
+
+const writeMachineScriptBeside = async (folder: string): Promise<string> => {
   const path = join(folder, 'sandbox-machine');
 
   const source = replaceOnce(
@@ -59,13 +65,15 @@ const writeInstrumentedMachineScript = async (): Promise<string> => {
 
   await writeFile(path, source, { mode: 0o755 });
   await chmod(path, 0o755);
-
-  const helper = join(folder, 'sandbox-fixture-repo');
-
-  await writeFile(helper, await readFile(fixtureRepoScript, 'utf8'), { mode: 0o755 });
-  await chmod(helper, 0o755);
+  await copyFixtureRepoScript(folder);
 
   return path;
+};
+
+const writeInstrumentedMachineScript = async (): Promise<string> => {
+  const folder = await newTemporaryFolder('koja-machine-scripts-');
+
+  return writeMachineScriptBeside(folder);
 };
 
 const writeProgram = async (path: string, body: string): Promise<void> => {
@@ -481,16 +489,9 @@ const writeInstrumentedSandboxScripts = async (): Promise<string> => {
     `checkout='${checkout}'`,
   );
 
-  const machineSource = replaceOnce(
-    await readFile(script, 'utf8'),
-    'root=/var/tmp/ruta-$name',
-    `root='${root}'`,
-  );
-
   await writeFile(join(scripts, 'sandbox'), sandboxSource, { mode: 0o755 });
-  await writeFile(join(scripts, 'sandbox-machine'), machineSource, { mode: 0o755 });
   await chmod(join(scripts, 'sandbox'), 0o755);
-  await chmod(join(scripts, 'sandbox-machine'), 0o755);
+  await writeMachineScriptBeside(scripts);
 
   return join(scripts, 'sandbox');
 };
