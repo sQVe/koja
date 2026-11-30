@@ -1,5 +1,73 @@
 # koja
 
+## 0.12.0
+
+### Minor Changes
+
+- [#195](https://github.com/sQVe/koja/pull/195)
+  [`5ea71ac`](https://github.com/sQVe/koja/commit/5ea71ac8ddaff1bdc33a5d8c757475dc19b563d9) Thanks
+  [@sQVe](https://github.com/sQVe)! - While normal mode is on, each tab shows the key that selects
+  it, and the tab bar shows the key that opens key help. A tab past the ninth shows no key, because
+  the key table holds none.
+
+### Patch Changes
+
+- [#197](https://github.com/sQVe/koja/pull/197)
+  [`c13fc9e`](https://github.com/sQVe/koja/commit/c13fc9e8ebf37b7c4c13909cb4a9eb627e717140) Thanks
+  [@sQVe](https://github.com/sQVe)! - A project-header drop is refused while either project's Git
+  facts are still arriving, and the target header says so in its tooltip.
+
+- [#205](https://github.com/sQVe/koja/pull/205)
+  [`6112bce`](https://github.com/sQVe/koja/commit/6112bce671114a65b9be960a4d0556686c12c5ee) Thanks
+  [@sQVe](https://github.com/sQVe)! - QA and sandbox fixture setup creates each fixture repository
+  with `scripts/sandbox-fixture-repo`, so it no longer writes a Git identity into the repository it
+  runs in.
+
+- [#206](https://github.com/sQVe/koja/pull/206)
+  [`480793d`](https://github.com/sQVe/koja/commit/480793d1df2fc28e64c055ed36ca7532e76499ce) Thanks
+  [@sQVe](https://github.com/sQVe)! - In a normal window, the ask card's bottom edge now sits a
+  fixed 51 px reserve above its previous clearance from the window bottom. A maximized or fullscreen
+  window keeps Herdr's centring. A window too short to clear the band keeps the card's minimum
+  height, and a window shorter than that fits the card to the window.
+
+- [#203](https://github.com/sQVe/koja/pull/203)
+  [`56d77ef`](https://github.com/sQVe/koja/commit/56d77ef5458667fe352b8f4518892766cb5e48e3) Thanks
+  [@sQVe](https://github.com/sQVe)! - The space menu popup is as tall as the entries it holds, so
+  Close space stays inside it. The requested height is a cap that is never below those entries.
+
+- [#198](https://github.com/sQVe/koja/pull/198)
+  [`fbde5e7`](https://github.com/sQVe/koja/commit/fbde5e7af9bd2fef7ff5ca7213f35a8defaf821b) Thanks
+  [@sQVe](https://github.com/sQVe)! - The tab bar names the input mode in both modes, as an Insert
+  or Normal pill.
+
+- [#202](https://github.com/sQVe/koja/pull/202)
+  [`0487e48`](https://github.com/sQVe/koja/commit/0487e48caf40f89d8162e89ef38f9396b470bbfb) Thanks
+  [@sQVe](https://github.com/sQVe)! - `bun run check` now passes on a clone that never ran
+  `bun run build`. The sandbox identity test builds the mods it installs into a folder of its own,
+  so CI runs the same test command a developer runs and needs no build step of its own.
+
+- [#201](https://github.com/sQVe/koja/pull/201)
+  [`b031f6a`](https://github.com/sQVe/koja/commit/b031f6acb8934f8ed2d552cb08f1a78ea56ea04c) Thanks
+  [@sQVe](https://github.com/sQVe)! - The Changesets tools, the Stryker packages, Knip, and
+  oxc-parser are updated to their newest releases.
+
+- [#204](https://github.com/sQVe/koja/pull/204)
+  [`1fff5da`](https://github.com/sQVe/koja/commit/1fff5da22d3b0bb1574967650ae2a4e99277182d) Thanks
+  [@sQVe](https://github.com/sQVe)! - Stomme is now 0.2.14, with `@sqve/stomme-ts-style` 1.0.0 and
+  `vite-plus` 1.6.0. The style release brings oxlint 1.93.0 and vitest 5.1.0, so `bun run check`
+  lints with the newer rules and its test helpers sit at module scope.
+
+- [#196](https://github.com/sQVe/koja/pull/196)
+  [`35168d4`](https://github.com/sQVe/koja/commit/35168d402c92f0ec36875ba029a8002b5691151a) Thanks
+  [@sQVe](https://github.com/sQVe)! - The ask card's title row and every ask in its list now end in
+  `Go to` before the chevron, so both click targets say where they lead at rest. A narrow card still
+  drops the cue, and the count line that opens the list keeps its bare chevron.
+
+- [#200](https://github.com/sQVe/koja/pull/200)
+  [`3b4ff05`](https://github.com/sQVe/koja/commit/3b4ff05dd21065a53530f69f98e4ed2e58a797ec) Thanks
+  [@sQVe](https://github.com/sQVe)! - The open ask list now marks the row the `)` jump key lands on
+  and shows that key on the row, while Ctrl-b is held.
+
 ## 0.11.1
 
 ### Patch Changes
