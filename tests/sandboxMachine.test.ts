@@ -14,6 +14,7 @@ import { replaceOnce } from './scriptCopy.ts';
 
 const checkout = resolve(import.meta.dir, '..');
 const script = join(checkout, 'scripts', 'sandbox-machine');
+const fixtureRepoScript = join(checkout, 'scripts', 'sandbox-fixture-repo');
 const sandbox = join(checkout, 'scripts', 'sandbox');
 const userId = process.getuid?.() ?? 1000;
 
@@ -58,6 +59,11 @@ const writeInstrumentedMachineScript = async (): Promise<string> => {
 
   await writeFile(path, source, { mode: 0o755 });
   await chmod(path, 0o755);
+
+  const helper = join(folder, 'sandbox-fixture-repo');
+
+  await writeFile(helper, await readFile(fixtureRepoScript, 'utf8'), { mode: 0o755 });
+  await chmod(helper, 0o755);
 
   return path;
 };
@@ -3215,6 +3221,70 @@ describe('scripts/sandbox-machine discarded folder', () => {
     expect(result.exitCode).not.toBe(0);
     expect(await Bun.file(started).exists()).toBe(false);
     expect(await pathExists(leftover)).toBe(true);
+  });
+});
+
+describe('scripts/sandbox-machine fixture', () => {
+  test('creates the fixture without writing into the enclosing repository', async () => {
+    const initialized = await run(['git', 'init', '-q', root]);
+
+    expect(initialized.exitCode).toBe(0);
+
+    const rootConfig = await readFile(join(root, '.git', 'config'), 'utf8');
+
+    const result = await runBash(
+      `
+        set -euo pipefail
+        source '${machineScript}'
+        export GIT_DIR='${root}/.git'
+        export GIT_WORK_TREE='${root}'
+        export GIT_COMMON_DIR='${root}/.git'
+        export GIT_INDEX_FILE='${root}/.git/index'
+        make_fixture
+      `,
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(await readFile(join(root, '.git', 'config'), 'utf8')).toBe(rootConfig);
+
+    const enclosingName = await run([
+      'git',
+      'config',
+      '--file',
+      join(root, '.git', 'config'),
+      '--get',
+      'user.name',
+    ]);
+
+    expect(enclosingName.exitCode).toBe(1);
+
+    const fixtureGit = join(fixture, '.git');
+    const entry = await lstat(fixtureGit);
+
+    expect(entry.isDirectory()).toBe(true);
+
+    const fixtureName = await run(['git', '--git-dir', fixtureGit, 'config', 'user.name']);
+    const branch = await run(['git', '--git-dir', fixtureGit, 'symbolic-ref', '--short', 'HEAD']);
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+
+    const enclosingHead = await run([
+      'git',
+      '--git-dir',
+      join(root, '.git'),
+      'rev-parse',
+      '--verify',
+      'HEAD',
+    ]);
+
+    const rootIndex = await run(['git', '--git-dir', join(root, '.git'), 'ls-files']);
+    const fixtureIndex = await run(['git', '--git-dir', fixtureGit, 'ls-files']);
+
+    expect(fixtureName.output.trim()).toBe('QA Fixture');
+    expect(branch.output.trim()).toBe('remote-branch');
+    expect(commits.output.trim()).toBe('1');
+    expect(enclosingHead.exitCode).not.toBe(0);
+    expect(rootIndex.output).toBe('');
+    expect(fixtureIndex.output.trim()).toBe('README.md');
   });
 });
 

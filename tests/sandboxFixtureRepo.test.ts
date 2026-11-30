@@ -1,0 +1,288 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { existsSync, readdirSync } from 'node:fs';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+interface RunResult {
+  exitCode: number;
+  stderr: string;
+  stdout: string;
+}
+
+interface EnclosingSnapshot {
+  config: string;
+  head: string;
+}
+
+const checkout = resolve(import.meta.dir, '..');
+const script = join(checkout, 'scripts', 'sandbox-fixture-repo');
+const url = 'https://example.invalid/qa/fixture.git';
+
+let root: string;
+let enclosing: string;
+let fixture: string;
+
+const localEnvironmentNames = new Set([
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_COMMON_DIR',
+]);
+
+const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => {
+  const base: Record<string, string> = {};
+
+  for (const [key, value] of Object.entries(Bun.env)) {
+    if (value !== undefined && !localEnvironmentNames.has(key)) {
+      base[key] = value;
+    }
+  }
+
+  return { ...base, ...overrides };
+};
+
+const run = async (
+  program: string[],
+  overrides: Record<string, string> = {},
+): Promise<RunResult> => {
+  const child = Bun.spawn(program, {
+    cwd: checkout,
+    env: environmentFor(overrides),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  return { exitCode, stderr, stdout };
+};
+
+const runFixture = (argv: string[], overrides: Record<string, string> = {}): Promise<RunResult> =>
+  run(['bash', script, ...argv], overrides);
+
+const runGit = (argv: string[]): Promise<RunResult> => run(['git', ...argv]);
+
+const fixtureGit = (): string => join(fixture, '.git');
+
+const enclosingGit = (): string => join(enclosing, '.git');
+
+const realGitPath = (): string => {
+  const path = Bun.which('git');
+
+  if (path === null) {
+    throw new Error('git is not on PATH');
+  }
+
+  return path;
+};
+
+const pathWith = (folder: string): string => `${folder}:${Bun.env['PATH'] ?? ''}`;
+
+const writeGitShim = async (body: string): Promise<string> => {
+  const folder = join(root, 'shim');
+  const path = join(folder, 'git');
+
+  const source = [
+    '#!/bin/sh',
+    'if [ "$1" = init ]; then',
+    body,
+    'fi',
+    `exec '${realGitPath()}' "$@"`,
+    '',
+  ].join('\n');
+
+  await mkdir(folder, { recursive: true });
+  await writeFile(path, source, { mode: 0o755 });
+  await chmod(path, 0o755);
+
+  return folder;
+};
+
+const snapshotEnclosing = async (): Promise<EnclosingSnapshot> => ({
+  config: await readFile(join(enclosingGit(), 'config'), 'utf8'),
+  head: await readFile(join(enclosingGit(), 'HEAD'), 'utf8'),
+});
+
+const expectEnclosingUnchanged = async (snapshot: EnclosingSnapshot): Promise<void> => {
+  expect(await readFile(join(enclosingGit(), 'config'), 'utf8')).toBe(snapshot.config);
+  expect(await readFile(join(enclosingGit(), 'HEAD'), 'utf8')).toBe(snapshot.head);
+
+  const index = await runGit(['--git-dir', enclosingGit(), 'ls-files']);
+
+  expect(index.exitCode).toBe(0);
+  expect(index.stdout).toBe('');
+};
+
+const configIn = (gitDirectory: string, key: string): Promise<RunResult> =>
+  runGit(['config', '--file', join(gitDirectory, 'config'), '--get', key]);
+
+const expectFixtureRepository = async (): Promise<void> => {
+  const entry = await lstat(fixtureGit());
+
+  expect(entry.isDirectory()).toBe(true);
+  expect((await configIn(fixtureGit(), 'user.name')).stdout.trim()).toBe('QA Fixture');
+  expect((await configIn(fixtureGit(), 'user.email')).stdout.trim()).toBe('qa@example.invalid');
+  expect((await configIn(fixtureGit(), 'commit.gpgsign')).stdout.trim()).toBe('false');
+  expect((await configIn(fixtureGit(), 'remote.origin.url')).stdout.trim()).toBe(url);
+
+  const branch = await runGit(['--git-dir', fixtureGit(), 'symbolic-ref', '--short', 'HEAD']);
+
+  expect(branch.stdout.trim()).toBe('fixture-branch');
+};
+
+const preInitShapes: [string, () => Promise<void>][] = [
+  [
+    'a gitfile pointing at the enclosing repository',
+    async () => {
+      await mkdir(fixture, { recursive: true });
+      await writeFile(fixtureGit(), `gitdir: ${enclosingGit()}\n`);
+    },
+  ],
+  [
+    'a symlink to the enclosing repository',
+    async () => {
+      await mkdir(fixture, { recursive: true });
+      await symlink(enclosingGit(), fixtureGit());
+    },
+  ],
+  [
+    'a plain directory holding a commondir file',
+    async () => {
+      await mkdir(fixtureGit(), { recursive: true });
+      await writeFile(join(fixtureGit(), 'commondir'), `${enclosingGit()}\n`);
+      await writeFile(join(fixtureGit(), 'HEAD'), 'ref: refs/heads/main\n');
+    },
+  ],
+];
+
+const usageRows: [string, (folder: string) => string[]][] = [
+  ['the branch is missing', (folder) => [folder]],
+  ['four arguments are given', (folder) => [folder, 'fixture-branch', url, 'extra']],
+  ['the folder is empty', () => ['', 'fixture-branch']],
+  ['the branch is empty', (folder) => [folder, '']],
+];
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'koja-fixture-repo-'));
+  enclosing = join(root, 'enclosing');
+  fixture = join(enclosing, 'fixture');
+
+  await mkdir(enclosing);
+
+  const initialized = await runGit(['init', '-q', enclosing]);
+
+  if (initialized.exitCode !== 0) {
+    throw new Error(`git init failed: ${initialized.stderr}`);
+  }
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('scripts/sandbox-fixture-repo', () => {
+  test('creates its own repository inside an enclosing one', async () => {
+    const snapshot = await snapshotEnclosing();
+    const result = await runFixture([fixture, 'fixture-branch', url]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('');
+
+    await expectFixtureRepository();
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('keeps the local Git variables of the caller from redirecting it', async () => {
+    const snapshot = await snapshotEnclosing();
+
+    const result = await runFixture([fixture, 'fixture-branch', url], {
+      GIT_DIR: enclosingGit(),
+      GIT_WORK_TREE: enclosing,
+      GIT_COMMON_DIR: enclosingGit(),
+      GIT_INDEX_FILE: join(enclosingGit(), 'index'),
+    });
+
+    expect(result.exitCode).toBe(0);
+
+    await expectFixtureRepository();
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test.each(preInitShapes)('refuses a folder whose .git is %s', async (_shape, prepare) => {
+    await prepare();
+
+    const snapshot = await snapshotEnclosing();
+    const result = await runFixture([fixture, 'fixture-branch', url]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('already exists');
+    expect(result.stderr).toContain(fixture);
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('refuses a folder whose git init creates no .git', async () => {
+    const shim = await writeGitShim('exit 0');
+    const snapshot = await snapshotEnclosing();
+
+    const result = await runFixture([fixture, 'fixture-branch', url], {
+      PATH: pathWith(shim),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('git init did not create');
+    expect(result.stderr).toContain(fixture);
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('refuses a folder whose .git uses the enclosing common directory', async () => {
+    const shim = await writeGitShim(
+      [
+        `'${realGitPath()}' "$@"`,
+        `printf '%s\\n' '${enclosingGit()}' > '${fixtureGit()}/commondir'`,
+      ].join('\n'),
+    );
+
+    const snapshot = await snapshotEnclosing();
+
+    const result = await runFixture([fixture, 'fixture-branch', url], {
+      PATH: pathWith(shim),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('uses the common directory');
+    expect(result.stderr).toContain(await realpath(enclosingGit()));
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test.each(usageRows)('exits 2 with the usage line when %s', async (_case, argv) => {
+    const result = await runFixture(argv(fixture));
+
+    expect(result.exitCode).toBe(2);
+
+    expect(result.stderr).toContain(
+      'usage: scripts/sandbox-fixture-repo <folder> <branch> [<origin url>]',
+    );
+
+    expect(existsSync(fixture)).toBe(false);
+    expect(readdirSync(root)).toEqual(['enclosing']);
+  });
+});
