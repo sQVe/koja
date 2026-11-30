@@ -21,18 +21,15 @@ import {
 } from '../../../tests/kojaSpacesView.ts';
 import { rowOf, useStackSpaces } from '../../../tests/stackViewFixtures.ts';
 import { overlaySize } from '../../kit/size.ts';
-import type { CheckoutState } from './gitFacts.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
+import type { LinkProps } from './spaceMenu.ts';
 
 await setupKojaSpaces();
 
-const { spaceMenuPopupHeight } = (await import('./spaceMenu.ts')) as {
-  spaceMenuPopupHeight: (
-    links: SpaceLinks,
-    checkout: CheckoutState | undefined,
-    zoom: number,
-  ) => number;
+const { linkProps, spaceMenuPopupHeight } = (await import('./spaceMenu.ts')) as {
+  linkProps: (links: SpaceLinks) => LinkProps;
+  spaceMenuPopupHeight: (props: LinkProps, zoom: number) => number;
 };
 
 beforeEach(() => {
@@ -241,7 +238,7 @@ describe('koja-spaces row interaction', () => {
         mod: 'koja-menu',
         kind: 'popup',
         width: overlaySize.menuWidth,
-        height: spaceMenuPopupHeight(links, 'linked', 1),
+        height: spaceMenuPopupHeight(linkProps(links), 1),
         props: {
           tab: 'space',
           target: { id: 'w' },

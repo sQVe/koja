@@ -16,14 +16,7 @@ import type {
 import { emptyFacts, snapshotVersion } from '../../data/snapshot.ts';
 import { worktreeStackFactsOf } from '../../data/spaceStack.ts';
 import type { KeptNeed } from './gitFacts.ts';
-import {
-  answeredPlaces,
-  checkoutAt,
-  gitInfoAt,
-  needAt,
-  pullFailedAt,
-  pullFactsOf,
-} from './gitFacts.ts';
+import { answeredPlaces, gitInfoAt, needAt, pullFailedAt, pullFactsOf } from './gitFacts.ts';
 import type { GitInfo } from './tree.ts';
 
 interface Checkout {
@@ -127,44 +120,6 @@ describe('gitInfoAt', () => {
 
     expect(gitInfoAt(state, place)?.repo.machine).toBe('build-box');
     expect(gitInfoAt(state, place)?.root).toBe('/srv/app');
-  });
-});
-
-describe('checkoutAt', () => {
-  test('names the checkout of a main and of a linked worktree', () => {
-    const state = stateOf(
-      factsOf([
-        { folder: '/code/koja', commonDirectory: '/code/koja/.git', linked: false },
-        { folder: '/code/koja-fix', commonDirectory: '/code/koja/.git', linked: true },
-      ]),
-    );
-
-    expect(checkoutAt(state, placeOf(null, '/code/koja'))).toBe('main');
-    expect(checkoutAt(state, placeOf(null, '/code/koja-fix'))).toBe('linked');
-  });
-
-  test('keeps a failed read apart from a place outside Git', () => {
-    const state = stateOf(
-      placesFacts({
-        [placeOf(null, '/tmp/notes').key]: { kind: 'none' },
-        [placeOf(null, '/srv/broken').key]: { kind: 'failed' },
-      }),
-    );
-
-    expect(checkoutAt(state, placeOf(null, '/tmp/notes'))).toBeNull();
-    expect(checkoutAt(state, placeOf(null, '/srv/broken'))).toBe('failed');
-  });
-
-  test('leaves an unanswered place, an unavailable state, and a place without its worktree undefined', () => {
-    const place = placeOf(null, '/code/koja');
-
-    const orphaned = stateOf(
-      placesFacts({ [place.key]: { kind: 'repository', worktree: 'missing' } }),
-    );
-
-    expect(checkoutAt(stateOf(emptyFacts()), place)).toBeUndefined();
-    expect(checkoutAt({ kind: 'unavailable' }, place)).toBeUndefined();
-    expect(checkoutAt(orphaned, place)).toBeUndefined();
   });
 });
 

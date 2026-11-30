@@ -7,9 +7,15 @@ import {
   separatorHeight,
   spacing,
 } from '../src/kit/size.ts';
-import type { MenuAction, MenuEntry, MenuHost, MenuProps } from '../src/mods/koja-menu/entries.ts';
-import type { CheckoutState } from '../src/mods/koja-spaces/gitFacts.ts';
+import type {
+  Checkout,
+  MenuAction,
+  MenuEntry,
+  MenuHost,
+  MenuProps,
+} from '../src/mods/koja-menu/entries.ts';
 import type { SpaceLinks } from '../src/mods/koja-spaces/spaceLinks.ts';
+import type { LinkProps } from '../src/mods/koja-spaces/spaceMenu.ts';
 import { rightPress } from './drawn.ts';
 import {
   loadView,
@@ -24,17 +30,15 @@ await setupKojaSpaces();
 
 const entries = (await import('../src/mods/koja-menu/entries.ts')) as {
   isAction: (entry: MenuEntry) => entry is MenuAction;
-  menuEntries: (menu: MenuProps, checkout: CheckoutState, host: MenuHost) => MenuEntry[];
+  menuEntries: (menu: MenuProps, checkout: Checkout, host: MenuHost) => MenuEntry[];
   readMenuProps: (value: unknown) => MenuProps;
 };
 
-const { spaceMenuPopupHeight } = (await import('../src/mods/koja-spaces/spaceMenu.ts')) as {
-  spaceMenuPopupHeight: (
-    links: SpaceLinks,
-    checkout: CheckoutState | undefined,
-    zoom: number,
-  ) => number;
-};
+const { linkProps, spaceMenuPopupHeight } =
+  (await import('../src/mods/koja-spaces/spaceMenu.ts')) as {
+    linkProps: (links: SpaceLinks) => LinkProps;
+    spaceMenuPopupHeight: (props: LinkProps, zoom: number) => number;
+  };
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -69,12 +73,10 @@ const linksOf = (options: { ticket: boolean; pull: boolean; branch: boolean }): 
   branch: options.branch ? 'me-1-branch' : null,
 });
 
-const propsOf = (links: SpaceLinks): MenuProps => ({
+const propsOf = (props: LinkProps): MenuProps => ({
   kind: 'space',
   target: { pane: null, terminal: null, id: 'space-1', space: null },
-  ...(links.ticket === null ? {} : { ticket: links.ticket }),
-  ...(links.pull === null ? {} : { pull: links.pull }),
-  ...(links.branch === null ? {} : { branch: links.branch }),
+  ...props,
 });
 
 const rowBottoms = (items: readonly MenuEntry[]): number[] => {
@@ -97,8 +99,8 @@ const rowBottoms = (items: readonly MenuEntry[]): number[] => {
   return bottoms;
 };
 
-const lowestBottom = (links: SpaceLinks, checkout: CheckoutState): number => {
-  const items = entries.menuEntries(propsOf(links), checkout, host);
+const lowestBottom = (props: LinkProps, checkout: Checkout): number => {
+  const items = entries.menuEntries(propsOf(props), checkout, host);
 
   return Math.max(...rowBottoms(items));
 };
@@ -131,7 +133,7 @@ describe('koja-spaces space menu popup height', () => {
     }
   });
 
-  test('the popup cap is never below the entries it holds', () => {
+  test('one cap covers every checkout the menu can draw', () => {
     const checkouts = [null, 'main', 'linked', 'failed'] as const;
     const zooms = [0.5, 1, 2] as const;
     const clipped: unknown[] = [];
@@ -139,13 +141,14 @@ describe('koja-spaces space menu popup height', () => {
     for (const ticket of [false, true]) {
       for (const pull of [false, true]) {
         for (const branch of [false, true]) {
-          const links = linksOf({ ticket, pull, branch });
+          const props = linkProps(linksOf({ ticket, pull, branch }));
 
-          for (const checkout of checkouts) {
-            for (const zoom of zooms) {
-              const height = spaceMenuPopupHeight(links, checkout, zoom);
-              const viewHeight = viewHeightOf(height, zoom);
-              const bottom = lowestBottom(links, checkout);
+          for (const zoom of zooms) {
+            const height = spaceMenuPopupHeight(props, zoom);
+            const viewHeight = viewHeightOf(height, zoom);
+
+            for (const checkout of checkouts) {
+              const bottom = lowestBottom(props, checkout);
 
               if (bottom > viewHeight - cardInset) {
                 clipped.push({ ticket, pull, branch, checkout, zoom, height, bottom });
@@ -157,13 +160,5 @@ describe('koja-spaces space menu popup height', () => {
     }
 
     expect(clipped).toEqual([]);
-  });
-
-  test('an unread checkout reserves the most worktree rows', () => {
-    const links = { ticket: null, pull: null, branch: null };
-
-    expect(spaceMenuPopupHeight(links, undefined, 1)).toBe(
-      spaceMenuPopupHeight(links, 'linked', 1),
-    );
   });
 });

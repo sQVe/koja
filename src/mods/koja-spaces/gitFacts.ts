@@ -10,8 +10,6 @@ export interface KeptNeed {
   need: StackNeed;
 }
 
-export type CheckoutState = 'main' | 'linked' | 'failed' | null;
-
 export const pullFactsOf = (state: DataState): Record<string, RepositoryPulls> => {
   if (state.kind === 'unavailable') {
     return {};
@@ -56,32 +54,6 @@ export const gitInfoAt = (state: DataState, place: Place): GitInfo | null | unde
     root: worktree.root,
     linked: worktree.linked,
   };
-};
-
-export const checkoutAt = (state: DataState, place: Place): CheckoutState | undefined => {
-  const facts = factsOf(state);
-
-  if (facts === null) {
-    return undefined;
-  }
-
-  const entry = facts.places[place.key];
-
-  if (entry === undefined) {
-    return undefined;
-  }
-
-  if (entry.kind !== 'repository') {
-    return entry.kind === 'failed' ? 'failed' : null;
-  }
-
-  const worktree = facts.worktrees[entry.worktree];
-
-  if (worktree === undefined) {
-    return undefined;
-  }
-
-  return worktree.linked ? 'linked' : 'main';
 };
 
 const dropNeedsOfGoneWorktrees = (
