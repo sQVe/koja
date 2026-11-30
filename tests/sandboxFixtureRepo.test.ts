@@ -224,6 +224,49 @@ describe('scripts/sandbox-fixture-repo', () => {
     await expectEnclosingUnchanged(snapshot);
   });
 
+  test('configures the physical repository when the folder path holds a symlink and ..', async () => {
+    const physical = join(root, 'physical');
+    const inner = join(physical, 'inner');
+    const lexical = join(root, 'lexical');
+    const lexicalFixture = join(lexical, 'fixture');
+    const physicalFixture = join(physical, 'fixture');
+
+    await mkdir(inner, { recursive: true });
+    await mkdir(lexicalFixture, { recursive: true });
+    await symlink(inner, join(lexical, 'link'));
+
+    expect((await runGit(['init', '-q', lexicalFixture])).exitCode).toBe(0);
+
+    expect((await runGit(['-C', lexicalFixture, 'config', 'user.name', 'Owner'])).exitCode).toBe(0);
+
+    const lexicalBranch = await runGit(['-C', lexicalFixture, 'symbolic-ref', '--short', 'HEAD']);
+
+    const result = await runFixture([`${join(lexical, 'link')}/../fixture`, 'fixture-branch', url]);
+
+    expect(result.exitCode).toBe(0);
+
+    const physicalGit = join(physicalFixture, '.git');
+
+    const physicalHead = await runGit([
+      '--git-dir',
+      physicalGit,
+      'symbolic-ref',
+      '--short',
+      'HEAD',
+    ]);
+
+    expect((await configIn(physicalGit, 'user.name')).stdout.trim()).toBe('QA Fixture');
+    expect((await configIn(physicalGit, 'remote.origin.url')).stdout.trim()).toBe(url);
+    expect(physicalHead.stdout.trim()).toBe('fixture-branch');
+
+    const lexicalGit = join(lexicalFixture, '.git');
+    const lexicalHead = await runGit(['-C', lexicalFixture, 'symbolic-ref', '--short', 'HEAD']);
+
+    expect((await configIn(lexicalGit, 'user.name')).stdout.trim()).toBe('Owner');
+    expect((await configIn(lexicalGit, 'remote.origin.url')).exitCode).toBe(1);
+    expect(lexicalHead.stdout).toBe(lexicalBranch.stdout);
+  });
+
   test.each(preInitShapes)('refuses a folder whose .git is %s', async (_shape, prepare) => {
     await prepare();
 
@@ -274,6 +317,7 @@ describe('scripts/sandbox-fixture-repo', () => {
   });
 
   test.each(usageRows)('exits 2 with the usage line when %s', async (_case, argv) => {
+    const snapshot = await snapshotEnclosing();
     const result = await runFixture(argv(fixture));
 
     expect(result.exitCode).toBe(2);
@@ -284,5 +328,7 @@ describe('scripts/sandbox-fixture-repo', () => {
 
     expect(existsSync(fixture)).toBe(false);
     expect(readdirSync(root)).toEqual(['enclosing']);
+
+    await expectEnclosingUnchanged(snapshot);
   });
 });

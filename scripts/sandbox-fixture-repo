@@ -22,6 +22,7 @@ fi
 unset $(git rev-parse --local-env-vars)
 
 mkdir -p "$folder"
+folder=$(realpath -e -- "$folder")
 
 has_entry() {
   [[ -e $1 || -L $1 ]]
@@ -43,9 +44,9 @@ if ! is_plain_directory "$folder/.git"; then
   exit 1
 fi
 
-git_dir=$(cd "$folder/.git" && pwd -P)
+git_dir=$(realpath -e -- "$folder/.git")
 common_dir=$(git --git-dir="$git_dir" rev-parse --path-format=absolute --git-common-dir)
-common_dir=$(cd "$common_dir" && pwd -P)
+common_dir=$(realpath -e -- "$common_dir")
 
 if [[ $common_dir != "$git_dir" ]]; then
   echo "sandbox-fixture-repo: $folder/.git uses the common directory $common_dir, so $folder is not its own repository" >&2
