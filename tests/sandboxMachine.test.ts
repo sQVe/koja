@@ -3233,7 +3233,7 @@ describe('scripts/sandbox-machine discarded folder', () => {
 
 describe('scripts/sandbox-machine fixture', () => {
   test('creates the fixture without writing into the enclosing repository', async () => {
-    const initialized = await run(['git', 'init', '-q', root]);
+    const initialized = await run(['git', 'init', '-q', '--template=', root]);
 
     expect(initialized.exitCode).toBe(0);
 
@@ -3307,7 +3307,10 @@ describe('scripts/sandbox-machine fixture', () => {
     const config = await readFile(join(fixtureGit, 'config'));
     const head = await readFile(join(fixtureGit, 'HEAD'));
     const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
-    const entry = await lstat(fixtureGit);
+    const marker = join(fixtureGit, 'reuse-marker');
+    const markerBytes = Buffer.from('reuse\n');
+
+    await writeFile(marker, markerBytes);
 
     const second = await runBash(`
       set -euo pipefail
@@ -3318,19 +3321,18 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(second.exitCode).toBe(0);
     expect(Buffer.compare(await readFile(join(fixtureGit, 'config')), config)).toBe(0);
     expect(Buffer.compare(await readFile(join(fixtureGit, 'HEAD')), head)).toBe(0);
+    expect(Buffer.compare(await readFile(marker), markerBytes)).toBe(0);
 
     const laterCommits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
-    const laterEntry = await lstat(fixtureGit);
 
     expect(laterCommits.output).toBe(commits.output);
     expect(commits.output.trim()).toBe('1');
-    expect(laterEntry.ino).toBe(entry.ino);
   });
 
   test('refuses a fixture whose .git is a symlink to another repository', async () => {
     const other = join(root, 'other-repository');
 
-    const otherEntry = await run(['git', 'init', '-q', other]);
+    const otherEntry = await run(['git', 'init', '-q', '--template=', other]);
 
     expect(otherEntry.exitCode).toBe(0);
 
