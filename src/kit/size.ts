@@ -39,6 +39,10 @@ export const radius = {
 // picker's outer corners round to the frame's radius.
 export const popupFrameRadius = 8;
 
+// Herdr draws this border inside the height an opener asks for, one px on each edge, so a mod's view
+// is that much shorter than the popup.
+export const popupFrameBorder = spacing.hairline;
+
 export const rowHeight = {
   small: 24,
   medium: 26,
@@ -237,10 +241,12 @@ export const dialogSize = {
   markInset: iconSize.small + dialogMarkGap,
 } as const;
 
-// The padding and border every overlay card draws, so a card's height estimate can add them.
+// The padding and border every overlay card draws, and the gap it draws unless its call site
+// overrides it, so a card's height estimate can add them.
 export const overlayCardSize = {
   padding: spacing.small,
   border: spacing.hairline,
+  gap: spacing.xxsmall,
 } as const;
 
 export const overlaySize = {

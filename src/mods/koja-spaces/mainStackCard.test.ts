@@ -12,6 +12,7 @@ import type { DrawnElement } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
   anotherOwner,
+  loadSpaceMenu,
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
@@ -24,6 +25,8 @@ import { overlaySize } from '../../kit/size.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
+
+const { linkProps, spaceMenuPopupHeight } = await loadSpaceMenu();
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -220,12 +223,18 @@ describe('koja-spaces row interaction', () => {
 
     rightPress(rowOf(view, 'w'), context);
 
+    const links = {
+      ticket: null,
+      pull: { number: 505, url: 'https://github.com/example/example/pull/505' },
+      branch: 'me-3-top',
+    };
+
     expect(state.overlayCalls).toEqual([
       expect.objectContaining({
         mod: 'koja-menu',
         kind: 'popup',
         width: overlaySize.menuWidth,
-        height: overlaySize.menuHeight,
+        height: spaceMenuPopupHeight(linkProps(links), 1),
         props: {
           tab: 'space',
           target: { id: 'w' },

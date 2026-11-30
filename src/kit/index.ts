@@ -55,6 +55,8 @@ export { listRow } from './listRow.ts';
 
 export { overlayCard } from './overlay/card.ts';
 
+export { overlayPopupHeight } from './overlay/height.ts';
+
 export { newMenuOpenKey } from './newMenu.ts';
 
 export { overlayHeading } from './overlay/heading.ts';

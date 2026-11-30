@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { rightPress, rightPressAt } from '../../../tests/drawn.ts';
 import type { FakeView } from '../../../tests/kojaSpacesView.ts';
 import {
+  loadSpaceMenu,
   loadView,
   resetKojaSpaces,
   restoreKojaSpaces,
@@ -22,6 +23,8 @@ import type { RepositoryStacks, TicketFacts } from '../../data/snapshot.ts';
 import { sidebarViewKey } from './sidebarView.ts';
 
 await setupKojaSpaces();
+
+const { linkProps, spaceMenuPopupHeight } = await loadSpaceMenu();
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -97,6 +100,18 @@ const rowLinks = {
   ticket: { id: 'ME-3', url: 'https://linear.app/koja/issue/ME-3' },
   pull: { number: 505, url: 'https://github.com/example/example/pull/505' },
   branch: 'me-3-top',
+};
+
+const rowSpaceLinks = {
+  ticket: { id: 'ME-3', url: 'https://linear.app/koja/issue/ME-3' },
+  pull: { number: 505, url: 'https://github.com/example/example/pull/505' },
+  branch: 'me-3-top',
+};
+
+const openedHeight = (): number | undefined => {
+  const [opened] = state.overlayCalls as { height: number }[];
+
+  return opened?.height;
 };
 
 describe('koja-spaces space menu links', () => {
@@ -178,5 +193,18 @@ describe('koja-spaces space menu links', () => {
     expect(state.overlayCalls).toEqual([
       expect.objectContaining({ mod: 'koja-menu', props: rowLinks }),
     ]);
+  });
+});
+
+describe('koja-spaces space menu zoom height', () => {
+  test('a space menu popup is as tall as the app zoom needs', async () => {
+    useStackLinks();
+    state.zoom = 2;
+
+    const view = await loadView();
+
+    pressRow(view, 'w');
+
+    expect(openedHeight()).toBe(spaceMenuPopupHeight(linkProps(rowSpaceLinks), 2));
   });
 });
