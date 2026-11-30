@@ -24,13 +24,15 @@ g() {
     GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
     git -c core.hooksPath=/dev/null "$@"
 }
+fixture() {
+  env -i PATH="${PATH}" HOME="${fixtureHome}" GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
+    scripts/sandbox-fixture-repo "$@"
+}
 commit() {
   g -C "${repo}" commit -q --allow-empty --no-gpg-sign -m "$1"
 }
-g -C "${repo}" init -q -b main --template=
-g -C "${repo}" config user.name 'QA Fixture'
-g -C "${repo}" config user.email qa@example.invalid
-g -C "${repo}" remote add origin https://example.invalid/qa/stack-repo.git
+fixture "${repo}" main https://example.invalid/qa/stack-repo.git
 commit 'Stack trunk'
 trunk=$(g -C "${repo}" rev-parse HEAD)
 g -C "${repo}" switch -q -c qa-stack-bottom

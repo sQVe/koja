@@ -28,14 +28,16 @@ g() {
     GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
     git -c core.hooksPath=/dev/null "$@"
 }
+fixture() {
+  env -i PATH="${PATH}" HOME="${fixtureHome}" GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
+    scripts/sandbox-fixture-repo "$@"
+}
 commit() {
   g -C "$1" commit -q --allow-empty --no-gpg-sign -m "$2"
 }
 init() {
-  g -C "$1" init -q -b "$2" --template=
-  g -C "$1" config user.name 'QA Fixture'
-  g -C "$1" config user.email qa@example.invalid
-  g -C "$1" remote add origin "https://example.invalid/qa/$3.git"
+  fixture "$1" "$2" "https://example.invalid/qa/$3.git"
 }
 
 # The stack fixture, unchanged.

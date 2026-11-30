@@ -1,7 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { chmod, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer } from 'node:net';
 import type { Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -10,10 +21,12 @@ import { join, resolve } from 'node:path';
 import { spawn } from 'bun';
 import type { Subprocess } from 'bun';
 
+import { withoutGitEnvironment } from './gitEnvironment.ts';
 import { replaceOnce } from './scriptCopy.ts';
 
 const checkout = resolve(import.meta.dir, '..');
 const script = join(checkout, 'scripts', 'sandbox-machine');
+const fixtureRepoScript = join(checkout, 'scripts', 'sandbox-fixture-repo');
 const sandbox = join(checkout, 'scripts', 'sandbox');
 const userId = process.getuid?.() ?? 1000;
 
@@ -46,8 +59,14 @@ const newTemporaryFolder = async (prefix: string): Promise<string> => {
 const pathWith = (...folders: string[]): string =>
   [...folders, guards, '/usr/bin', '/bin', Bun.env['PATH'] ?? ''].join(':');
 
-const writeInstrumentedMachineScript = async (): Promise<string> => {
-  const folder = await newTemporaryFolder('koja-machine-scripts-');
+const copyFixtureRepoScript = async (folder: string): Promise<void> => {
+  const helper = join(folder, 'sandbox-fixture-repo');
+
+  await writeFile(helper, await readFile(fixtureRepoScript, 'utf8'), { mode: 0o755 });
+  await chmod(helper, 0o755);
+};
+
+const writeMachineScriptBeside = async (folder: string): Promise<string> => {
   const path = join(folder, 'sandbox-machine');
 
   const source = replaceOnce(
@@ -58,8 +77,15 @@ const writeInstrumentedMachineScript = async (): Promise<string> => {
 
   await writeFile(path, source, { mode: 0o755 });
   await chmod(path, 0o755);
+  await copyFixtureRepoScript(folder);
 
   return path;
+};
+
+const writeInstrumentedMachineScript = async (): Promise<string> => {
+  const folder = await newTemporaryFolder('koja-machine-scripts-');
+
+  return writeMachineScriptBeside(folder);
 };
 
 const writeProgram = async (path: string, body: string): Promise<void> => {
@@ -218,15 +244,10 @@ exit 0
 };
 
 const cleanEnvironment = (): Record<string, string> => {
-  const environment: Record<string, string> = {};
-
-  for (const [key, value] of Object.entries(Bun.env)) {
-    if (value !== undefined) {
-      environment[key] = value;
-    }
-  }
+  const environment = withoutGitEnvironment(Bun.env);
 
   delete environment['RUTA_NAME'];
+  delete environment['SANDBOX_FIXTURE_ORIGIN'];
   delete environment['TAU_VERIFICATION_RUN'];
 
   return environment;
@@ -475,16 +496,9 @@ const writeInstrumentedSandboxScripts = async (): Promise<string> => {
     `checkout='${checkout}'`,
   );
 
-  const machineSource = replaceOnce(
-    await readFile(script, 'utf8'),
-    'root=/var/tmp/ruta-$name',
-    `root='${root}'`,
-  );
-
   await writeFile(join(scripts, 'sandbox'), sandboxSource, { mode: 0o755 });
-  await writeFile(join(scripts, 'sandbox-machine'), machineSource, { mode: 0o755 });
   await chmod(join(scripts, 'sandbox'), 0o755);
-  await chmod(join(scripts, 'sandbox-machine'), 0o755);
+  await writeMachineScriptBeside(scripts);
 
   return join(scripts, 'sandbox');
 };
@@ -650,7 +664,7 @@ describe('scripts/sandbox-machine capability', () => {
     );
 
     expect(result.exitCode).toBe(0);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not start or stop a probe when its name is not absent', async () => {
@@ -672,7 +686,7 @@ describe('scripts/sandbox-machine capability', () => {
     );
 
     expect(result.exitCode).toBe(0);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not stop a probe when its verification mismatches', async () => {
@@ -805,7 +819,7 @@ describe('scripts/sandbox-machine ownership', () => {
     );
 
     expect(result.exitCode).toBe(0);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('refuses to start when the intent record cannot be written', async () => {
@@ -938,7 +952,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps an invalid ownership record and stops nothing', async () => {
@@ -955,7 +969,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps a half-record and stops nothing', async () => {
@@ -973,7 +987,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps an unsafe cgroup path and stops nothing', async () => {
@@ -990,7 +1004,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps a record when the manager reports an unsafe cgroup', async () => {
@@ -1016,7 +1030,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not stop a service with unexpected stop properties', async () => {
@@ -1034,7 +1048,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps the record when the manager read times out', async () => {
@@ -1073,7 +1087,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('stops only the verified service and removes the record after drain', async () => {
@@ -1090,7 +1104,7 @@ describe('scripts/sandbox-machine ownership', () => {
     });
 
     expect(down.exitCode).toBe(0);
-    expect(await Bun.file(stateFile).exists()).toBe(false);
+    expect(await pathExists(stateFile)).toBe(false);
     expect(await readFile(join(manager, 'calls'), 'utf8')).toBe(`stop ${service}\n`);
   });
 
@@ -1169,7 +1183,7 @@ describe('scripts/sandbox-machine ownership', () => {
     });
 
     expect(down.exitCode).toBe(0);
-    expect(await Bun.file(stateFile).exists()).toBe(false);
+    expect(await pathExists(stateFile)).toBe(false);
   });
 
   test('serializes two downs on the same fixture', async () => {
@@ -1242,7 +1256,7 @@ describe('scripts/sandbox-machine ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(calls).exists()).toBe(false);
+    expect(await pathExists(calls)).toBe(false);
   });
 });
 
@@ -1279,7 +1293,7 @@ const checkInvalidRecord = (label: string, record: Record<string, unknown>): voi
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 };
 
@@ -1472,7 +1486,7 @@ exec '${base}/systemctl' "$@"`,
       expect(await Bun.file(marker).exists()).toBe(true);
       expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
       expect(await readFile(receiptFile, 'utf8')).toBe(JSON.stringify(candidate));
-      expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+      expect(await pathExists(join(manager, 'calls'))).toBe(false);
     });
   };
 
@@ -1507,7 +1521,7 @@ exec '${base}/systemctl' "$@"`,
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
     expect(await Bun.file(receiptFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not stop a service whose ownership cgroup ends with a newline', async () => {
@@ -1525,7 +1539,7 @@ exec '${base}/systemctl' "$@"`,
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 });
 
@@ -1545,7 +1559,7 @@ const refuseBothPaths = async (): Promise<void> => {
   expect(down.exitCode).not.toBe(0);
   expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
   expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-  expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+  expect(await pathExists(join(manager, 'calls'))).toBe(false);
 
   const up = await runBash(
     `
@@ -1567,8 +1581,8 @@ const refuseBothPaths = async (): Promise<void> => {
   expect(up.exitCode).not.toBe(0);
   expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
   expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-  expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
-  expect(await Bun.file(started).exists()).toBe(false);
+  expect(await pathExists(join(manager, 'calls'))).toBe(false);
+  expect(await pathExists(started)).toBe(false);
 };
 
 const refuseReceiptWithoutOwnership = (label: string, contents: Record<string, unknown>): void => {
@@ -1596,7 +1610,7 @@ const refuseReceiptWithoutOwnership = (label: string, contents: Record<string, u
 
     expect(up.exitCode).not.toBe(0);
     expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-    expect(await Bun.file(started).exists()).toBe(false);
+    expect(await pathExists(started)).toBe(false);
   });
 };
 
@@ -1736,7 +1750,7 @@ describe('scripts/sandbox-machine missing ownership', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(join(machine, 'sshd_config')).exists()).toBe(true);
-    expect(await Bun.file(calls).exists()).toBe(false);
+    expect(await pathExists(calls)).toBe(false);
   });
 
   test('up refuses a registered fixture without a record', async () => {
@@ -2082,9 +2096,9 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       });
 
       expect(retry.exitCode).toBe(0);
-      expect(await Bun.file(stateFile).exists()).toBe(false);
-      expect(await Bun.file(receiptFile).exists()).toBe(false);
-      expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+      expect(await pathExists(stateFile)).toBe(false);
+      expect(await pathExists(receiptFile)).toBe(false);
+      expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
       expect(await readFile(join(manager, 'calls'), 'utf8')).toBe(`stop ${service}\n`);
     } finally {
       core.close();
@@ -2119,7 +2133,7 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       expect(down.output).toContain('qa-remote');
       expect(down.output).toContain('fake rm failure 7');
       expect(await readFixtureFiles()).toEqual(before);
-      expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+      expect(await pathExists(join(manager, 'calls'))).toBe(false);
       expect(await readFile(calls, 'utf8')).toContain('machine rm qa-remote');
 
       await rm(failFlag);
@@ -2130,10 +2144,10 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       });
 
       expect(retry.exitCode).toBe(0);
-      expect(await Bun.file(stateFile).exists()).toBe(false);
-      expect(await Bun.file(receiptFile).exists()).toBe(false);
-      expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
-      expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+      expect(await pathExists(stateFile)).toBe(false);
+      expect(await pathExists(receiptFile)).toBe(false);
+      expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
+      expect(await pathExists(join(manager, 'calls'))).toBe(false);
     } finally {
       core.close();
     }
@@ -2160,8 +2174,8 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
     });
 
     expect(down.exitCode).not.toBe(0);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
-    expect(await Bun.file(launched).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
+    expect(await pathExists(launched)).toBe(false);
     expect(await pathExists(machine)).toBe(false);
     expect(await pathExists(join(root, 'machine.removing'))).toBe(true);
     expect(await readProofFiles(join(root, 'machine.removing'))).toEqual(before);
@@ -2191,9 +2205,9 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       });
 
       expect(down.exitCode).toBe(0);
-      expect(await Bun.file(stateFile).exists()).toBe(false);
-      expect(await Bun.file(receiptFile).exists()).toBe(false);
-      expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+      expect(await pathExists(stateFile)).toBe(false);
+      expect(await pathExists(receiptFile)).toBe(false);
+      expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
       expect(await readFile(calls, 'utf8')).not.toContain('machine rm');
     } finally {
       core.close();
@@ -2228,9 +2242,9 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       });
 
       expect(down.exitCode).toBe(0);
-      expect(await Bun.file(stateFile).exists()).toBe(false);
-      expect(await Bun.file(receiptFile).exists()).toBe(false);
-      expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+      expect(await pathExists(stateFile)).toBe(false);
+      expect(await pathExists(receiptFile)).toBe(false);
+      expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
       expect(await readFile(calls, 'utf8')).toContain('machine rm qa-remote');
     } finally {
       core.close();
@@ -2255,7 +2269,7 @@ describe('scripts/sandbox-machine launch receipt', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('a pending record with a live unit and a receipt for another invocation is a conflict', async () => {
@@ -2274,7 +2288,7 @@ describe('scripts/sandbox-machine launch receipt', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('a pending record with an incomplete receipt and a live unit is a conflict', async () => {
@@ -2293,7 +2307,7 @@ describe('scripts/sandbox-machine launch receipt', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('a pending record with an incomplete start job is a conflict', async () => {
@@ -2311,7 +2325,7 @@ describe('scripts/sandbox-machine launch receipt', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('cleans an abandoned pending record when no unit, job or cgroup remains', async () => {
@@ -2328,8 +2342,8 @@ describe('scripts/sandbox-machine launch receipt', () => {
     });
 
     expect(down.exitCode).toBe(0);
-    expect(await Bun.file(stateFile).exists()).toBe(false);
-    expect(await Bun.file(receiptFile).exists()).toBe(false);
+    expect(await pathExists(stateFile)).toBe(false);
+    expect(await pathExists(receiptFile)).toBe(false);
   });
 
   test('up refuses a generated service name with an incomplete start job', async () => {
@@ -2437,7 +2451,7 @@ describe('scripts/sandbox-machine strict proof boundaries', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not recover a pending record whose receipt cgroup is outside the subtree', async () => {
@@ -2457,7 +2471,7 @@ describe('scripts/sandbox-machine strict proof boundaries', () => {
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('down refuses when artifact observation fails', async () => {
@@ -2581,7 +2595,7 @@ printf "not-json\\n"`,
     );
 
     expect(result.exitCode).not.toBe(0);
-    expect(await Bun.file(executed).exists()).toBe(false);
+    expect(await pathExists(executed)).toBe(false);
   });
 
   test('keeps a record whose state file is not owner-only', async () => {
@@ -2600,7 +2614,7 @@ printf "not-json\\n"`,
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps a record with an invalid boot ID', async () => {
@@ -2618,7 +2632,7 @@ printf "not-json\\n"`,
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps a matching record from another boot and stops nothing', async () => {
@@ -2638,7 +2652,7 @@ printf "not-json\\n"`,
 
     expect(down.exitCode).not.toBe(0);
     expect(JSON.parse(await readFile(stateFile, 'utf8'))).toEqual(record);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('keeps a pending record whose receipt is not owner-only', async () => {
@@ -2658,7 +2672,7 @@ printf "not-json\\n"`,
 
     expect(down.exitCode).not.toBe(0);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    expect(await pathExists(join(manager, 'calls'))).toBe(false);
   });
 
   test('does not report success when a start job remains after stop', async () => {
@@ -2763,9 +2777,9 @@ describe('scripts/sandbox-machine unexpected app readiness success', () => {
     );
 
     expect(result.exitCode).toBe(7);
-    expect(await Bun.file(started).exists()).toBe(false);
-    expect(await Bun.file(later).exists()).toBe(false);
-    expect(await Bun.file(cleanup).exists()).toBe(false);
+    expect(await pathExists(started)).toBe(false);
+    expect(await pathExists(later)).toBe(false);
+    expect(await pathExists(cleanup)).toBe(false);
   });
 
   test('cleans up once from the lock owner and reports failure', async () => {
@@ -2822,7 +2836,7 @@ describe('scripts/sandbox-machine unexpected app readiness success', () => {
     );
 
     expect(result.exitCode).toBe(1);
-    expect(await Bun.file(cleanup).exists()).toBe(false);
+    expect(await pathExists(cleanup)).toBe(false);
   });
 
   test('does not clean up when up fails with status 2 for another reason', async () => {
@@ -2845,7 +2859,7 @@ describe('scripts/sandbox-machine unexpected app readiness success', () => {
     );
 
     expect(result.exitCode).toBe(2);
-    expect(await Bun.file(cleanup).exists()).toBe(false);
+    expect(await pathExists(cleanup)).toBe(false);
   });
 
   test('keeps polling the connecting response without cleanup', async () => {
@@ -2869,7 +2883,7 @@ describe('scripts/sandbox-machine unexpected app readiness success', () => {
     );
 
     expect(result.exitCode).toBe(1);
-    expect(await Bun.file(cleanup).exists()).toBe(false);
+    expect(await pathExists(cleanup)).toBe(false);
   });
 });
 
@@ -2902,7 +2916,7 @@ describe('scripts/sandbox-machine interrupted fixture replacement', () => {
 
     expect(interrupted.exitCode).toBe(130);
     expect(await Bun.file(stateFile).exists()).toBe(true);
-    expect(await Bun.file(receiptFile).exists()).toBe(false);
+    expect(await pathExists(receiptFile)).toBe(false);
 
     const retry = await runBash(upCommand(null), environment);
 
@@ -2954,7 +2968,7 @@ describe('scripts/sandbox-machine interrupted fixture replacement', () => {
 
       expect(result.exitCode).not.toBe(0);
       expect(result.output).toContain('fake rm failure 7');
-      expect(await Bun.file(started).exists()).toBe(false);
+      expect(await pathExists(started)).toBe(false);
       expect(await Bun.file(stateFile).exists()).toBe(true);
       expect(await readFile(calls, 'utf8')).toContain('machine rm qa-remote');
     } finally {
@@ -3004,7 +3018,7 @@ describe('scripts/sandbox-machine interrupted fixture removal', () => {
     const retry = await runDown(environment);
 
     expect(retry.exitCode).toBe(0);
-    expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+    expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
   });
 
   test('the next down resolves an interruption while unregistering the fixture', async () => {
@@ -3019,7 +3033,7 @@ describe('scripts/sandbox-machine interrupted fixture removal', () => {
     const retry = await runDown(environment);
 
     expect(retry.exitCode).toBe(0);
-    expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+    expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
   });
 
   test('the next down resolves an interruption while setting the machine aside', async () => {
@@ -3039,7 +3053,7 @@ describe('scripts/sandbox-machine interrupted fixture removal', () => {
     const retry = await runDown({ FAKE_MANAGER_DIR: manager, PATH: pathWith(manager) });
 
     expect(retry.exitCode).toBe(0);
-    expect(await Bun.file(join(machine, 'fixture-proof')).exists()).toBe(false);
+    expect(await pathExists(join(machine, 'fixture-proof'))).toBe(false);
   });
 
   test('the next down resolves an interruption before the discarded machine is removed', async () => {
@@ -3143,7 +3157,7 @@ describe('scripts/sandbox-machine pending start job', () => {
     });
 
     expect(down.exitCode).toBe(0);
-    expect(await Bun.file(stateFile).exists()).toBe(false);
+    expect(await pathExists(stateFile)).toBe(false);
   }, 30_000);
 
   test('waits for the launch receipt of a service that is already loaded', async () => {
@@ -3168,7 +3182,7 @@ describe('scripts/sandbox-machine pending start job', () => {
     });
 
     expect(down.exitCode).toBe(0);
-    expect(await Bun.file(stateFile).exists()).toBe(false);
+    expect(await pathExists(stateFile)).toBe(false);
   }, 30_000);
 });
 
@@ -3213,8 +3227,194 @@ describe('scripts/sandbox-machine discarded folder', () => {
     );
 
     expect(result.exitCode).not.toBe(0);
-    expect(await Bun.file(started).exists()).toBe(false);
+    expect(await pathExists(started)).toBe(false);
     expect(await pathExists(leftover)).toBe(true);
+  });
+});
+
+describe('scripts/sandbox-machine fixture', () => {
+  test('creates the fixture without writing into the enclosing repository', async () => {
+    const initialized = await run(['git', 'init', '-q', '--template=', root]);
+
+    expect(initialized.exitCode).toBe(0);
+
+    const rootConfig = await readFile(join(root, '.git', 'config'), 'utf8');
+
+    const result = await runBash(
+      `
+        set -euo pipefail
+        source '${machineScript}'
+        export GIT_DIR='${root}/.git'
+        export GIT_WORK_TREE='${root}'
+        export GIT_COMMON_DIR='${root}/.git'
+        export GIT_INDEX_FILE='${root}/.git/index'
+        make_fixture
+      `,
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(await readFile(join(root, '.git', 'config'), 'utf8')).toBe(rootConfig);
+
+    const enclosingName = await run([
+      'git',
+      'config',
+      '--file',
+      join(root, '.git', 'config'),
+      '--get',
+      'user.name',
+    ]);
+
+    expect(enclosingName.exitCode).toBe(1);
+
+    const fixtureGit = join(fixture, '.git');
+    const entry = await lstat(fixtureGit);
+
+    expect(entry.isDirectory()).toBe(true);
+
+    const fixtureName = await run(['git', '--git-dir', fixtureGit, 'config', 'user.name']);
+    const branch = await run(['git', '--git-dir', fixtureGit, 'symbolic-ref', '--short', 'HEAD']);
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+
+    const enclosingHead = await run([
+      'git',
+      '--git-dir',
+      join(root, '.git'),
+      'rev-parse',
+      '--verify',
+      'HEAD',
+    ]);
+
+    const rootIndex = await run(['git', '--git-dir', join(root, '.git'), 'ls-files']);
+    const fixtureIndex = await run(['git', '--git-dir', fixtureGit, 'ls-files']);
+
+    expect(fixtureName.output.trim()).toBe('QA Fixture');
+    expect(branch.output.trim()).toBe('remote-branch');
+    expect(commits.output.trim()).toBe('1');
+    expect(enclosingHead.exitCode).not.toBe(0);
+    expect(rootIndex.output).toBe('');
+    expect(fixtureIndex.output.trim()).toBe('README.md');
+  });
+
+  test('reuses the fixture on a second call', async () => {
+    const first = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(first.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+    const config = await readFile(join(fixtureGit, 'config'));
+    const head = await readFile(join(fixtureGit, 'HEAD'));
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const marker = join(fixtureGit, 'reuse-marker');
+    const markerBytes = Buffer.from('reuse\n');
+
+    await writeFile(marker, markerBytes);
+
+    const second = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(second.exitCode).toBe(0);
+    expect(Buffer.compare(await readFile(join(fixtureGit, 'config')), config)).toBe(0);
+    expect(Buffer.compare(await readFile(join(fixtureGit, 'HEAD')), head)).toBe(0);
+    expect(Buffer.compare(await readFile(marker), markerBytes)).toBe(0);
+
+    const laterCommits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+
+    expect(laterCommits.output).toBe(commits.output);
+    expect(commits.output.trim()).toBe('1');
+  });
+
+  test('passes the fixture origin when SANDBOX_FIXTURE_ORIGIN is set', async () => {
+    const origin = 'https://example.invalid/qa/remote-fixture.git';
+
+    const result = await runBash(
+      `
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `,
+      { SANDBOX_FIXTURE_ORIGIN: origin },
+    );
+
+    expect(result.exitCode).toBe(0);
+
+    const configured = await run([
+      'git',
+      '--git-dir',
+      join(fixture, '.git'),
+      'config',
+      '--get',
+      'remote.origin.url',
+    ]);
+
+    expect(configured.output.trim()).toBe(origin);
+  });
+
+  test('leaves the fixture origin unset when SANDBOX_FIXTURE_ORIGIN is not set', async () => {
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(0);
+
+    const configured = await run([
+      'git',
+      '--git-dir',
+      join(fixture, '.git'),
+      'config',
+      '--get',
+      'remote.origin.url',
+    ]);
+
+    expect(configured.exitCode).toBe(1);
+  });
+
+  test('refuses a fixture whose .git is a symlink to another repository', async () => {
+    const other = join(root, 'other-repository');
+
+    const otherEntry = await run(['git', 'init', '-q', '--template=', other]);
+
+    expect(otherEntry.exitCode).toBe(0);
+
+    const enclosingEntry = await run(['git', 'init', '-q', '--template=', root]);
+
+    expect(enclosingEntry.exitCode).toBe(0);
+
+    const otherConfig = await readFile(join(other, '.git', 'config'));
+    const otherHead = await readFile(join(other, '.git', 'HEAD'));
+    const enclosingConfig = await readFile(join(root, '.git', 'config'));
+    const enclosingHead = await readFile(join(root, '.git', 'HEAD'));
+
+    await mkdir(fixture, { recursive: true });
+    await symlink(join(other, '.git'), join(fixture, '.git'));
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(await realpath(fixture));
+
+    const link = await lstat(join(fixture, '.git'));
+
+    expect(link.isSymbolicLink()).toBe(true);
+    expect(await readlink(join(fixture, '.git'))).toBe(join(other, '.git'));
+    expect(Buffer.compare(await readFile(join(other, '.git', 'config')), otherConfig)).toBe(0);
+    expect(Buffer.compare(await readFile(join(other, '.git', 'HEAD')), otherHead)).toBe(0);
+    expect(await pathExists(join(other, '.git', 'index'))).toBe(false);
+    expect(Buffer.compare(await readFile(join(root, '.git', 'config')), enclosingConfig)).toBe(0);
+    expect(Buffer.compare(await readFile(join(root, '.git', 'HEAD')), enclosingHead)).toBe(0);
+    expect(await pathExists(join(root, '.git', 'index'))).toBe(false);
   });
 });
 

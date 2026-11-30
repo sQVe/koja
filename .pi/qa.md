@@ -78,7 +78,12 @@ The manager creates the fixtures after the launch, under `/var/tmp/ruta-<name>/h
 - A clean Git repository.
 - A folder that is not a repository.
 
-Set `user.name` and `user.email` in each repository. Open a space on each with
+Create each repository with `scripts/sandbox-fixture-repo <folder> <branch>`, including one you make
+up for a journey. Never run a bare `git init`, a `git config` write, or a `git -C <fixture>` write
+that lets Git discover an enclosing repository, because Git then writes into Koja's shared
+repository config, which every worktree uses. Only `scripts/sandbox-fixture-repo` clears Git's local
+variables and checks the destination, so fixture setup uses it and nothing else. The fixture
+commands below run with `set -eu`, so a failed step stops the recipe. Open a space on each with
 `RUTA_NAME=<name> bun run sandbox do space.new --folder <path>`, with two tabs and a split in one.
 
 For [Triage the spaces that need you](qa/journeys/triage-the-spaces-that-need-you.md) and
@@ -87,14 +92,11 @@ instead of the general fixtures above. Start a fresh sandbox first. Replace `<na
 then run these commands from the worktree:
 
 ```sh
+set -eu
 export RUTA_NAME=<name>
 fixtureHome=/var/tmp/ruta-$RUTA_NAME/home
-mkdir -p "$fixtureHome/pr-fixture"
 touch "$fixtureHome/.zshrc"
-git -C "$fixtureHome/pr-fixture" init -b fixture-branch
-git -C "$fixtureHome/pr-fixture" config user.name 'QA Fixture'
-git -C "$fixtureHome/pr-fixture" config user.email qa@example.invalid
-git -C "$fixtureHome/pr-fixture" remote add origin https://example.invalid/qa/pr-fixture.git
+scripts/sandbox-fixture-repo "$fixtureHome/pr-fixture" fixture-branch https://example.invalid/qa/pr-fixture.git
 cat > "$fixtureHome/fake-gh" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >> "$HOME/gh-calls"
@@ -140,6 +142,7 @@ A space on another machine needs the fixture machine. Only the manager starts an
 From the worktree, with the sandbox up:
 
 ```sh
+set -eu
 export RUTA_NAME=<name>
 scripts/sandbox-machine up
 bun run sandbox do space.new "{\"folder\":\"/var/tmp/ruta-$RUTA_NAME/machine/home/remote-fixture\",\"machine\":\"qa-remote\"}"
@@ -168,14 +171,11 @@ Start a fresh sandbox first. Replace `<name>` with its name, then run these comm
 worktree:
 
 ```sh
+set -eu
 export RUTA_NAME=<name>
 fixtureHome=/var/tmp/ruta-$RUTA_NAME/home
 touch "$fixtureHome/.zshrc"
-mkdir -p "$fixtureHome/pr-rows"
-git -C "$fixtureHome/pr-rows" init -b fixture-branch
-git -C "$fixtureHome/pr-rows" config user.name 'QA Fixture'
-git -C "$fixtureHome/pr-rows" config user.email qa@example.invalid
-git -C "$fixtureHome/pr-rows" remote add origin https://example.invalid/qa/pr-rows.git
+scripts/sandbox-fixture-repo "$fixtureHome/pr-rows" fixture-branch https://example.invalid/qa/pr-rows.git
 cat > "$fixtureHome/fake-gh" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >> "$HOME/gh-calls"
@@ -183,13 +183,12 @@ printf '%s\n' '{"data":{"rateLimit":{"cost":1,"remaining":4999,"resetAt":"2030-0
 SH
 chmod +x "$fixtureHome/fake-gh"
 ln -s "$fixtureHome/fake-gh" "/var/tmp/ruta-$RUTA_NAME/bin/gh"
-scripts/sandbox-machine up
+SANDBOX_FIXTURE_ORIGIN=https://example.invalid/qa/remote-fixture.git scripts/sandbox-machine up
 cat > "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh" <<'SH'
 #!/bin/sh
 printf '%s\n' '{"data":{"rateLimit":{"cost":1,"remaining":4999,"resetAt":"2030-01-01T00:00:00Z"},"repository":{"open0":{"nodes":[{"number":8,"state":"OPEN","isDraft":false,"title":"Remote fixture pull request","url":"https://example.invalid/qa/remote-fixture/pull/8","headRefName":"remote-branch","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","reviewDecision":null,"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]},"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[]}}]},"latest0":{"nodes":[]}}}}'
 SH
 chmod +x "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh"
-bun run sandbox hc exec --on qa-remote sh -c 'cd "$HOME/remote-fixture" && git remote add origin https://example.invalid/qa/remote-fixture.git && git checkout remote-branch'
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new "{\"folder\":\"/var/tmp/ruta-$RUTA_NAME/machine/home/remote-fixture\",\"machine\":\"qa-remote\"}"
@@ -202,6 +201,7 @@ bun run sandbox identity
   unnamed row that does. The sandbox puts its `bin` first on `PATH`, and `scripts/sandbox-machine`
   puts `/var/tmp/ruta-<name>/machine/bin` first on the machine's `PATH`, so each read runs a fake
   `gh` and no read reaches GitHub. The local fake appends each call to `$fixtureHome/gh-calls`.
+  `SANDBOX_FIXTURE_ORIGIN` gives the remote fixture its origin while `up` creates it.
 - Check that it is up: within 60 s of the spaces opening, the row under the `pr-rows` header reads
   `Fixture pull request`, and the row under the `remote-fixture` header with the `qa-remote` label
   reads `Remote fixture pull request`. No `Could not read PRs` line shows.
@@ -215,14 +215,11 @@ For the sidebar title from Linear. Start a fresh sandbox first. Replace `<name>`
 run these commands from the worktree:
 
 ```sh
+set -eu
 export RUTA_NAME=<name>
 fixtureHome=/var/tmp/ruta-$RUTA_NAME/home
 touch "$fixtureHome/.zshrc"
-mkdir -p "$fixtureHome/ticket-fixture"
-git -C "$fixtureHome/ticket-fixture" init -b me-1036-fixture-title
-git -C "$fixtureHome/ticket-fixture" config user.name 'QA Fixture'
-git -C "$fixtureHome/ticket-fixture" config user.email qa@example.invalid
-git -C "$fixtureHome/ticket-fixture" remote add origin https://example.invalid/qa/ticket-fixture.git
+scripts/sandbox-fixture-repo "$fixtureHome/ticket-fixture" me-1036-fixture-title https://example.invalid/qa/ticket-fixture.git
 printf '%s\n' 'workspace = "sqve"' > "$fixtureHome/ticket-fixture/.linear.toml"
 cat > "$fixtureHome/fake-linear" <<'SH'
 #!/bin/sh
