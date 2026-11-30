@@ -44,8 +44,6 @@ let fixture: string;
 
 const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => ({
   ...withoutGitEnvironment(Bun.env),
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_NOSYSTEM: '1',
   ...overrides,
 });
 
@@ -487,7 +485,7 @@ describe('scripts/sandbox-fixture-repo', () => {
     await expectEnclosingUnchanged(snapshot);
   });
 
-  test.each(usageRows)('exits 2 with the usage line when %s', async (_case, argv) => {
+  test.each(usageRows)('exits 2 with a diagnostic when %s', async (_case, argv) => {
     const snapshot = await snapshotEnclosing();
     const result = await runFixture(argv(fixture));
 

@@ -53,7 +53,10 @@ const isGitLocalEnvironmentName = (name: string): boolean =>
 export const withoutGitEnvironment = (
   environment: Record<string, string | undefined>,
 ): Record<string, string> => {
-  const cleaned: Record<string, string> = {};
+  const cleaned: Record<string, string> = {
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+  };
 
   for (const [name, value] of Object.entries(environment)) {
     if (value !== undefined && !isGitLocalEnvironmentName(name)) {

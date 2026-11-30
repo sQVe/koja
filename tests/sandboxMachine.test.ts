@@ -258,8 +258,6 @@ const environmentFor = (overrides: Record<string, string> = {}): Record<string, 
     ...cleanEnvironment(),
     RUTA_NAME: name,
     PATH: pathWith(),
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_CONFIG_NOSYSTEM: '1',
     ...overrides,
   };
 
@@ -3416,10 +3414,7 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(await pathExists(join(other, '.git', 'index'))).toBe(false);
     expect(Buffer.compare(await readFile(join(root, '.git', 'config')), enclosingConfig)).toBe(0);
     expect(Buffer.compare(await readFile(join(root, '.git', 'HEAD')), enclosingHead)).toBe(0);
-
-    const enclosingIndex = await run(['git', '--git-dir', join(root, '.git'), 'ls-files']);
-
-    expect(enclosingIndex.output).toBe('');
+    expect(await pathExists(join(root, '.git', 'index'))).toBe(false);
   });
 });
 
