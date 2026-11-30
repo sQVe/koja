@@ -661,6 +661,8 @@ describe('scripts/sandbox', () => {
     await installFrom(installedFrom, { home: join(sandboxRoot, 'config', 'herdr-app') });
   };
 
+  // A fresh clone has no dist/mods, so a sandbox installed this way does not pass `sandbox identity`:
+  // it would report every installed mod file as missing from the build.
   const installThisCheckoutIntoSandbox = async (): Promise<void> => {
     const modsDirectory = join(root, 'build', 'mods');
 
