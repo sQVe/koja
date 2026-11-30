@@ -42,17 +42,10 @@ let root: string;
 let enclosing: string;
 let fixture: string;
 
-const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => {
-  const base: Record<string, string> = {};
-
-  for (const [key, value] of Object.entries(Bun.env)) {
-    if (value !== undefined) {
-      base[key] = value;
-    }
-  }
-
-  return { ...withoutGitEnvironment(base), ...overrides };
-};
+const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => ({
+  ...withoutGitEnvironment(Bun.env),
+  ...overrides,
+});
 
 const run = async (
   program: string[],
@@ -149,7 +142,14 @@ const snapshotEntry = async (path: string): Promise<EntrySnapshot> => {
     const files: Record<string, Buffer> = {};
 
     for (const name of await readdir(path)) {
-      files[name] = await readFile(join(path, name));
+      const childPath = join(path, name);
+      const child = await lstat(childPath);
+
+      if (!child.isFile()) {
+        throw new Error(`${childPath} is not a regular file`);
+      }
+
+      files[name] = await readFile(childPath);
     }
 
     return { kind: 'directory', files };
@@ -177,7 +177,11 @@ const expectEntryUnchanged = async (path: string, snapshot: EntrySnapshot): Prom
     expect(names).toEqual(expectedNames);
 
     for (const [name, bytes] of Object.entries(snapshot.files)) {
-      expect(Buffer.compare(await readFile(join(path, name)), bytes)).toBe(0);
+      const childPath = join(path, name);
+      const child = await lstat(childPath);
+
+      expect(child.isFile()).toBe(true);
+      expect(Buffer.compare(await readFile(childPath), bytes)).toBe(0);
     }
 
     return;

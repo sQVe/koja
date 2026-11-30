@@ -244,18 +244,12 @@ exit 0
 };
 
 const cleanEnvironment = (): Record<string, string> => {
-  const environment: Record<string, string> = {};
-
-  for (const [key, value] of Object.entries(Bun.env)) {
-    if (value !== undefined) {
-      environment[key] = value;
-    }
-  }
+  const environment = withoutGitEnvironment(Bun.env);
 
   delete environment['RUTA_NAME'];
   delete environment['TAU_VERIFICATION_RUN'];
 
-  return withoutGitEnvironment(environment);
+  return environment;
 };
 
 const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => {
@@ -3313,6 +3307,7 @@ describe('scripts/sandbox-machine fixture', () => {
     const config = await readFile(join(fixtureGit, 'config'));
     const head = await readFile(join(fixtureGit, 'HEAD'));
     const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const entry = await lstat(fixtureGit);
 
     const second = await runBash(`
       set -euo pipefail
@@ -3324,17 +3319,20 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(Buffer.compare(await readFile(join(fixtureGit, 'config')), config)).toBe(0);
     expect(Buffer.compare(await readFile(join(fixtureGit, 'HEAD')), head)).toBe(0);
 
-    expect(
-      (await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD'])).output,
-    ).toBe(commits.output);
+    const laterCommits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const laterEntry = await lstat(fixtureGit);
 
+    expect(laterCommits.output).toBe(commits.output);
     expect(commits.output.trim()).toBe('1');
+    expect(laterEntry.ino).toBe(entry.ino);
   });
 
   test('refuses a fixture whose .git is a symlink to another repository', async () => {
     const other = join(root, 'other-repository');
 
-    expect((await run(['git', 'init', '-q', other])).exitCode).toBe(0);
+    const otherEntry = await run(['git', 'init', '-q', other]);
+
+    expect(otherEntry.exitCode).toBe(0);
 
     const otherConfig = await readFile(join(other, '.git', 'config'));
     const otherHead = await readFile(join(other, '.git', 'HEAD'));
@@ -3357,10 +3355,7 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(await readlink(join(fixture, '.git'))).toBe(join(other, '.git'));
     expect(Buffer.compare(await readFile(join(other, '.git', 'config')), otherConfig)).toBe(0);
     expect(Buffer.compare(await readFile(join(other, '.git', 'HEAD')), otherHead)).toBe(0);
-
-    const otherIndex = await run(['git', '--git-dir', join(other, '.git'), 'ls-files']);
-
-    expect(otherIndex.output).toBe('');
+    expect(await pathExists(join(other, '.git', 'index'))).toBe(false);
   });
 });
 

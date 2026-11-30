@@ -16,7 +16,9 @@ const fallbackLocalNames = [
   'GIT_COMMON_DIR',
 ];
 
-const readLocalNames = (): string[] => {
+let cachedLocalNames: Set<string> | undefined;
+
+const parseLocalNames = (): string[] => {
   try {
     const result = Bun.spawnSync(['git', 'rev-parse', '--local-env-vars'], {
       stdout: 'pipe',
@@ -30,6 +32,7 @@ const readLocalNames = (): string[] => {
     const names = result.stdout
       .toString()
       .split('\n')
+      .map((name) => name.trim())
       .filter((name) => name !== '');
 
     return names.length === 0 ? fallbackLocalNames : names;
@@ -38,17 +41,22 @@ const readLocalNames = (): string[] => {
   }
 };
 
-const localNames = new Set(readLocalNames());
+const readLocalNames = (): Set<string> => {
+  cachedLocalNames ??= new Set(parseLocalNames());
 
-const isGitName = (name: string): boolean => localNames.has(name) || name.startsWith('GIT_CONFIG');
+  return cachedLocalNames;
+};
+
+const isGitLocalEnvironmentName = (name: string): boolean =>
+  readLocalNames().has(name) || name.startsWith('GIT_CONFIG_');
 
 export const withoutGitEnvironment = (
-  environment: Record<string, string>,
+  environment: Record<string, string | undefined>,
 ): Record<string, string> => {
   const cleaned: Record<string, string> = {};
 
   for (const [name, value] of Object.entries(environment)) {
-    if (!isGitName(name)) {
+    if (value !== undefined && !isGitLocalEnvironmentName(name)) {
       cleaned[name] = value;
     }
   }
