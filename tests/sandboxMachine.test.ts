@@ -9,6 +9,7 @@ import {
   readFile,
   readlink,
   realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -3328,6 +3329,602 @@ describe('scripts/sandbox-machine fixture', () => {
 
     expect(laterCommits.output).toBe(commits.output);
     expect(commits.output.trim()).toBe('1');
+  });
+
+  test('rebuilds a fixture whose setup stopped before its commit', async () => {
+    const unfinished = await run([fixtureRepoScript, fixture, 'remote-branch']);
+
+    expect(unfinished.exitCode).toBe(0);
+
+    const setAside = join(machine, 'remote-fixture.unfinished');
+    const runFile = join(fixture, 'qa-run-file');
+
+    await writeFile(runFile, 'qa\n');
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(setAside);
+    expect(await readFile(join(setAside, 'qa-run-file'), 'utf8')).toBe('qa\n');
+
+    const fixtureGit = join(fixture, '.git');
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const tracked = await run(['git', '--git-dir', fixtureGit, 'ls-files']);
+
+    const tree = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      'ls-tree',
+      '-r',
+      '--name-only',
+      'HEAD',
+    ]);
+
+    const fixtureName = await run(['git', '--git-dir', fixtureGit, 'config', 'user.name']);
+
+    expect(commits.output.trim()).toBe('1');
+    expect(tracked.output.trim()).toBe('README.md');
+    expect(tree.output.trim()).toBe('README.md');
+    expect(fixtureName.output.trim()).toBe('QA Fixture');
+  });
+
+  test('refuses to rebuild when an earlier unfinished fixture is still set aside', async () => {
+    const unfinished = await run([fixtureRepoScript, fixture, 'remote-branch']);
+
+    expect(unfinished.exitCode).toBe(0);
+
+    const setAside = join(machine, 'remote-fixture.unfinished');
+    const setAsideFile = join(setAside, 'earlier-file');
+    const runFile = join(fixture, 'qa-run-file');
+
+    await mkdir(setAside, { recursive: true });
+    await writeFile(setAsideFile, 'earlier\n');
+    await writeFile(runFile, 'qa\n');
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(setAside);
+    expect(await readFile(setAsideFile, 'utf8')).toBe('earlier\n');
+    expect(await readFile(runFile, 'utf8')).toBe('qa\n');
+    expect(await pathExists(join(fixture, '.git'))).toBe(true);
+  });
+
+  test('refuses to rebuild when the unfinished fixture cannot be set aside', async () => {
+    const unfinished = await run([fixtureRepoScript, fixture, 'remote-branch']);
+
+    expect(unfinished.exitCode).toBe(0);
+
+    await writeProgram(join(guards, 'mv'), 'exit 1');
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(await pathExists(join(fixture, '.git'))).toBe(true);
+    expect(await pathExists(join(fixture, 'README.md'))).toBe(false);
+    expect(await pathExists(join(machine, 'remote-fixture.unfinished'))).toBe(false);
+  });
+
+  test('refuses to rebuild when a dangling symlink is set aside', async () => {
+    const unfinished = await run([fixtureRepoScript, fixture, 'remote-branch']);
+
+    expect(unfinished.exitCode).toBe(0);
+
+    const setAside = join(machine, 'remote-fixture.unfinished');
+    const missing = join(root, 'missing-set-aside');
+
+    await symlink(missing, setAside);
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(setAside);
+    expect(await pathExists(join(fixture, '.git'))).toBe(true);
+    expect((await lstat(setAside)).isSymbolicLink()).toBe(true);
+    expect(await readlink(setAside)).toBe(missing);
+  });
+
+  test('reuses a finished fixture whose current branch has no commit', async () => {
+    const first = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(first.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+
+    const orphan = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      '--work-tree',
+      fixture,
+      'switch',
+      '-q',
+      '--orphan',
+      'qa-empty-branch',
+    ]);
+
+    const runFile = join(fixture, 'qa-run-file');
+
+    expect(orphan.exitCode).toBe(0);
+
+    await writeFile(runFile, 'qa\n');
+
+    const second = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(second.exitCode).toBe(0);
+    expect(await pathExists(runFile)).toBe(true);
+
+    const head = await run(['git', '--git-dir', fixtureGit, 'symbolic-ref', 'HEAD']);
+
+    const commits = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      'rev-list',
+      '--count',
+      'refs/heads/remote-branch',
+    ]);
+
+    expect(head.output.trim()).toBe('refs/heads/qa-empty-branch');
+    expect(commits.output.trim()).toBe('1');
+  });
+
+  test('reuses a fixture whose only remaining history is the reflog', async () => {
+    const first = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(first.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+    const commit = await run(['git', '--git-dir', fixtureGit, 'rev-parse', 'HEAD']);
+
+    const detached = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      '--work-tree',
+      fixture,
+      'switch',
+      '-q',
+      '--detach',
+    ]);
+
+    expect(detached.exitCode).toBe(0);
+
+    const deleted = await run(['git', '--git-dir', fixtureGit, 'branch', '-D', 'remote-branch']);
+
+    expect(deleted.exitCode).toBe(0);
+
+    const orphan = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      '--work-tree',
+      fixture,
+      'switch',
+      '-q',
+      '--orphan',
+      'qa-empty-branch',
+    ]);
+
+    const runFile = join(fixture, 'qa-run-file');
+
+    expect(orphan.exitCode).toBe(0);
+
+    await writeFile(runFile, 'qa\n');
+
+    const second = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(second.exitCode).toBe(0);
+    expect(await pathExists(runFile)).toBe(true);
+
+    const reached = await run([
+      'git',
+      '--git-dir',
+      fixtureGit,
+      'rev-list',
+      '-n',
+      '1',
+      '--all',
+      '--reflog',
+    ]);
+
+    expect(reached.output.trim()).toBe(commit.output.trim());
+  });
+
+  test.skipIf(process.getuid?.() === 0)(
+    'refuses a fixture whose reflog cannot be read',
+    async () => {
+      const built = await runBash(`
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `);
+
+      expect(built.exitCode).toBe(0);
+
+      const fixtureGit = join(fixture, '.git');
+      const runFile = join(fixture, 'qa-run-file');
+      const reflog = join(fixtureGit, 'logs', 'HEAD');
+
+      await writeFile(runFile, 'qa\n');
+      await chmod(reflog, 0o000);
+
+      let result: { exitCode: number; output: string };
+
+      try {
+        result = await runBash(`
+          set -euo pipefail
+          source '${machineScript}'
+          make_fixture
+        `);
+      } finally {
+        await chmod(reflog, 0o600);
+      }
+
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain(fixture);
+      expect(result.output).toContain(reflog);
+      expect(await pathExists(runFile)).toBe(true);
+      expect(await pathExists(reflog)).toBe(true);
+    },
+  );
+
+  test.skipIf(process.getuid?.() === 0)(
+    'refuses a fixture whose nested reflog directory cannot be read',
+    async () => {
+      const built = await runBash(`
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `);
+
+      expect(built.exitCode).toBe(0);
+
+      const fixtureGit = join(fixture, '.git');
+
+      const orphan = await run([
+        'git',
+        '--git-dir',
+        fixtureGit,
+        '--work-tree',
+        fixture,
+        'switch',
+        '-q',
+        '--orphan',
+        'qa-empty-branch',
+      ]);
+
+      expect(orphan.exitCode).toBe(0);
+
+      const nestedLogs = join(fixtureGit, 'logs', 'refs', 'heads');
+      const runFile = join(fixture, 'qa-run-file');
+
+      await rm(join(fixtureGit, 'logs', 'HEAD'), { force: true });
+      await rm(join(fixtureGit, 'refs', 'heads', 'remote-branch'), { force: true });
+      await writeFile(runFile, 'qa\n');
+      await chmod(nestedLogs, 0o000);
+
+      let result: { exitCode: number; output: string };
+
+      try {
+        result = await runBash(`
+          set -euo pipefail
+          source '${machineScript}'
+          make_fixture
+        `);
+      } finally {
+        await chmod(nestedLogs, 0o755);
+      }
+
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain(fixture);
+      expect(result.output).toContain(nestedLogs);
+      expect(await pathExists(fixture)).toBe(true);
+      expect(await pathExists(runFile)).toBe(true);
+      expect(await pathExists(nestedLogs)).toBe(true);
+    },
+  );
+
+  test.skipIf(process.getuid?.() === 0)(
+    'refuses a fixture whose refs directory cannot be read',
+    async () => {
+      const built = await runBash(`
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `);
+
+      expect(built.exitCode).toBe(0);
+
+      const fixtureGit = join(fixture, '.git');
+      const refs = join(fixtureGit, 'refs', 'heads');
+      const runFile = join(fixture, 'qa-run-file');
+
+      const orphan = await run([
+        'git',
+        '--git-dir',
+        fixtureGit,
+        '--work-tree',
+        fixture,
+        'switch',
+        '-q',
+        '--orphan',
+        'qa-empty-branch',
+      ]);
+
+      expect(orphan.exitCode).toBe(0);
+
+      await rm(join(fixtureGit, 'logs'), { recursive: true });
+      await writeFile(runFile, 'qa\n');
+      await chmod(refs, 0o000);
+
+      let result: { exitCode: number; output: string };
+
+      try {
+        result = await runBash(`
+          set -euo pipefail
+          source '${machineScript}'
+          make_fixture
+        `);
+      } finally {
+        await chmod(refs, 0o755);
+      }
+
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain(fixture);
+      expect(result.output).toContain(refs);
+      expect(await pathExists(fixture)).toBe(true);
+      expect(await pathExists(runFile)).toBe(true);
+      expect(await pathExists(refs)).toBe(true);
+    },
+  );
+
+  test.skipIf(process.getuid?.() === 0)('refuses a fixture whose HEAD cannot be read', async () => {
+    const built = await runBash(`
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `);
+
+    expect(built.exitCode).toBe(0);
+
+    const head = join(fixture, '.git', 'HEAD');
+    const runFile = join(fixture, 'qa-run-file');
+
+    await writeFile(runFile, 'qa\n');
+    await chmod(head, 0o000);
+
+    let result: { exitCode: number; output: string };
+
+    try {
+      result = await runBash(`
+          set -euo pipefail
+          source '${machineScript}'
+          make_fixture
+        `);
+    } finally {
+      await chmod(head, 0o600);
+    }
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(head);
+    expect(await pathExists(fixture)).toBe(true);
+    expect(await pathExists(join(fixture, '.git'))).toBe(true);
+    expect(await pathExists(runFile)).toBe(true);
+  });
+
+  test('refuses a fixture whose refs directory is a symlink', async () => {
+    const built = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(built.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+    const refsHeads = join(fixtureGit, 'refs', 'heads');
+    const movedHeads = join(fixture, 'qa-refs-heads');
+
+    await rename(refsHeads, movedHeads);
+    await symlink(movedHeads, refsHeads);
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(refsHeads);
+    expect(await pathExists(join(fixtureGit, 'HEAD'))).toBe(true);
+    expect((await lstat(refsHeads)).isSymbolicLink()).toBe(true);
+    expect(await readlink(refsHeads)).toBe(movedHeads);
+    expect(await pathExists(join(movedHeads, 'remote-branch'))).toBe(true);
+  });
+
+  test('refuses a fixture whose refs directory symlink ends in .lock', async () => {
+    const built = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(built.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+    const heads = join(fixtureGit, 'refs', 'heads');
+    const movedHeads = join(fixture, 'qa-refs-heads');
+    const link = join(heads, 'qa-link.lock');
+
+    await rename(heads, movedHeads);
+    await mkdir(heads);
+    await symlink(movedHeads, link);
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(result.output).toContain(link);
+    expect(await pathExists(join(fixtureGit, 'HEAD'))).toBe(true);
+    expect((await lstat(link)).isSymbolicLink()).toBe(true);
+    expect(await readlink(link)).toBe(movedHeads);
+    expect(await pathExists(join(movedHeads, 'remote-branch'))).toBe(true);
+  });
+
+  test.skipIf(process.getuid?.() === 0)(
+    'reuses a fixture whose ref lock file cannot be read',
+    async () => {
+      const built = await runBash(`
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `);
+
+      expect(built.exitCode).toBe(0);
+
+      const fixtureGit = join(fixture, '.git');
+      const runFile = join(fixture, 'qa-run-file');
+      const lockFile = join(fixtureGit, 'refs', 'heads', 'remote-branch.lock');
+
+      await writeFile(runFile, 'qa\n');
+      await writeFile(lockFile, '');
+      await chmod(lockFile, 0o000);
+
+      let result: { exitCode: number; output: string };
+
+      try {
+        result = await runBash(`
+          set -euo pipefail
+          source '${machineScript}'
+          make_fixture
+        `);
+      } finally {
+        await chmod(lockFile, 0o600);
+      }
+
+      expect(result.exitCode).toBe(0);
+      expect(await pathExists(fixture)).toBe(true);
+      expect(await pathExists(join(fixtureGit, 'HEAD'))).toBe(true);
+      expect(await pathExists(runFile)).toBe(true);
+    },
+  );
+
+  test('refuses a fixture whose Git repository cannot be read', async () => {
+    const fixtureGit = join(fixture, '.git');
+
+    await mkdir(fixtureGit, { recursive: true });
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain(fixture);
+    expect(await pathExists(fixtureGit)).toBe(true);
+    expect(await pathExists(join(fixture, 'README.md'))).toBe(false);
+  });
+
+  test('refuses a fixture path that is a symlink or not a folder', async () => {
+    const target = join(root, 'other-fixture');
+
+    await mkdir(join(machine, 'home'), { recursive: true });
+    await mkdir(target, { recursive: true });
+    await writeFile(fixture, 'not a folder\n');
+
+    const asFile = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(asFile.exitCode).toBe(1);
+    expect(asFile.output).toContain(fixture);
+    expect((await lstat(fixture)).isFile()).toBe(true);
+
+    await rm(fixture);
+    await symlink(target, fixture);
+
+    const asLink = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(asLink.exitCode).toBe(1);
+    expect(asLink.output).toContain(fixture);
+    expect((await lstat(fixture)).isSymbolicLink()).toBe(true);
+    expect(await pathExists(join(target, '.git'))).toBe(false);
+    expect(await pathExists(join(target, 'README.md'))).toBe(false);
+  });
+
+  test('completes a fixture folder whose setup stopped before git init', async () => {
+    const leftover = join(fixture, 'qa-leftover');
+
+    await mkdir(fixture, { recursive: true });
+    await writeFile(leftover, 'qa\n');
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.output).toContain(fixture);
+    expect(await pathExists(leftover)).toBe(true);
+
+    const fixtureGit = join(fixture, '.git');
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const tracked = await run(['git', '--git-dir', fixtureGit, 'ls-files']);
+
+    expect(commits.output.trim()).toBe('1');
+    expect(tracked.output.trim()).toBe('README.md');
   });
 
   test('passes the fixture origin when SANDBOX_FIXTURE_ORIGIN is set', async () => {
