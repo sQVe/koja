@@ -7,8 +7,8 @@ import type { Pull } from '../../data/pulls.ts';
 import type { Facts, TicketFacts } from '../../data/snapshot.ts';
 import type { OwnPull, SpaceStack, WorktreeStackFacts } from '../../data/spaceStack.ts';
 import { worktreeStackFactsOf } from '../../data/spaceStack.ts';
-import type { KeptNeed } from './gitFacts.ts';
-import { needAt, pullFailedAt } from './gitFacts.ts';
+import type { KeptNeed, CheckoutState } from './gitFacts.ts';
+import { checkoutAt, needAt, pullFailedAt } from './gitFacts.ts';
 import type { InboxGroup } from './inbox.ts';
 import { inboxGroups, inboxIds } from './inbox.ts';
 import type { Project } from './projects.ts';
@@ -31,6 +31,8 @@ export interface RowModel {
   ownPull: OwnPull | null;
   ownStatus: string | null;
   stack: SpaceStack | null;
+  // The checkout the space menu sizes its worktree rows from; undefined while unread.
+  checkout: CheckoutState | undefined;
   // The row's PR facts come from a failed read.
   failed: boolean;
 }
@@ -149,6 +151,7 @@ const rowModelOf = (
     ownPull,
     ownStatus,
     stack,
+    checkout: checkoutAt(state, row.place),
     failed: readable !== null && pullFailedAt(state, readable.git),
   };
 };

@@ -22,6 +22,7 @@ import {
   workIcon,
 } from '../../kit/index.ts';
 import type { WatchAction } from '../../kit/space/watches.ts';
+import type { CheckoutState } from './gitFacts.ts';
 import type { Project } from './projects.ts';
 import { rowCut } from './rows.ts';
 import type { SpaceLinks } from './spaceLinks.ts';
@@ -61,6 +62,7 @@ export interface RowState extends RowBaseState {
   cardClosedFor: string | null;
   setCardClosed: SetCardClosed;
   links: SpaceLinks;
+  checkout: CheckoutState | undefined;
   interaction: RowInteraction;
 }
 
@@ -77,6 +79,7 @@ export interface HeaderState extends RowBaseState {
   toggleFold: (key: string, cx: Context) => void;
   reorder: ReorderCallbacks;
   links: SpaceLinks;
+  checkout: CheckoutState | undefined;
 }
 
 const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): DropMark | undefined =>
@@ -254,7 +257,7 @@ export const row = (
   }).id(`space-${space.id}`);
 
   attachInteraction(element, space, state.interaction);
-  bindSpaceMenu(element, space, state.links, state.setCardClosed);
+  bindSpaceMenu(element, space, state.links, state.checkout, state.setCardClosed);
 
   element.on_hover((hovered, cx) => {
     if (!hovered) {
@@ -298,7 +301,7 @@ export const headerRow = (
 
   attachReorder(element, state.reorder);
 
-  bindSpaceMenu(element, space, state.links, null);
+  bindSpaceMenu(element, space, state.links, state.checkout, null);
 
   if (foldable(project)) {
     element.on_hover((hovered, cx) => {

@@ -521,6 +521,7 @@ export default class Spaces extends View {
       cardClosedFor: this.cardClosedFor,
       setCardClosed: this.setCardClosed,
       links: spaceLinksOf(model),
+      checkout: model.checkout,
       interaction,
     };
   }
@@ -575,6 +576,7 @@ export default class Spaces extends View {
       onHover: this.setHovered,
       toggleFold: this.toggleFold,
       links: spaceLinksOf(model),
+      checkout: model.checkout,
       watch: watchAt(this.watches, main.space.id)?.action ?? null,
     };
 

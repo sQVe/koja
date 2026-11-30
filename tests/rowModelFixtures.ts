@@ -102,6 +102,7 @@ export const rowModelOf = (options: {
     ownPull,
     ownStatus: ownPull === null ? null : ownPullStatus(ownPull.pull),
     stack: options.stack ?? null,
+    checkout: options.linked === false ? 'main' : 'linked',
     failed: options.failed ?? false,
   };
 };

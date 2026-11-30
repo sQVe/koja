@@ -1,3 +1,4 @@
+import { overlayPopupHeight } from '../src/kit/overlay/height.ts';
 import { drawn } from './drawn.ts';
 import type { DrawnElement } from './drawn.ts';
 
@@ -205,6 +206,7 @@ export const kitIndexFake = (overrides: ModuleFake = {}): ModuleFake => ({
   normalFocusFill: noop,
   numberOf: () => null,
   overlayCard: noop,
+  overlayPopupHeight,
   overlayHeading: noop,
   overlayRow: noop,
   overlayHints: () => [],

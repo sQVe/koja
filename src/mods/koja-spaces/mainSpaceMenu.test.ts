@@ -16,12 +16,22 @@ import { pullFacts, readyPull } from '../../../tests/pullFacts.ts';
 import { stacksOf } from '../../../tests/stackFixtures.ts';
 import { rowOf, topCheckout, trunkCheckout } from '../../../tests/stackViewFixtures.ts';
 import type { RepositoryIdentity } from '../../data/gitIdentity.ts';
-import { repositoryOf } from '../../data/gitIdentity.ts';
+import { placeOf, repositoryOf } from '../../data/gitIdentity.ts';
 import type { Pull } from '../../data/pulls.ts';
 import type { RepositoryStacks, TicketFacts } from '../../data/snapshot.ts';
+import type { CheckoutState } from './gitFacts.ts';
 import { sidebarViewKey } from './sidebarView.ts';
+import type { SpaceLinks } from './spaceLinks.ts';
 
 await setupKojaSpaces();
+
+const { spaceMenuPopupHeight } = (await import('./spaceMenu.ts')) as {
+  spaceMenuPopupHeight: (
+    links: SpaceLinks,
+    checkout: CheckoutState | undefined,
+    zoom: number,
+  ) => number;
+};
 
 beforeEach(() => {
   resetKojaSpaces();
@@ -97,6 +107,32 @@ const rowLinks = {
   ticket: { id: 'ME-3', url: 'https://linear.app/koja/issue/ME-3' },
   pull: { number: 505, url: 'https://github.com/example/example/pull/505' },
   branch: 'me-3-top',
+};
+
+const noLinks = { ticket: null, pull: null, branch: null };
+
+const rowSpaceLinks = {
+  ticket: { id: 'ME-3', url: 'https://linear.app/koja/issue/ME-3' },
+  pull: { number: 505, url: 'https://github.com/example/example/pull/505' },
+  branch: 'me-3-top',
+};
+
+const notesFolder = '/code/notes';
+
+// A folder that is not a Git repository answers with no worktree rows, unlike an unread place.
+const useNonGitSpace = (): void => {
+  const facts = storedFacts([]);
+
+  facts.git.places[placeOf(null, notesFolder).key] = { kind: 'none' };
+
+  showFacts(facts);
+  state.spaceList = [space('n', false, notesFolder)];
+};
+
+const openedHeight = (): number | undefined => {
+  const [opened] = state.overlayCalls as { height: number }[];
+
+  return opened?.height;
 };
 
 describe('koja-spaces space menu links', () => {
@@ -178,5 +214,49 @@ describe('koja-spaces space menu links', () => {
     expect(state.overlayCalls).toEqual([
       expect.objectContaining({ mod: 'koja-menu', props: rowLinks }),
     ]);
+  });
+});
+
+describe('koja-spaces space menu checkout height', () => {
+  test('a project header menu is as tall as its known main checkout needs', async () => {
+    useStackLinks();
+
+    const view = await loadView();
+
+    pressRow(view, 'm');
+
+    const headerLinks = {
+      ticket: { id: 'ME-4', url: 'https://linear.app/koja/issue/ME-4' },
+      pull: { number: 506, url: 'https://github.com/example/example/pull/506' },
+      branch: 'me-4-header',
+    };
+
+    expect(openedHeight()).toBe(spaceMenuPopupHeight(headerLinks, 'main', 1));
+    expect(openedHeight()).not.toBe(spaceMenuPopupHeight(headerLinks, undefined, 1));
+  });
+
+  test('a row menu is as tall as its known non-Git checkout needs', async () => {
+    useNonGitSpace();
+
+    const view = await loadView();
+
+    pressRow(view, 'n');
+
+    expect(openedHeight()).toBe(spaceMenuPopupHeight(noLinks, null, 1));
+    expect(openedHeight()).not.toBe(spaceMenuPopupHeight(noLinks, undefined, 1));
+  });
+});
+
+describe('koja-spaces space menu zoom height', () => {
+  test('a space menu popup is as tall as the app zoom needs', async () => {
+    useStackLinks();
+    state.zoom = 2;
+
+    const view = await loadView();
+
+    pressRow(view, 'w');
+
+    expect(openedHeight()).toBe(spaceMenuPopupHeight(rowSpaceLinks, 'linked', 2));
+    expect(openedHeight()).not.toBe(spaceMenuPopupHeight(rowSpaceLinks, 'linked', 1));
   });
 });

@@ -48,6 +48,7 @@ const rowModel = (stack: SpaceStack | null): RowModel => ({
   ownPull: null,
   ownStatus: null,
   stack,
+  checkout: 'linked',
   failed: false,
 });
 
