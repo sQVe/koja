@@ -45,7 +45,12 @@ script runs `git init` or `git config` on a fixture itself. The helper clears Gi
 environment variables, refuses a folder that already has a `.git` of any kind, and writes config
 only after Git reports the new `.git` as its own common directory, compared by physical path. A Git
 command on a folder that is not its own repository writes into the enclosing repository, and Koja's
-worktrees share one repository config.
+worktrees share one repository config. `scripts/sandbox-machine up` reuses its fixture repository
+when any ref or reflog reaches a commit, refuses when it cannot read that history, and otherwise
+moves the repository aside to `remote-fixture.unfinished` in the machine folder and builds it again.
+It refuses if an earlier set-aside folder is still there, and `down` removes the set-aside folder
+with the machine. It also refuses a metadata directory symlink under `.git/logs` or `.git/refs`,
+even when Git could read through it.
 
 ## Consequences
 
