@@ -706,29 +706,29 @@ describe('picker space choice', () => {
   });
 });
 
+const chooseRow = async (downs: number): Promise<void> => {
+  focusedValue = { space: 's1' };
+
+  spaceValues = [
+    spaceOf('s1', 1, [tabOf('k1', 1)]),
+    spaceOf('s2', 2, [tabOf('n1', 1), tabOf('n2', 2)]),
+  ];
+
+  paneValues = [paneOf('p1', 'k1'), paneOf('p2', 'n1'), paneOf('p3', 'n1'), paneOf('p4', 'n2')];
+
+  const view = await loadView();
+
+  view.init(undefined, asyncContext);
+  view.render();
+
+  for (let step = 0; step < downs; step += 1) {
+    keyDownHandler?.({ key: 'down', modifiers: { control: false } }, renderedContext);
+  }
+
+  inputSubmit?.();
+};
+
 describe('picker tab and pane choice', () => {
-  const chooseRow = async (downs: number): Promise<void> => {
-    focusedValue = { space: 's1' };
-
-    spaceValues = [
-      spaceOf('s1', 1, [tabOf('k1', 1)]),
-      spaceOf('s2', 2, [tabOf('n1', 1), tabOf('n2', 2)]),
-    ];
-
-    paneValues = [paneOf('p1', 'k1'), paneOf('p2', 'n1'), paneOf('p3', 'n1'), paneOf('p4', 'n2')];
-
-    const view = await loadView();
-
-    view.init(undefined, asyncContext);
-    view.render();
-
-    for (let step = 0; step < downs; step += 1) {
-      keyDownHandler?.({ key: 'down', modifiers: { control: false } }, renderedContext);
-    }
-
-    inputSubmit?.();
-  };
-
   test('a tab row in another space records that space', async () => {
     await chooseRow(1);
 

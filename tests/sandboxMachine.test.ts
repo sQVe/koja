@@ -1246,44 +1246,44 @@ describe('scripts/sandbox-machine ownership', () => {
   });
 });
 
-describe('scripts/sandbox-machine ownership record shape', () => {
-  const invalidRecords = (service: string): [string, Record<string, unknown>][] => {
-    const withoutLaunchId: Record<string, unknown> = { ...ownership(service) };
-    delete withoutLaunchId['launchId'];
-    const withoutCgroup: Record<string, unknown> = { ...ownership(service) };
-    delete withoutCgroup['cgroup'];
+const invalidRecords = (service: string): [string, Record<string, unknown>][] => {
+  const withoutLaunchId: Record<string, unknown> = { ...ownership(service) };
+  delete withoutLaunchId['launchId'];
+  const withoutCgroup: Record<string, unknown> = { ...ownership(service) };
+  delete withoutCgroup['cgroup'];
 
-    return [
-      ['missing launch ID', withoutLaunchId],
-      ['missing cgroup', withoutCgroup],
-      ['null invocation', ownership(service, { invocationId: null })],
-      ['null cgroup', ownership(service, { cgroup: null })],
-      ['mixed pair', ownership(service, { invocationId: '', cgroup: cgroupFor(service) })],
-      ['string port', ownership(service, { port: '23456' })],
-      ['zero port', ownership(service, { port: 0 })],
-    ];
-  };
+  return [
+    ['missing launch ID', withoutLaunchId],
+    ['missing cgroup', withoutCgroup],
+    ['null invocation', ownership(service, { invocationId: null })],
+    ['null cgroup', ownership(service, { cgroup: null })],
+    ['mixed pair', ownership(service, { invocationId: '', cgroup: cgroupFor(service) })],
+    ['string port', ownership(service, { port: '23456' })],
+    ['zero port', ownership(service, { port: 0 })],
+  ];
+};
 
-  const checkInvalidRecord = (label: string, record: Record<string, unknown>): void => {
-    test(`keeps a record with a ${label} and stops nothing`, async () => {
-      const service = record['service'] as string;
-      const manager = await newTemporaryFolder('koja-machine-manager-');
+const checkInvalidRecord = (label: string, record: Record<string, unknown>): void => {
+  test(`keeps a record with a ${label} and stops nothing`, async () => {
+    const service = record['service'] as string;
+    const manager = await newTemporaryFolder('koja-machine-manager-');
 
-      await writeFakeSystemctl(manager);
-      await writeUnit(manager, service, unitProperties(service));
-      await writeOwnership(record);
+    await writeFakeSystemctl(manager);
+    await writeUnit(manager, service, unitProperties(service));
+    await writeOwnership(record);
 
-      const down = await runDown({
-        FAKE_MANAGER_DIR: manager,
-        PATH: pathWith(manager),
-      });
-
-      expect(down.exitCode).not.toBe(0);
-      expect(await Bun.file(stateFile).exists()).toBe(true);
-      expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+    const down = await runDown({
+      FAKE_MANAGER_DIR: manager,
+      PATH: pathWith(manager),
     });
-  };
 
+    expect(down.exitCode).not.toBe(0);
+    expect(await Bun.file(stateFile).exists()).toBe(true);
+    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+  });
+};
+
+describe('scripts/sandbox-machine ownership record shape', () => {
   for (const [label, record] of invalidRecords(serviceName())) {
     checkInvalidRecord(label, record);
   }
@@ -1327,84 +1327,81 @@ describe('scripts/sandbox-machine record formats', () => {
   });
 });
 
-describe('scripts/sandbox-machine strict record parsing', () => {
-  const malformedOwnershipRecords = (service: string): [string, string][] => [
-    ['an unknown field', JSON.stringify({ ...ownership(service), extra: true })],
-    ['a nonobject value', JSON.stringify([ownership(service)])],
-    [
-      'multiple JSON values',
-      `${JSON.stringify(ownership(service))}\n${JSON.stringify(ownership(service))}`,
-    ],
-    [
-      'a cgroup with a trailing newline',
-      JSON.stringify(ownership(service, { cgroup: `${cgroupFor(service)}\n` })),
-    ],
-    [
-      'an incomplete pair',
-      JSON.stringify(ownership(service, { invocationId: '', cgroup: cgroupFor(service) })),
-    ],
-    ['a fractional port', JSON.stringify(ownership(service, { port: 23456.5 }))],
-    [
-      'an invalid launch encoding',
-      JSON.stringify(ownership(service, { launchId: 'C'.repeat(32) })),
-    ],
-    [
-      'a service with a trailing newline',
-      JSON.stringify(ownership(service, { service: `${service}\n` })),
-    ],
-    [
-      'a boot ID with a trailing newline',
-      JSON.stringify(ownership(service, { bootId: `${bootId}\n` })),
-    ],
-    [
-      'a launch ID with a trailing newline',
-      JSON.stringify(ownership(service, { launchId: `${launchId}\n` })),
-    ],
-  ];
+const malformedOwnershipRecords = (service: string): [string, string][] => [
+  ['an unknown field', JSON.stringify({ ...ownership(service), extra: true })],
+  ['a nonobject value', JSON.stringify([ownership(service)])],
+  [
+    'multiple JSON values',
+    `${JSON.stringify(ownership(service))}\n${JSON.stringify(ownership(service))}`,
+  ],
+  [
+    'a cgroup with a trailing newline',
+    JSON.stringify(ownership(service, { cgroup: `${cgroupFor(service)}\n` })),
+  ],
+  [
+    'an incomplete pair',
+    JSON.stringify(ownership(service, { invocationId: '', cgroup: cgroupFor(service) })),
+  ],
+  ['a fractional port', JSON.stringify(ownership(service, { port: 23456.5 }))],
+  ['an invalid launch encoding', JSON.stringify(ownership(service, { launchId: 'C'.repeat(32) }))],
+  [
+    'a service with a trailing newline',
+    JSON.stringify(ownership(service, { service: `${service}\n` })),
+  ],
+  [
+    'a boot ID with a trailing newline',
+    JSON.stringify(ownership(service, { bootId: `${bootId}\n` })),
+  ],
+  [
+    'a launch ID with a trailing newline',
+    JSON.stringify(ownership(service, { launchId: `${launchId}\n` })),
+  ],
+];
 
-  const malformedReceiptRecords = (service: string): [string, string][] => [
-    ['an unknown field', JSON.stringify({ ...receipt(service), extra: true })],
-    ['a nonobject value', JSON.stringify([receipt(service)])],
-    [
-      'multiple JSON values',
-      `${JSON.stringify(receipt(service))}\n${JSON.stringify(receipt(service))}`,
-    ],
-    [
-      'a cgroup with a trailing newline',
-      JSON.stringify(receipt(service, { cgroup: `${cgroupFor(service)}\n` })),
-    ],
-    ['an incomplete record', JSON.stringify({ version: 1, launchId })],
-    ['a fractional version', JSON.stringify(receipt(service, { version: 1.5 }))],
-    [
-      'an invalid invocation encoding',
-      JSON.stringify(receipt(service, { invocationId: 'A'.repeat(32) })),
-    ],
-    [
-      'a launch ID with a trailing newline',
-      JSON.stringify(receipt(service, { launchId: `${launchId}\n` })),
-    ],
-    [
-      'an invocation ID with a trailing newline',
-      JSON.stringify(receipt(service, { invocationId: `${'a'.repeat(32)}\n` })),
-    ],
-  ];
+const malformedReceiptRecords = (service: string): [string, string][] => [
+  ['an unknown field', JSON.stringify({ ...receipt(service), extra: true })],
+  ['a nonobject value', JSON.stringify([receipt(service)])],
+  [
+    'multiple JSON values',
+    `${JSON.stringify(receipt(service))}\n${JSON.stringify(receipt(service))}`,
+  ],
+  [
+    'a cgroup with a trailing newline',
+    JSON.stringify(receipt(service, { cgroup: `${cgroupFor(service)}\n` })),
+  ],
+  ['an incomplete record', JSON.stringify({ version: 1, launchId })],
+  ['a fractional version', JSON.stringify(receipt(service, { version: 1.5 }))],
+  [
+    'an invalid invocation encoding',
+    JSON.stringify(receipt(service, { invocationId: 'A'.repeat(32) })),
+  ],
+  [
+    'a launch ID with a trailing newline',
+    JSON.stringify(receipt(service, { launchId: `${launchId}\n` })),
+  ],
+  [
+    'an invocation ID with a trailing newline',
+    JSON.stringify(receipt(service, { invocationId: `${'a'.repeat(32)}\n` })),
+  ],
+];
 
-  const checkMalformedOwnership = (label: string, contents: string): void => {
-    test(`rejects an ownership record with ${label}`, async () => {
-      await writeRawRecord(stateFile, contents);
+const checkMalformedOwnership = (label: string, contents: string): void => {
+  test(`rejects an ownership record with ${label}`, async () => {
+    await writeRawRecord(stateFile, contents);
 
-      const result = await runBash(
-        `
+    const result = await runBash(
+      `
           set -euo pipefail
           source '${machineScript}'
           if state_valid; then exit 1; fi
         `,
-      );
+    );
 
-      expect(result.exitCode).toBe(0);
-    });
-  };
+    expect(result.exitCode).toBe(0);
+  });
+};
 
+describe('scripts/sandbox-machine strict record parsing', () => {
   for (const [label, contents] of malformedOwnershipRecords(serviceName())) {
     checkMalformedOwnership(label, contents);
   }
@@ -1532,27 +1529,26 @@ exec '${base}/systemctl' "$@"`,
   });
 });
 
-describe('scripts/sandbox-machine record format refusals', () => {
-  const refuseBothPaths = async (): Promise<void> => {
-    const manager = await newTemporaryFolder('koja-machine-manager-');
-    const started = join(await newTemporaryFolder('koja-machine-started-'), 'started');
-    const stateBefore = await readFile(stateFile, 'utf8');
-    const receiptBefore = await readFile(receiptFile, 'utf8');
+const refuseBothPaths = async (): Promise<void> => {
+  const manager = await newTemporaryFolder('koja-machine-manager-');
+  const started = join(await newTemporaryFolder('koja-machine-started-'), 'started');
+  const stateBefore = await readFile(stateFile, 'utf8');
+  const receiptBefore = await readFile(receiptFile, 'utf8');
 
-    await writeFakeSystemctl(manager);
+  await writeFakeSystemctl(manager);
 
-    const down = await runDown({
-      FAKE_MANAGER_DIR: manager,
-      PATH: pathWith(manager),
-    });
+  const down = await runDown({
+    FAKE_MANAGER_DIR: manager,
+    PATH: pathWith(manager),
+  });
 
-    expect(down.exitCode).not.toBe(0);
-    expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
-    expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+  expect(down.exitCode).not.toBe(0);
+  expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
+  expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
+  expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
 
-    const up = await runBash(
-      `
+  const up = await runBash(
+    `
         set -euo pipefail
         source '${machineScript}'
         require_up() { return 0; }
@@ -1565,48 +1561,46 @@ describe('scripts/sandbox-machine record format refusals', () => {
         add_machine() { return 0; }
         up
       `,
-      { FAKE_MANAGER_DIR: manager, PATH: pathWith(manager), STARTED: started },
-    );
+    { FAKE_MANAGER_DIR: manager, PATH: pathWith(manager), STARTED: started },
+  );
 
-    expect(up.exitCode).not.toBe(0);
-    expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
+  expect(up.exitCode).not.toBe(0);
+  expect(await readFile(stateFile, 'utf8')).toBe(stateBefore);
+  expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
+  expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
+  expect(await Bun.file(started).exists()).toBe(false);
+};
+
+const refuseReceiptWithoutOwnership = (label: string, contents: Record<string, unknown>): void => {
+  test(`refuses ${label} without an ownership record`, async () => {
+    const started = join(await newTemporaryFolder('koja-machine-started-'), 'started');
+
+    await writeReceipt(contents);
+    const receiptBefore = await readFile(receiptFile, 'utf8');
+
+    const down = await runDown();
+
+    expect(down.exitCode).not.toBe(0);
     expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-    expect(await Bun.file(join(manager, 'calls')).exists()).toBe(false);
-    expect(await Bun.file(started).exists()).toBe(false);
-  };
 
-  const refuseReceiptWithoutOwnership = (
-    label: string,
-    contents: Record<string, unknown>,
-  ): void => {
-    test(`refuses ${label} without an ownership record`, async () => {
-      const started = join(await newTemporaryFolder('koja-machine-started-'), 'started');
-
-      await writeReceipt(contents);
-      const receiptBefore = await readFile(receiptFile, 'utf8');
-
-      const down = await runDown();
-
-      expect(down.exitCode).not.toBe(0);
-      expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-
-      const up = await runBash(
-        `
+    const up = await runBash(
+      `
           set -euo pipefail
           source '${machineScript}'
           require_up() { return 0; }
           start_service() { touch "$STARTED"; }
           up
         `,
-        { STARTED: started },
-      );
+      { STARTED: started },
+    );
 
-      expect(up.exitCode).not.toBe(0);
-      expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
-      expect(await Bun.file(started).exists()).toBe(false);
-    });
-  };
+    expect(up.exitCode).not.toBe(0);
+    expect(await readFile(receiptFile, 'utf8')).toBe(receiptBefore);
+    expect(await Bun.file(started).exists()).toBe(false);
+  });
+};
 
+describe('scripts/sandbox-machine record format refusals', () => {
   const receiptOnlyService = serviceName();
   const retiredReceipt: Record<string, unknown> = receipt(receiptOnlyService);
   delete retiredReceipt['version'];
@@ -2017,6 +2011,36 @@ printf '{"machines":[null,{"name":5}]}\\n'`,
   });
 });
 
+const checkUnreadableRegistration = (label: string, body: string): void => {
+  test(`keeps the record when the machine registration ${label}`, async () => {
+    const service = serviceName();
+    const manager = await newTemporaryFolder('koja-machine-manager-');
+    const core = await openCoreSocket();
+    const calls = await writeFakeHc(body);
+
+    await writeFakeSystemctl(manager);
+    await writeOwnership(ownership(service));
+    await writeReceipt(receipt(service));
+    await writeFile(join(machine, 'fixture-proof'), 'kept\n');
+
+    const before = await readFixtureFiles();
+
+    try {
+      const down = await runDownWithFakeHc({
+        FAKE_MANAGER_DIR: manager,
+        PATH: pathWith(manager),
+      });
+
+      expect(down.exitCode).not.toBe(0);
+      expect(down.output).toContain('qa-remote');
+      expect(await readFixtureFiles()).toEqual(before);
+      expect(await readFile(calls, 'utf8')).not.toContain('machine rm');
+    } finally {
+      core.close();
+    }
+  });
+};
+
 describe('scripts/sandbox-machine fixture unregistration', () => {
   test('keeps the record and artifacts when unregistering fails after a verified stop', async () => {
     const service = serviceName();
@@ -2175,36 +2199,6 @@ describe('scripts/sandbox-machine fixture unregistration', () => {
       core.close();
     }
   });
-
-  const checkUnreadableRegistration = (label: string, body: string): void => {
-    test(`keeps the record when the machine registration ${label}`, async () => {
-      const service = serviceName();
-      const manager = await newTemporaryFolder('koja-machine-manager-');
-      const core = await openCoreSocket();
-      const calls = await writeFakeHc(body);
-
-      await writeFakeSystemctl(manager);
-      await writeOwnership(ownership(service));
-      await writeReceipt(receipt(service));
-      await writeFile(join(machine, 'fixture-proof'), 'kept\n');
-
-      const before = await readFixtureFiles();
-
-      try {
-        const down = await runDownWithFakeHc({
-          FAKE_MANAGER_DIR: manager,
-          PATH: pathWith(manager),
-        });
-
-        expect(down.exitCode).not.toBe(0);
-        expect(down.output).toContain('qa-remote');
-        expect(await readFixtureFiles()).toEqual(before);
-        expect(await readFile(calls, 'utf8')).not.toContain('machine rm');
-      } finally {
-        core.close();
-      }
-    });
-  };
 
   for (const [label, body] of [
     ['cannot be read', listMachinesFails],

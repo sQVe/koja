@@ -566,6 +566,11 @@ describe('sandbox name holder', () => {
 
 const linesOf = (output: string): string[] => output.trim().split('\n');
 
+const writeProgram = async (path: string, body: string): Promise<void> => {
+  await writeAt(path, `#!/bin/sh\n${body}\n`);
+  await chmod(path, 0o755);
+};
+
 describe('scripts/sandbox', () => {
   const script = resolve(import.meta.dir, '..', 'scripts', 'sandbox');
   const repository = resolve(import.meta.dir, '..');
@@ -640,11 +645,6 @@ describe('scripts/sandbox', () => {
     environment?: Record<string, string>,
   ): Promise<{ exitCode: number; output: string }> =>
     runSandbox('identity', environment ?? { RUTA_NAME: name });
-
-  const writeProgram = async (path: string, body: string): Promise<void> => {
-    await writeAt(path, `#!/bin/sh\n${body}\n`);
-    await chmod(path, 0o755);
-  };
 
   const writeWindow = async (exitCode: number): Promise<void> => {
     await writeProgram(join(sandboxRoot, 'bin', 'herdr-app'), `exit ${exitCode}`);

@@ -19,6 +19,17 @@ beforeEach(() => {
   harness.reset();
 });
 
+const expireOnFirstOutcomesRead = (at: number): void => {
+  harness.onStoreRead = (key) => {
+    if (key !== pullRetryOutcomesKey) {
+      return;
+    }
+
+    harness.onStoreRead = null;
+    harness.setNow(at);
+  };
+};
+
 describe('createPullScheduler request answering', () => {
   test('two Retry requests for one repository cause one read and both get its outcome', async () => {
     harness.setRequests([requestFor('window-a', 'a-1')]);
@@ -151,17 +162,6 @@ describe('createPullScheduler request answering', () => {
     expect(harness.calls.map((call) => call.command)).toEqual(['git', 'git', 'gh']);
     expect(harness.outcomes()).toEqual([{ consumer: 'window-a', id: 'a-1', result: 'read' }]);
   });
-
-  const expireOnFirstOutcomesRead = (at: number): void => {
-    harness.onStoreRead = (key) => {
-      if (key !== pullRetryOutcomesKey) {
-        return;
-      }
-
-      harness.onStoreRead = null;
-      harness.setNow(at);
-    };
-  };
 
   test('a Retry that is still live when its answer is published is answered', async () => {
     harness.setRequests([requestFor('window-a', 'a-1')]);

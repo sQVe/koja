@@ -97,6 +97,16 @@ const hintOf = (menu: MenuProps, checkout: Checkout, label: string): string | nu
   return actions.map((action) => bindings[action]).find((key) => key !== undefined) ?? null;
 };
 
+const rightClickMenu = (address: string): MenuProps => ({
+  kind: 'pane',
+  target: target({ terminal: address }),
+});
+
+const rightClickState = (address: string): string | undefined =>
+  actionsOf(rightClickMenu(address), null).find(
+    (entry) => entry.label === 'Send right-clicks to pane',
+  )?.state;
+
 beforeEach(() => {
   paneList = [];
 });
@@ -130,17 +140,8 @@ describe('menu entries', () => {
       { address: 'terminal-2', labels: {} },
     ];
 
-    const menu = (address: string): MenuProps => ({
-      kind: 'pane',
-      target: target({ terminal: address }),
-    });
-
-    const stateOf = (address: string): string | undefined =>
-      actionsOf(menu(address), null).find((entry) => entry.label === 'Send right-clicks to pane')
-        ?.state;
-
-    expect(stateOf('terminal-1')).toBe('on');
-    expect(stateOf('terminal-2')).toBe('off');
+    expect(rightClickState('terminal-1')).toBe('on');
+    expect(rightClickState('terminal-2')).toBe('off');
   });
 
   test('hint only Open worktree, whose binding opens the same dialog', () => {
