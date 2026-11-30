@@ -247,6 +247,7 @@ const cleanEnvironment = (): Record<string, string> => {
   const environment = withoutGitEnvironment(Bun.env);
 
   delete environment['RUTA_NAME'];
+  delete environment['SANDBOX_FIXTURE_ORIGIN'];
   delete environment['TAU_VERIFICATION_RUN'];
 
   return environment;
@@ -257,6 +258,8 @@ const environmentFor = (overrides: Record<string, string> = {}): Record<string, 
     ...cleanEnvironment(),
     RUTA_NAME: name,
     PATH: pathWith(),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
     ...overrides,
   };
 
@@ -3329,6 +3332,53 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(commits.output.trim()).toBe('1');
   });
 
+  test('passes the fixture origin when SANDBOX_FIXTURE_ORIGIN is set', async () => {
+    const origin = 'https://example.invalid/qa/remote-fixture.git';
+
+    const result = await runBash(
+      `
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `,
+      { SANDBOX_FIXTURE_ORIGIN: origin },
+    );
+
+    expect(result.exitCode).toBe(0);
+
+    const configured = await run([
+      'git',
+      '--git-dir',
+      join(fixture, '.git'),
+      'config',
+      '--get',
+      'remote.origin.url',
+    ]);
+
+    expect(configured.output.trim()).toBe(origin);
+  });
+
+  test('leaves the fixture origin unset when SANDBOX_FIXTURE_ORIGIN is not set', async () => {
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(0);
+
+    const configured = await run([
+      'git',
+      '--git-dir',
+      join(fixture, '.git'),
+      'config',
+      '--get',
+      'remote.origin.url',
+    ]);
+
+    expect(configured.exitCode).toBe(1);
+  });
+
   test('refuses a fixture whose .git is a symlink to another repository', async () => {
     const other = join(root, 'other-repository');
 
@@ -3336,8 +3386,14 @@ describe('scripts/sandbox-machine fixture', () => {
 
     expect(otherEntry.exitCode).toBe(0);
 
+    const enclosingEntry = await run(['git', 'init', '-q', '--template=', root]);
+
+    expect(enclosingEntry.exitCode).toBe(0);
+
     const otherConfig = await readFile(join(other, '.git', 'config'));
     const otherHead = await readFile(join(other, '.git', 'HEAD'));
+    const enclosingConfig = await readFile(join(root, '.git', 'config'));
+    const enclosingHead = await readFile(join(root, '.git', 'HEAD'));
 
     await mkdir(fixture, { recursive: true });
     await symlink(join(other, '.git'), join(fixture, '.git'));
@@ -3358,6 +3414,12 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(Buffer.compare(await readFile(join(other, '.git', 'config')), otherConfig)).toBe(0);
     expect(Buffer.compare(await readFile(join(other, '.git', 'HEAD')), otherHead)).toBe(0);
     expect(await pathExists(join(other, '.git', 'index'))).toBe(false);
+    expect(Buffer.compare(await readFile(join(root, '.git', 'config')), enclosingConfig)).toBe(0);
+    expect(Buffer.compare(await readFile(join(root, '.git', 'HEAD')), enclosingHead)).toBe(0);
+
+    const enclosingIndex = await run(['git', '--git-dir', join(root, '.git'), 'ls-files']);
+
+    expect(enclosingIndex.output).toBe('');
   });
 });
 
