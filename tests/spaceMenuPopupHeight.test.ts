@@ -101,7 +101,7 @@ const lowestBottom = (props: LinkProps, checkout: Checkout): number => {
   return Math.max(...rowBottoms(items));
 };
 
-const openAndMeasure = async (view: FakeView, rowId: string): Promise<MenuProps> => {
+const openAndMeasure = (view: FakeView, rowId: string): MenuProps => {
   rightPress(rowOf(view, rowId), context);
 
   const [opened] = state.overlayCalls as { props: unknown; height: number }[];
@@ -111,6 +111,10 @@ const openAndMeasure = async (view: FakeView, rowId: string): Promise<MenuProps>
   }
 
   const props = entries.readMenuProps(opened.props);
+
+  expect(props.target.id).toBe(rowId);
+
+  // A linked checkout draws the most worktree rows, so measuring it is the cap's worst case.
   const items = entries.menuEntries(props, 'linked', host);
   const labels = items.map((item) => (entries.isAction(item) ? item.label : item.text));
   const lowest = Math.max(...rowBottoms(items));
@@ -132,7 +136,7 @@ describe('koja-spaces space menu popup height', () => {
 
       const view = await loadView();
 
-      await openAndMeasure(view, 'w');
+      openAndMeasure(view, 'w');
     }
   });
 
@@ -147,7 +151,7 @@ describe('koja-spaces space menu popup height', () => {
 
     const view = await loadView();
 
-    const props = await openAndMeasure(view, 'n');
+    const props = openAndMeasure(view, 'n');
 
     expect(props.branch).toBeNull();
     expect(props.pull).toBeNull();
