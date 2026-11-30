@@ -40,6 +40,13 @@ A checkout that no longer exists holds nothing, so its name is free to take over
 `identity` still runs instead of refusing, so a session can still ask who serves a name:
 `ruta status` names the folder that started the sandbox.
 
+Every QA and sandbox fixture repository is created by `scripts/sandbox-fixture-repo`. No recipe or
+script runs `git init` or `git config` on a fixture itself. The helper clears Git's local
+environment variables, refuses a folder that already has a `.git` of any kind, and writes config
+only after Git reports the new `.git` as its own common directory, compared by physical path. A Git
+command on a folder that is not its own repository writes into the enclosing repository, and Koja's
+worktrees share one repository config.
+
 ## Consequences
 
 ### Positive
@@ -51,6 +58,7 @@ A checkout that no longer exists holds nothing, so its name is free to take over
   say.
 - A second checkout cannot take over, and then remove, the sandbox another checkout is using.
 - The QA recipes become feature files with a target, so the guide declares what to launch.
+- A failed fixture step cannot change the identity or remotes of the checkout it runs in.
 
 ### Negative
 
@@ -59,6 +67,8 @@ A checkout that no longer exists holds nothing, so its name is free to take over
   next `bun run sandbox up`, which rewrites the record. Version 1 and version 2 records still parse,
   but their success flag never counts as a completed install.
 - A by-hand session must pass `RUTA_NAME` when no verification run names the sandbox.
+- Running a fixture recipe a second time on the same sandbox fails, so a recipe needs a fresh
+  sandbox.
 
 ## Alternatives considered
 
@@ -72,3 +82,9 @@ it, and two runs still share one name.
 Record each shipped input's time again. Rejected because a time changes without a content change,
 and a copied checkout can change content without a new time. The doctor must answer whether the
 window runs this content.
+
+### Let each recipe create its repository
+
+Each recipe runs `git init` and `git config` with its own clean Git environment and pinned paths.
+Rejected because each copy must repeat every guard, and one copy that missed a guard wrote a fixture
+identity into the shared repository config.
