@@ -32,10 +32,7 @@ commit() {
   g -C "$1" commit -q --allow-empty --no-gpg-sign -m "$2"
 }
 init() {
-  g -C "$1" init -q -b "$2" --template=
-  g -C "$1" config user.name 'QA Fixture'
-  g -C "$1" config user.email qa@example.invalid
-  g -C "$1" remote add origin "https://example.invalid/qa/$3.git"
+  scripts/sandbox-fixture-repo "$1" "$2" "https://example.invalid/qa/$3.git"
 }
 
 # The stack fixture, unchanged.

@@ -27,10 +27,7 @@ g() {
 commit() {
   g -C "${repo}" commit -q --allow-empty --no-gpg-sign -m "$1"
 }
-g -C "${repo}" init -q -b main --template=
-g -C "${repo}" config user.name 'QA Fixture'
-g -C "${repo}" config user.email qa@example.invalid
-g -C "${repo}" remote add origin https://example.invalid/qa/stack-repo.git
+scripts/sandbox-fixture-repo "${repo}" main https://example.invalid/qa/stack-repo.git
 commit 'Stack trunk'
 trunk=$(g -C "${repo}" rev-parse HEAD)
 g -C "${repo}" switch -q -c qa-stack-bottom
