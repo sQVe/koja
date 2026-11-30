@@ -6,6 +6,8 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
+  readlink,
   realpath,
   rm,
   symlink,
@@ -13,6 +15,8 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+import { withoutGitEnvironment } from './gitEnvironment.ts';
 
 interface RunResult {
   exitCode: number;
@@ -25,6 +29,11 @@ interface EnclosingSnapshot {
   head: Buffer;
 }
 
+type EntrySnapshot =
+  | { kind: 'file'; bytes: Buffer }
+  | { kind: 'link'; target: string }
+  | { kind: 'directory'; files: Record<string, Buffer> };
+
 const checkout = resolve(import.meta.dir, '..');
 const script = join(checkout, 'scripts', 'sandbox-fixture-repo');
 const url = 'https://example.invalid/qa/fixture.git';
@@ -33,27 +42,16 @@ let root: string;
 let enclosing: string;
 let fixture: string;
 
-const localEnvironmentNames = new Set([
-  'GIT_DIR',
-  'GIT_WORK_TREE',
-  'GIT_INDEX_FILE',
-  'GIT_COMMON_DIR',
-  'GIT_CONFIG',
-  'GIT_CONFIG_GLOBAL',
-  'GIT_CONFIG_SYSTEM',
-  'GIT_CONFIG_COUNT',
-]);
-
 const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => {
   const base: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(Bun.env)) {
-    if (value !== undefined && !localEnvironmentNames.has(key)) {
+    if (value !== undefined) {
       base[key] = value;
     }
   }
 
-  return { ...base, ...overrides };
+  return { ...withoutGitEnvironment(base), ...overrides };
 };
 
 const run = async (
@@ -139,6 +137,55 @@ const expectEnclosingUnchanged = async (snapshot: EnclosingSnapshot): Promise<vo
 
 const configIn = (gitDirectory: string, key: string): Promise<RunResult> =>
   runGit(['config', '--file', join(gitDirectory, 'config'), '--get', key]);
+
+const snapshotEntry = async (path: string): Promise<EntrySnapshot> => {
+  const entry = await lstat(path);
+
+  if (entry.isSymbolicLink()) {
+    return { kind: 'link', target: await readlink(path) };
+  }
+
+  if (entry.isDirectory()) {
+    const files: Record<string, Buffer> = {};
+
+    for (const name of await readdir(path)) {
+      files[name] = await readFile(join(path, name));
+    }
+
+    return { kind: 'directory', files };
+  }
+
+  return { kind: 'file', bytes: await readFile(path) };
+};
+
+const expectEntryUnchanged = async (path: string, snapshot: EntrySnapshot): Promise<void> => {
+  const entry = await lstat(path);
+
+  if (snapshot.kind === 'link') {
+    expect(entry.isSymbolicLink()).toBe(true);
+    expect(await readlink(path)).toBe(snapshot.target);
+
+    return;
+  }
+
+  if (snapshot.kind === 'directory') {
+    expect(entry.isDirectory()).toBe(true);
+
+    const names = (await readdir(path)).toSorted();
+    const expectedNames = Object.keys(snapshot.files).toSorted();
+
+    expect(names).toEqual(expectedNames);
+
+    for (const [name, bytes] of Object.entries(snapshot.files)) {
+      expect(Buffer.compare(await readFile(join(path, name)), bytes)).toBe(0);
+    }
+
+    return;
+  }
+
+  expect(entry.isFile()).toBe(true);
+  expect(Buffer.compare(await readFile(path), snapshot.bytes)).toBe(0);
+};
 
 const expectFixtureRepository = async (): Promise<void> => {
   const entry = await lstat(fixtureGit());
@@ -286,12 +333,14 @@ describe('scripts/sandbox-fixture-repo', () => {
   test.each(preInitShapes)('refuses a folder whose .git is %s', async (_shape, prepare) => {
     await prepare();
 
+    const entry = await snapshotEntry(fixtureGit());
     const snapshot = await snapshotEnclosing();
     const result = await runFixture([fixture, 'fixture-branch', url]);
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain(await realpath(fixture));
 
+    await expectEntryUnchanged(fixtureGit(), entry);
     await expectEnclosingUnchanged(snapshot);
   });
 
