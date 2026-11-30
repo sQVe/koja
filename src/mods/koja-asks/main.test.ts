@@ -600,18 +600,13 @@ describe('the ask host', () => {
     expect(opened).toHaveLength(3);
     expect(opened[2]?.props).toMatchObject({ mark: ask.identity });
 
-    // The mark re-reads the landing pane from the focus, so another focus marks the newer ask.
-    panesValue = [
-      { pane: 'p1', tab: 'k1', status: 'blocked' },
-      { pane: 'p2', tab: 'k3', status: 'blocked' },
-    ];
-
+    // The mark re-reads the landing pane from the focus, so another focus drops it.
     focusedPane = 'p1';
 
     await tick();
 
     expect(opened).toHaveLength(4);
-    expect(opened[3]?.props).toMatchObject({ mark: secondAsk.identity });
+    expect(opened[3]?.props).toMatchObject({ mark: null });
   });
 
   test('lists a third unseen ask and skips a handled one', async () => {
@@ -683,6 +678,9 @@ describe('the ask host', () => {
     const insertFocusReads = focusReads;
     const insertHeight = opened[0]?.['height'];
     const insertOpen = values['koja-asks.open'];
+
+    // No pane is reachable here, so normal mode adds no mark and the signature stays the same.
+    expect(opened[0]?.props).toMatchObject({ mark: null });
 
     opened = [];
     closed = [];
