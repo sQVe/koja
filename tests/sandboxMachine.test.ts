@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { chmod, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import type { Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -231,11 +231,22 @@ exit 0
   );
 };
 
+const localGitEnvironmentNames = new Set([
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_COMMON_DIR',
+  'GIT_CONFIG',
+  'GIT_CONFIG_GLOBAL',
+  'GIT_CONFIG_SYSTEM',
+  'GIT_CONFIG_COUNT',
+]);
+
 const cleanEnvironment = (): Record<string, string> => {
   const environment: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(Bun.env)) {
-    if (value !== undefined) {
+    if (value !== undefined && !localGitEnvironmentNames.has(key)) {
       environment[key] = value;
     }
   }
@@ -3286,6 +3297,82 @@ describe('scripts/sandbox-machine fixture', () => {
     expect(enclosingHead.exitCode).not.toBe(0);
     expect(rootIndex.output).toBe('');
     expect(fixtureIndex.output.trim()).toBe('README.md');
+  });
+
+  test('reuses the fixture on a second call', async () => {
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+      make_fixture
+    `);
+
+    expect(result.exitCode).toBe(0);
+
+    const fixtureGit = join(fixture, '.git');
+    const commits = await run(['git', '--git-dir', fixtureGit, 'rev-list', '--count', 'HEAD']);
+    const branch = await run(['git', '--git-dir', fixtureGit, 'symbolic-ref', '--short', 'HEAD']);
+
+    expect(commits.output.trim()).toBe('1');
+    expect(branch.output.trim()).toBe('remote-branch');
+  });
+
+  test('refuses a fixture whose .git is a symlink to another repository', async () => {
+    const other = join(root, 'other-repository');
+
+    expect((await run(['git', 'init', '-q', other])).exitCode).toBe(0);
+
+    const otherConfig = await readFile(join(other, '.git', 'config'));
+
+    await mkdir(fixture, { recursive: true });
+    await symlink(join(other, '.git'), join(fixture, '.git'));
+
+    const result = await runBash(`
+      set -euo pipefail
+      source '${machineScript}'
+      make_fixture
+    `);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(Buffer.compare(await readFile(join(other, '.git', 'config')), otherConfig)).toBe(0);
+  });
+
+  test('fails when git cannot list the local environment variables', async () => {
+    const shim = await newTemporaryFolder('koja-machine-git-');
+    const realGit = Bun.which('git');
+
+    if (realGit === null) {
+      throw new Error('git is not on PATH');
+    }
+
+    await writeProgram(
+      join(shim, 'git'),
+      [
+        'if [ "$1" = rev-parse ] && [ "$2" = --local-env-vars ]; then exit 3; fi',
+        `exec '${realGit}' "$@"`,
+      ].join('\n'),
+    );
+
+    expect((await run(['git', 'init', '-q', root])).exitCode).toBe(0);
+
+    const rootConfig = await readFile(join(root, '.git', 'config'));
+
+    const result = await runBash(
+      `
+        set -euo pipefail
+        source '${machineScript}'
+        make_fixture
+      `,
+      { PATH: pathWith(shim) },
+    );
+
+    expect(result.exitCode).not.toBe(0);
+    expect(await Bun.file(join(fixture, '.git')).exists()).toBe(false);
+    expect(Buffer.compare(await readFile(join(root, '.git', 'config')), rootConfig)).toBe(0);
+
+    const rootIndex = await run(['git', '--git-dir', join(root, '.git'), 'ls-files']);
+
+    expect(rootIndex.output).toBe('');
   });
 });
 

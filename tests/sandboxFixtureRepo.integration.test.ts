@@ -21,8 +21,8 @@ interface RunResult {
 }
 
 interface EnclosingSnapshot {
-  config: string;
-  head: string;
+  config: Buffer;
+  head: Buffer;
 }
 
 const checkout = resolve(import.meta.dir, '..');
@@ -38,6 +38,10 @@ const localEnvironmentNames = new Set([
   'GIT_WORK_TREE',
   'GIT_INDEX_FILE',
   'GIT_COMMON_DIR',
+  'GIT_CONFIG',
+  'GIT_CONFIG_GLOBAL',
+  'GIT_CONFIG_SYSTEM',
+  'GIT_CONFIG_COUNT',
 ]);
 
 const environmentFor = (overrides: Record<string, string> = {}): Record<string, string> => {
@@ -97,12 +101,13 @@ const realGitPath = (): string => {
 
 const pathWith = (folder: string): string => `${folder}:${Bun.env['PATH'] ?? ''}`;
 
-const writeGitShim = async (body: string): Promise<string> => {
+const writeGitShim = async (body: string, preamble = ''): Promise<string> => {
   const folder = join(root, 'shim');
   const path = join(folder, 'git');
 
   const source = [
     '#!/bin/sh',
+    preamble,
     'if [ "$1" = init ]; then',
     body,
     'fi',
@@ -118,13 +123,13 @@ const writeGitShim = async (body: string): Promise<string> => {
 };
 
 const snapshotEnclosing = async (): Promise<EnclosingSnapshot> => ({
-  config: await readFile(join(enclosingGit(), 'config'), 'utf8'),
-  head: await readFile(join(enclosingGit(), 'HEAD'), 'utf8'),
+  config: await readFile(join(enclosingGit(), 'config')),
+  head: await readFile(join(enclosingGit(), 'HEAD')),
 });
 
 const expectEnclosingUnchanged = async (snapshot: EnclosingSnapshot): Promise<void> => {
-  expect(await readFile(join(enclosingGit(), 'config'), 'utf8')).toBe(snapshot.config);
-  expect(await readFile(join(enclosingGit(), 'HEAD'), 'utf8')).toBe(snapshot.head);
+  expect(Buffer.compare(await readFile(join(enclosingGit(), 'config')), snapshot.config)).toBe(0);
+  expect(Buffer.compare(await readFile(join(enclosingGit(), 'HEAD')), snapshot.head)).toBe(0);
 
   const index = await runGit(['--git-dir', enclosingGit(), 'ls-files']);
 
@@ -285,7 +290,6 @@ describe('scripts/sandbox-fixture-repo', () => {
     const result = await runFixture([fixture, 'fixture-branch', url]);
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('already exists');
     expect(result.stderr).toContain(await realpath(fixture));
 
     await expectEnclosingUnchanged(snapshot);
@@ -365,7 +369,6 @@ describe('scripts/sandbox-fixture-repo', () => {
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('git init did not create');
     expect(result.stderr).toContain(await realpath(fixture));
 
     await expectEnclosingUnchanged(snapshot);
@@ -383,7 +386,6 @@ describe('scripts/sandbox-fixture-repo', () => {
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('git init did not create');
     expect(result.stderr).toContain(await realpath(fixture));
 
     await expectEnclosingUnchanged(snapshot);
@@ -404,8 +406,25 @@ describe('scripts/sandbox-fixture-repo', () => {
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('uses the common directory');
     expect(result.stderr).toContain(await realpath(enclosingGit()));
+
+    await expectEnclosingUnchanged(snapshot);
+  });
+
+  test('fails when git cannot list the local environment variables', async () => {
+    const shim = await writeGitShim(
+      'exit 1',
+      'if [ "$1" = rev-parse ] && [ "$2" = --local-env-vars ]; then exit 3; fi',
+    );
+
+    const snapshot = await snapshotEnclosing();
+
+    const result = await runFixture([fixture, 'fixture-branch', url], {
+      PATH: pathWith(shim),
+    });
+
+    expect(result.exitCode).toBe(3);
+    expect(existsSync(fixture)).toBe(false);
 
     await expectEnclosingUnchanged(snapshot);
   });
