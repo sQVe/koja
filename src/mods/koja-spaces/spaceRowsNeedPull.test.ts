@@ -163,21 +163,25 @@ const rowWithProjectOf = (
     'koja',
   );
 
-const titleFloorOf = (failed: boolean): unknown =>
-  elementsWithStyle(rowWithProjectOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
-
-const projectOnlyTitleFloorOf = (): unknown =>
+const floorWithFactsOf = (facts: Partial<RowStateLike>): unknown =>
   elementsWithStyle(
     loaded.row(
       listedSpace('idle'),
       ['a'],
-      { ...stateWith(false), need: null, needPull: null },
+      { ...stateWith(false), need: null, needPull: null, ...facts },
       ownPull,
       null,
       'koja',
     ),
     'flex_1',
   )[0]?.styles['min_w']?.[0];
+
+const compactFloors: [string, Partial<RowStateLike>][] = [
+  ['an age', { age: '4m' }],
+  ['a progress count', { progress: { merged: 1, total: 3 } }],
+  ['a work need', { need: 'failing' }],
+  ['a watch', { watch: 'merge' }],
+];
 
 const projectRowTitleFloorOf = (failed: boolean): unknown =>
   elementsWithStyle(rowOf(failed), 'flex_1')[0]?.styles['min_w']?.[0];
@@ -219,13 +223,16 @@ describe('row PR facts', () => {
   });
 
   test('a failed Inbox row keeps a narrow title floor, and a working one keeps the wide floor', () => {
-    expect(titleFloorOf(true)).toBe(controlSize.inboxRowLabelMinWidth);
-    expect(projectOnlyTitleFloorOf()).toBe(controlSize.rowLabelMinWidth);
+    expect(floorWithFactsOf({ failed: true })).toBe(controlSize.inboxRowLabelMinWidth);
+    expect(floorWithFactsOf({})).toBe(controlSize.rowLabelMinWidth);
   });
 
-  test('a working Inbox row whose end draws a need keeps the narrow title floor', () => {
-    expect(titleFloorOf(false)).toBe(controlSize.inboxRowLabelMinWidth);
-  });
+  test.each(compactFloors)(
+    'a working Inbox row whose end draws %s keeps the narrow title floor',
+    (_label, facts) => {
+      expect(floorWithFactsOf(facts)).toBe(controlSize.inboxRowLabelMinWidth);
+    },
+  );
 
   test('a row cuts its stack number in the middle instead of clipping it at the edge', () => {
     const end = rowOf(false, 503).kids.at(-1) as DrawnElement;

@@ -86,9 +86,12 @@ const dropMark = (state: RowBaseState, id: string, ids: readonly string[]): Drop
 const stackNeedOf = (needPull: number | null, ownPull: number | null): boolean =>
   needPull !== null && needPull !== ownPull;
 
-// The end facts an Inbox row draws beside its project name, which its title gives up its width to.
-const drawsEndFacts = (state: RowState): boolean =>
+// The stack facts an Inbox row's end draws, which its title gives up its width to.
+const drawsStackFacts = (state: RowState): boolean =>
   state.progress !== null || state.need !== null || state.watch !== null;
+
+// The end facts an Inbox row draws beside its project name, which its title gives up its width to.
+const drawsEndFacts = (state: RowState): boolean => state.age !== null || drawsStackFacts(state);
 
 // A failed or busy Inbox row keeps a narrower title floor, so its project name and its end facts
 // fit in the sidebar's width.
