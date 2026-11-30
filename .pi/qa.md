@@ -81,10 +81,10 @@ The manager creates the fixtures after the launch, under `/var/tmp/ruta-<name>/h
 Create each repository with `scripts/sandbox-fixture-repo <folder> <branch>`, including one you make
 up for a journey. Never run a bare `git init`, a `git config` write, or a `git -C <fixture>` write
 that lets Git discover an enclosing repository, because Git then writes into Koja's shared
-repository config, which every worktree uses; `git init <folder>` with an explicit destination is
-safe. The fixture commands below run with `set -eu`, so a failed step stops the recipe. Open a space
-on each with `RUTA_NAME=<name> bun run sandbox do space.new --folder <path>`, with two tabs and a
-split in one.
+repository config, which every worktree uses. Only `scripts/sandbox-fixture-repo` clears Git's local
+variables and checks the destination, so fixture setup uses it and nothing else. The fixture
+commands below run with `set -eu`, so a failed step stops the recipe. Open a space on each with
+`RUTA_NAME=<name> bun run sandbox do space.new --folder <path>`, with two tabs and a split in one.
 
 For [Triage the spaces that need you](qa/journeys/triage-the-spaces-that-need-you.md) and
 [Recover from a failed PR read](qa/journeys/recover-from-a-failed-pr-read.md), use this fixture
@@ -142,6 +142,7 @@ A space on another machine needs the fixture machine. Only the manager starts an
 From the worktree, with the sandbox up:
 
 ```sh
+set -eu
 export RUTA_NAME=<name>
 scripts/sandbox-machine up
 bun run sandbox do space.new "{\"folder\":\"/var/tmp/ruta-$RUTA_NAME/machine/home/remote-fixture\",\"machine\":\"qa-remote\"}"
@@ -188,7 +189,7 @@ cat > "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh" <<'SH'
 printf '%s\n' '{"data":{"rateLimit":{"cost":1,"remaining":4999,"resetAt":"2030-01-01T00:00:00Z"},"repository":{"open0":{"nodes":[{"number":8,"state":"OPEN","isDraft":false,"title":"Remote fixture pull request","url":"https://example.invalid/qa/remote-fixture/pull/8","headRefName":"remote-branch","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","reviewDecision":null,"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]},"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[]}}]},"latest0":{"nodes":[]}}}}'
 SH
 chmod +x "/var/tmp/ruta-$RUTA_NAME/machine/bin/gh"
-bun run sandbox hc exec --on qa-remote sh -c 'cd "$HOME/remote-fixture" && git --git-dir="$HOME/remote-fixture/.git" --work-tree="$HOME/remote-fixture" remote add origin https://example.invalid/qa/remote-fixture.git && git checkout remote-branch'
+bun run sandbox hc exec --on qa-remote sh -c 'cd "$HOME/remote-fixture" && git --git-dir="$HOME/remote-fixture/.git" --work-tree="$HOME/remote-fixture" remote add origin https://example.invalid/qa/remote-fixture.git'
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new --folder "$fixtureHome/pr-rows"
 bun run sandbox do space.new "{\"folder\":\"/var/tmp/ruta-$RUTA_NAME/machine/home/remote-fixture\",\"machine\":\"qa-remote\"}"
