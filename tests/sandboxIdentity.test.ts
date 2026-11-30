@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { buildMods, sourceDirectory } from '../scripts/build.ts';
 import type { CheckResult } from '../scripts/install.ts';
 import { install, shippedInputs } from '../scripts/install.ts';
 import type { IdentityFailure, IdentityOptions } from '../scripts/sandboxIdentity.ts';
@@ -27,6 +28,7 @@ import { replaceOnce } from './scriptCopy.ts';
 
 interface InstallFromOptions {
   home?: string;
+  modsDirectory?: string;
   check?: () => Promise<CheckResult>;
 }
 
@@ -51,7 +53,7 @@ const installFrom = async (from: string, overrides: InstallFromOptions = {}): Pr
     home: overrides.home ?? home,
     checkout: from,
     inputs: await shippedInputs(from),
-    modsDirectory: join(from, 'dist', 'mods'),
+    modsDirectory: overrides.modsDirectory ?? join(from, 'dist', 'mods'),
     configDirectory: join(from, 'config'),
     check: overrides.check ?? passingCheck,
   });
@@ -659,6 +661,19 @@ describe('scripts/sandbox', () => {
     await installFrom(installedFrom, { home: join(sandboxRoot, 'config', 'herdr-app') });
   };
 
+  // A fresh clone has no dist/mods, so a sandbox installed this way does not pass `sandbox identity`:
+  // it would report every installed mod file as missing from the build.
+  const installThisCheckoutIntoSandbox = async (): Promise<void> => {
+    const modsDirectory = join(root, 'build', 'mods');
+
+    await buildMods(join(repository, sourceDirectory), modsDirectory);
+
+    await installFrom(repository, {
+      home: join(sandboxRoot, 'config', 'herdr-app'),
+      modsDirectory,
+    });
+  };
+
   const installOtherCheckout = async (): Promise<string> => {
     const other = join(root, 'other-checkout');
 
@@ -965,7 +980,7 @@ describe('scripts/sandbox', () => {
   test('starts a sandbox that this checkout already holds', async () => {
     const program = join(fakes, 'herdr-app-fake');
 
-    await installIntoSandbox(repository);
+    await installThisCheckoutIntoSandbox();
     await writeProgram(program, 'exit 0');
     await writeRuta('ruta is up', 0);
 
@@ -976,7 +991,7 @@ describe('scripts/sandbox', () => {
     expect(await readFile(join(fakes, 'calls'), 'utf8')).toBe(
       `${name} ${repository} up -- ${program}\n`,
     );
-  });
+  }, 30_000);
 
   test('serializes the install of two sandboxes', async () => {
     const record = join(fakes, 'installs');
