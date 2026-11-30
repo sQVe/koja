@@ -39,6 +39,10 @@ export const radius = {
 // picker's outer corners round to the frame's radius.
 export const popupFrameRadius = 8;
 
+// Herdr draws this border inside the height an opener asks for, one px on each edge, so a mod's view
+// is that much shorter than the popup.
+export const popupFrameBorder = spacing.hairline;
+
 export const rowHeight = {
   small: 24,
   medium: 26,
