@@ -47,12 +47,14 @@ const recorded = (): RecordedElement => {
 };
 
 const palette = {
+  ansi2: '#1e1e2e',
   blocked: '#2b2b3b',
   border: '#3c3c4c',
   foreground: '#3b3b4b',
   muted: '#4c4c5c',
   popover: '#5d5d6d',
   raised: '#6e6e7e',
+  selected: '#8f8f9f',
   solid: '#7f7f8f',
   solid_foreground: '#90909f',
 } as const;
@@ -68,7 +70,7 @@ await mock.module('herdr', () => herdrFake({ theme: () => palette }));
 // A path in a variable keeps the typechecker of tests away from the gpui modules.
 const modulePath = './button.ts';
 
-const { actionButton, dialogButton } = (await import(modulePath)) as {
+const { actionButton, dialogButton, modePill } = (await import(modulePath)) as {
   actionButton: (options: {
     enabled: boolean;
     hovered?: boolean;
@@ -79,6 +81,7 @@ const { actionButton, dialogButton } = (await import(modulePath)) as {
     kind: 'danger' | 'outline' | 'solid';
     label: string;
   }) => RecordedElement;
+  modePill: (options: { label: string; tone: 'ansi2' | 'blocked' }) => RecordedElement;
 };
 
 afterAll(() => {
@@ -111,6 +114,20 @@ describe('actionButton', () => {
 
     expect(disabled.styles['border']).toBe(enabled.styles['border']);
     expect(disabled.styles['border_color']).toBe(palette.raised);
+  });
+});
+
+describe('modePill', () => {
+  test('draws its label in the tone it is given', () => {
+    const insert = modePill({ label: 'Insert', tone: 'ansi2' });
+    const normal = modePill({ label: 'Normal', tone: 'blocked' });
+
+    expect(insert.styles['child']).toBe('Insert');
+    expect(normal.styles['child']).toBe('Normal');
+    expect(insert.styles['text_color']).toBe(palette.ansi2);
+    expect(normal.styles['text_color']).toBe(palette.blocked);
+    expect(insert.styles['border_color']).toBe(palette.selected);
+    expect(normal.styles['border_color']).toBe(palette.selected);
   });
 });
 

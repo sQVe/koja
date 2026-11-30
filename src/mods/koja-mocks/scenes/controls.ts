@@ -12,7 +12,7 @@ import {
   controlSize,
   icon,
   iconButton,
-  indicator,
+  modePill,
   programIcon,
   radius,
   roleText,
@@ -147,7 +147,9 @@ const tabBar = (): Element => {
     start: icon('folder', 'small'),
   });
 
-  const indicatorSlot = h_flex().mx(spacing.small).child(indicator('ansi2'));
+  const modeSlot = h_flex()
+    .mx(spacing.small)
+    .child(modePill({ label: 'Insert', tone: 'ansi2' }));
 
   return h_flex()
     .h(controlSize.tabBar)
@@ -162,7 +164,7 @@ const tabBar = (): Element => {
     .child(iconButton({ name: 'plus' }))
     .child(changesToggle)
     .child(filesToggle)
-    .child(indicatorSlot);
+    .child(modeSlot);
 };
 
 const buttons = (): Element[] => {

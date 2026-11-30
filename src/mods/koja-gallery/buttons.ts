@@ -44,13 +44,14 @@ export const buttons = (): Element[] => {
   const modePills = h_flex()
     .gap(spacing.medium)
     .items_center()
-    .child(modePill({ label: 'Normal' }));
+    .child(modePill({ label: 'Normal', tone: 'blocked' }))
+    .child(modePill({ label: 'Insert', tone: 'ansi2' }));
 
   return [
     sample('Small 16 px button beside the 22 px button', sizes),
     sample('Icon buttons: normal, hovered, small, small hovered', iconButtons),
     sample('Icon toggles: active, inactive, inactive hovered', iconToggles),
     sample('Toggle buttons: active, normal, hovered, quiet', toggleButtons),
-    sample('Mode pill', modePills),
+    sample('Mode pills: normal, insert', modePills),
   ];
 };

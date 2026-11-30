@@ -44,6 +44,7 @@ export interface IconToggleOptions extends HoverOptions {
 
 export interface ModePillOptions {
   label: string;
+  tone: 'blocked' | 'ansi2';
 }
 
 export const iconButton = (options: IconButtonOptions): Element => {
@@ -182,7 +183,7 @@ export const iconToggle = (options: IconToggleOptions): Element => {
   );
 };
 
-// The mode pill is a status label, not a control: it shows only while normal mode is on.
+// The mode pill is a status label, not a control: it names the input mode.
 export const modePill = (options: ModePillOptions): Element => {
   const palette = colors();
 
@@ -195,7 +196,7 @@ export const modePill = (options: ModePillOptions): Element => {
     .border(spacing.hairline)
     .border_color(palette.selected)
     .text_size(textSize.small)
-    .text_color(palette.accent)
+    .text_color(palette[options.tone])
     .child(options.label);
 };
 

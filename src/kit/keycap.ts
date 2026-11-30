@@ -51,7 +51,7 @@ const keycapGlyph = (label: string, ink: Color): Element => {
 export const keycap = (key: string): Element =>
   keycapFrame(colors().border, colors().popover).child(keycapGlyph(keyLabel(key), colors().dim));
 
-// The mode pill's own look: its accent text and its outline, with the overlay surface as the fill.
+// Accent ink in a `selected` outline, with the overlay surface as the fill.
 export const pressedKeycap = (key: string): Element =>
   keycapFrame(colors().selected, colors().popover).child(
     keycapGlyph(keyLabel(key), colors().accent),
