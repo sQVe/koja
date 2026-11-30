@@ -5,7 +5,7 @@ import { div } from 'gpui-kit';
 import { highlightRuns } from './highlight.ts';
 import { formatKeys } from './keys.ts';
 import type { Color, ThemeToken } from './palette.ts';
-import { spacing, textSize } from './size.ts';
+import { detailYield, spacing, textSize } from './size.ts';
 import { withTextRole } from './textRole.ts';
 import { colors } from './theme.ts';
 import { currentPlatform } from './window.ts';
@@ -17,10 +17,14 @@ export const detailText = (text: string, color = colors().dim): Element =>
   div().flex_none().text_size(textSize.small).text_color(color).child(text);
 
 // A detail line that gives up its width to its neighbours, for a row whose facts must fit.
-export const yieldingDetailText = (text: string, color = colors().dim): Element =>
+export const yieldingDetailText = (
+  text: string,
+  color = colors().dim,
+  minWidth: number = spacing.none,
+): Element =>
   div()
-    .min_w(0)
-    .flex_shrink(spacing.medium)
+    .min_w(minWidth)
+    .flex_shrink(detailYield)
     .truncate()
     .text_size(textSize.small)
     .text_color(color)

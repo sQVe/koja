@@ -8,6 +8,7 @@ import {
   drawnTexts,
   elementsWithStyle,
   elementWithIcon,
+  elementWithText,
   textColorOf,
 } from '../../../tests/drawn.ts';
 import {
@@ -20,7 +21,7 @@ import { pullFacts } from '../../../tests/pullFacts.ts';
 import { placeOf, repositoryOf, worktreeOf } from '../../data/gitIdentity.ts';
 import type { StackNeed } from '../../data/pullNeeds.ts';
 import type { Pull } from '../../data/pulls.ts';
-import { controlSize, spacing } from '../../kit/size.ts';
+import { controlSize, detailYield } from '../../kit/size.ts';
 import type { WatchAction } from '../../kit/space/watches.ts';
 import type { GitInfo, ListedSpace } from './tree.ts';
 
@@ -239,9 +240,16 @@ describe('row PR facts', () => {
     const end = rowOf(false, 503).kids.at(-1) as DrawnElement;
 
     expect(end.styles['min_w']).toEqual([0]);
-    expect(end.styles['flex_shrink']).toEqual([spacing.medium]);
+    expect(end.styles['flex_shrink']).toEqual([detailYield]);
     expect(end.styles['truncate']).toEqual([]);
     expect(end.styles['text_ellipsis_middle']).toEqual([]);
+  });
+
+  test('an Inbox row cuts its age instead of pushing the row past the edge', () => {
+    const age = elementWithText(rowWithProjectOf(false, '4m'), '4m');
+
+    expect(age?.styles['min_w']).toEqual([0]);
+    expect(age?.styles['truncate']).toEqual([]);
   });
 
   test('a failed Projects row keeps no title floor', () => {

@@ -8,6 +8,7 @@ import type { Palette } from './palette.ts';
 import { clearOf } from './palette.ts';
 import { draggedOpacity, indentWidth, radius, rowHeight, spacing, textSize } from './size.ts';
 import type { RowSize } from './size.ts';
+import { yieldingDetailText } from './text.ts';
 import { colors } from './theme.ts';
 
 export type RowState = 'normal' | 'selected' | 'disabled';
@@ -88,13 +89,7 @@ const labelElement = (options: ListRowOptions): Element => {
 };
 
 const detailElement = (detail: string, palette: Palette): Element =>
-  div()
-    .flex_shrink(spacing.medium)
-    .min_w(spacing.xlarge)
-    .truncate()
-    .text_size(textSize.small)
-    .text_color(palette.dim)
-    .child(detail);
+  yieldingDetailText(detail, palette.dim, spacing.xlarge);
 
 const labelGroup = (options: ListRowOptions, palette: Palette): Element => {
   const minWidth = options.labelMinWidth ?? 0;

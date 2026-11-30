@@ -51,6 +51,9 @@ export const rowHeight = {
 
 export type RowSize = keyof typeof rowHeight;
 
+// How readily a row's detail text gives up its width, so it yields before the row's label does.
+export const detailYield = 8;
+
 export const diffSize = {
   headerHeight: 34,
   // A document keeps fixed rows; a diff derives its own from the font.
