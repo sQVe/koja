@@ -1,5 +1,17 @@
 # koja
 
+## 0.12.1
+
+### Patch Changes
+
+- [#208](https://github.com/sQVe/koja/pull/208)
+  [`2358a0e`](https://github.com/sQVe/koja/commit/2358a0edf0f0af8c01f5160de0ff57dac74c9b3c) Thanks
+  [@sQVe](https://github.com/sQVe)! - `scripts/sandbox-machine` now reuses a sandbox fixture when
+  any ref or reflog reaches a commit, even when HEAD is on an unborn branch. When the readable
+  history reaches no commit, it moves the fixture aside to `remote-fixture.unfinished` and builds it
+  again, and it refuses when it cannot read that history or when an earlier set-aside folder is
+  still there.
+
 ## 0.12.0
 
 ### Minor Changes
