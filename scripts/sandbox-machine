@@ -24,6 +24,7 @@ root=/var/tmp/ruta-$name
 machine=$root/machine
 machine_name=qa-remote
 fixture=$machine/home/remote-fixture
+set_aside=$machine/remote-fixture.unfinished
 state_file=$machine/ownership.json
 receipt_file=$machine/launch-receipt.json
 lock_file=$root/machine.lock
@@ -887,14 +888,90 @@ wait_for_ssh() {
 }
 
 make_fixture() {
-  if [[ -d $fixture/.git && ! -L $fixture/.git ]]; then
-    return 0
-  fi
-
   (
     local_env_vars=$(git rev-parse --local-env-vars)
     unset $local_env_vars
     export HOME=$machine/home
+
+    fixture_not_plain=false
+    if [[ -L $fixture ]]; then
+      fixture_not_plain=true
+    elif [[ -e $fixture ]] && [[ ! -d $fixture ]]; then
+      fixture_not_plain=true
+    fi
+
+    if [[ $fixture_not_plain == true ]]; then
+      echo "the fixture path $fixture is a symlink or not a folder, so the run builds nothing" >&2
+      return 1
+    fi
+
+    if [[ -e $fixture && ! -e $fixture/.git && ! -L $fixture/.git ]]; then
+      echo "the fixture folder $fixture has no .git, so its setup did not finish; completing it in place" >&2
+    fi
+
+    if [[ -d $fixture/.git && ! -L $fixture/.git ]]; then
+      history_unreadable=false
+      unreadable_history_path=''
+      for history_path in "$fixture/.git/logs" "$fixture/.git/refs" "$fixture/.git/packed-refs" "$fixture/.git/HEAD"; do
+        if [[ -d $history_path ]]; then
+          if [[ ! -r $history_path ]]; then
+            history_unreadable=true
+            unreadable_history_path=$history_path
+            continue
+          fi
+
+          unsupported_link=''
+          unsupported_link=$(find "$history_path" -type l -xtype d -print -quit) || true
+          if [[ -n $unsupported_link ]]; then
+            echo "the fixture repository $fixture has a metadata symlink at $unsupported_link, so the run leaves it alone" >&2
+            return 1
+          fi
+
+          unreadable_entry=''
+          find_status=0
+          unreadable_entry=$(find "$history_path" ! -name '*.lock' ! -readable -print -quit) || find_status=$?
+          if (( find_status != 0 )); then
+            history_unreadable=true
+            unreadable_history_path=$history_path
+          elif [[ -n $unreadable_entry ]]; then
+            history_unreadable=true
+            unreadable_history_path=$unreadable_entry
+          fi
+        elif [[ -e $history_path ]] && [[ ! -r $history_path ]]; then
+          history_unreadable=true
+          unreadable_history_path=$history_path
+        fi
+      done
+
+      if [[ $history_unreadable == true ]]; then
+        echo "the fixture repository $fixture has history the run cannot read, such as $unreadable_history_path, so the run leaves it alone; make that history readable or remove the fixture" >&2
+        return 1
+      fi
+
+      reached=''
+      read_status=0
+      reached=$(git --git-dir="$fixture/.git" rev-list -n 1 --all --reflog) || read_status=$?
+      if (( read_status != 0 )); then
+        echo "the fixture repository $fixture cannot be read, so the run leaves it alone: git rev-list exited $read_status" >&2
+        return 1
+      fi
+
+      if [[ -n $reached ]]; then
+        return 0
+      fi
+
+      if [[ -e $set_aside || -L $set_aside ]]; then
+        echo "the fixture repository $fixture has no commit, but an earlier unfinished fixture is still set aside at $set_aside; the run changes nothing" >&2
+        return 1
+      fi
+
+      if ! mv -T -- "$fixture" "$set_aside"; then
+        echo "the fixture repository $fixture has no commit, but the run could not set it aside at $set_aside; the run builds nothing" >&2
+        return 1
+      fi
+
+      echo "the fixture repository $fixture has no commit, so its setup did not finish; moved it to $set_aside and building it again" >&2
+    fi
 
     "$here/sandbox-fixture-repo" "$fixture" remote-branch ${SANDBOX_FIXTURE_ORIGIN:+"$SANDBOX_FIXTURE_ORIGIN"}
     printf '# remote fixture\n' > "$fixture/README.md"
